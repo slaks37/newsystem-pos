@@ -418,8 +418,9 @@ async function main() {
     return `0 cross-tenant leaks; WS hijack=403; forged token=401`;
   });
 
-  wsA.ws.close();
+  wsA.ws.terminate();
   console.log(`\nALL ${results.length}/${results.length} PHASE 1 INTEGRATION TESTS PASSED!\n`);
+  process.exit(0);
 }
 
 main().catch((err) => {

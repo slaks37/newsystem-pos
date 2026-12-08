@@ -25,7 +25,7 @@
     {
       "binding": "DB",
       "database_name": "karsa-os-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "91708990-3dec-43bd-85f4-b841c7d27211",
       "migrations_dir": "../migrations"
     }
   ],
@@ -44,7 +44,7 @@
     }
   ],
   "vars": {
-    "APP_ENV": "development",
+    "APP_ENV": "production",
     "APP_VERSION": "0.2.0"
   }
 }
