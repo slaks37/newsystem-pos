@@ -1,0 +1,10 @@
+[package]
+name = "karsa-website-ssr"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+karsa-shared-types.workspace = true
+karsa-business-tools.workspace = true
+serde.workspace = true
+serde_json.workspace = true

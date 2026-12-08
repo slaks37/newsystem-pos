@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @source "../src";
 @source "../static";
+@source "../../../crates/website-ssr/src";
+@source "../../cloud-api/src/consoles.rs";
 
 @layer base {
   body {

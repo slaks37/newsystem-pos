@@ -12,6 +12,7 @@
     "dev": "wrangler dev --config infrastructure/cloudflare/wrangler.jsonc --port 8787 --local",
     "test:rust": "CARGO_HTTP_CAINFO=\"$SSL_CERT_FILE\" cargo test --workspace --exclude karsa-web --exclude karsa-cloud-api --exclude karsa-storage-indexeddb",
     "test:integration": "node tests/integration/phase1_multidevice.mjs",
+    "test:extended": "node tests/integration/extended_ecosystem.mjs",
     "test:e2e": "node tests/e2e/phase1_browser_e2e.mjs"
   },
   "devDependencies": {

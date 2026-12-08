@@ -222,3 +222,64 @@ pub async fn fetch_journals(token: &str) -> Result<Vec<JournalEntryDto>, ApiErro
         send_json::<(), JournalsWrap>("GET", "/api/v1/finance/journals", Some(token), None).await?;
     Ok(wrap.journals)
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct McpConnectionItem {
+    pub id: String,
+    pub client_id: String,
+    pub client_name: String,
+    pub role: String,
+    pub granted_scopes: Vec<String>,
+    pub expires_at: String,
+    pub revoked_at: Option<String>,
+    pub call_count: i64,
+    pub daily_limit: i64,
+    pub last_used_at: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct McpConnsWrap {
+    connections: Vec<McpConnectionItem>,
+}
+
+pub async fn fetch_mcp_connections(token: &str) -> Result<Vec<McpConnectionItem>, ApiError> {
+    let wrap: McpConnsWrap =
+        send_json::<(), McpConnsWrap>("GET", "/api/v1/mcp/connections", Some(token), None).await?;
+    Ok(wrap.connections)
+}
+
+pub async fn revoke_mcp_connection(token: &str, connection_id: &str) -> Result<(), ApiError> {
+    let path = format!("/api/v1/mcp/connections/{connection_id}/revoke");
+    let _: serde_json::Value = send_json::<(), serde_json::Value>("POST", &path, Some(token), None).await?;
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct DataPrefReq {
+    analytics_opt_in: bool,
+    ai_assistant_opt_in: bool,
+}
+
+pub async fn update_data_preferences(
+    token: &str,
+    analytics_opt_in: bool,
+    ai_assistant_opt_in: bool,
+) -> Result<serde_json::Value, ApiError> {
+    let url = format!("{}/api/v1/merchants/data-preferences", api_base());
+    let req = Request::put(&url)
+        .header("Authorization", &format!("Bearer {token}"))
+        .json(&DataPrefReq {
+            analytics_opt_in,
+            ai_assistant_opt_in,
+        })
+        .map_err(|e| ApiError::Decode(e.to_string()))?;
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| ApiError::NetworkOffline(e.to_string()))?;
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| ApiError::NetworkOffline(e.to_string()))?;
+    serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))
+}

@@ -8,6 +8,11 @@ members = [
     "crates/sync-engine",
     "crates/security",
     "crates/storage-indexeddb",
+    "crates/business-tools",
+    "crates/ecosystem",
+    "crates/mcp-tools",
+    "crates/platform-intelligence",
+    "crates/website-ssr",
     "apps/cloud-api",
     "apps/web",
 ]
@@ -44,6 +49,11 @@ karsa-inventory = { path = "crates/inventory" }
 karsa-sync-engine = { path = "crates/sync-engine" }
 karsa-security = { path = "crates/security" }
 karsa-storage-indexeddb = { path = "crates/storage-indexeddb" }
+karsa-business-tools = { path = "crates/business-tools" }
+karsa-ecosystem = { path = "crates/ecosystem" }
+karsa-mcp-tools = { path = "crates/mcp-tools" }
+karsa-platform-intelligence = { path = "crates/platform-intelligence" }
+karsa-website-ssr = { path = "crates/website-ssr" }
 
 [profile.release]
 opt-level = "z"

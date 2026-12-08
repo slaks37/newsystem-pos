@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0] - 2026-12-09 — Extended Digital Business Ecosystem (Phases A–F Local Milestone)
+### Added
+- **Public Rust SSR Website & SEO (`crates/website-ssr`)**: Zero-WASM server-rendered HTML pages (`/`, `/features`, `/solutions/*`, `/pricing`, `/blog/*`, `/news/*`, `/learn/*`, `/tools/*`, `/templates`, `/developers`, `/privacy`, `/security`, `/status`), dynamic `/sitemap.xml`, `/robots.txt`, `/rss.xml`, CMS `301`/`302` redirects, custom `404`, and truthful JSON-LD.
+- **Deterministic Business Calculators & CSV Templates (`crates/business-tools`)**: Zero-login fixed-point Rust calculators (HPP, Margin/Markup, BEP, Inventory Reorder/Safety Stock, Commission) and downloadable CSV templates.
+- **Headless CMS, Business Academy & Marketing Automation (`crates/ecosystem`, `/studio`)**: Editorial RBAC state machine (`DRAFT` → `IN_REVIEW` → `APPROVED` → `PUBLISHED` → `UNPUBLISHED`), revisions & restore, Business Academy public/member lessons & quiz grader, and visual workflow validator enforcing non-bypassable human approval gates, anti-SSRF checks, secret blocking, idempotency, and daily execution quotas.
+- **Personal Merchant Remote MCP Server (`crates/mcp-tools`, `/mcp`)**: Streamable HTTP JSON-RPC 2.0 + OAuth 2.1 PKCE `S256` discovery and token exchange (SHA-256 hashed tokens), double-gate `Role × Scope` enforcement, 16 typed merchant tools (read-only & draft-only), mandatory freshness/offline caveats, prompt-injection data boundaries, and **Hubungkan AI (MCP)** management tab in `/app`.
+- **Platform Control Center & Privacy-Preserving Market Intelligence (`crates/platform-intelligence`, `/admin`)**: Isolated `kpa.` platform auth, GMV vs subscription revenue separation, time-limited `SupportAccessGrant` Transaction Explorer with PII masking & immutable `privileged_access_logs`, UU PDP opt-in preferences, product taxonomy preserving original merchant names, and strict small-cell cohort suppression (minimum 5 opted-in merchants).
+- **Forward D1 Migration**: `infrastructure/migrations/0002_ecosystem_platform.sql` (31 non-destructive statements).
+
 ## [0.1.0] - 2026-12-09 — Phase 0 Foundation & Phase 1 Technical Vertical Slice
 ### Added
 - Greenfield Cargo Workspace (`karsa-os`) completely independent of any prior product or codebase.

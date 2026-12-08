@@ -35,6 +35,7 @@ enum ActiveTab {
     Transactions,
     Reports,
     Devices,
+    ConnectAi,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -940,6 +941,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_devices.then(|| view! {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
                 })}
+                <NavTab tab=ActiveTab::ConnectAi testid="tab-connect-ai" label_id="Hubungkan AI (MCP)" label_en="Connect Your AI" />
                 <div class="ml-auto hidden md:block text-[11px] text-slate-400 py-2 whitespace-nowrap tabular-nums">
                     {move || match state.last_sync_at.get() {
                         Some(ts) => format!("Sync terakhir: {}", format_wib_timestamp(&ts)),
@@ -956,6 +958,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),
+                ActiveTab::ConnectAi => view! { <ConnectAiView /> }.into_any(),
             }}
         </main>
     }
@@ -2151,6 +2154,169 @@ fn DevicesView() -> impl IntoView {
                 </button>
             </form>
         </section>
+    }
+}
+
+// ============================================================================
+// F. Connect Your AI (Personal Merchant MCP + UU PDP Data Preferences)
+// ============================================================================
+
+#[component]
+fn ConnectAiView() -> impl IntoView {
+    let state = expect_context::<AppState>();
+    let connections = RwSignal::new(Vec::<api::McpConnectionItem>::new());
+    let analytics_opt_in = RwSignal::new(false);
+    let ai_opt_in = RwSignal::new(false);
+    let loading = RwSignal::new(false);
+
+    let origin = web_sys::window()
+        .and_then(|w| w.location().origin().ok())
+        .unwrap_or_default();
+    let mcp_endpoint = format!("{origin}/mcp");
+
+    let load_conns = move || {
+        let Some(auth) = state.auth.get_untracked() else {
+            return;
+        };
+        loading.set(true);
+        spawn_local(async move {
+            if let Ok(list) = api::fetch_mcp_connections(&auth.token).await {
+                connections.set(list);
+            }
+            loading.set(false);
+        });
+    };
+
+    Effect::new(move |_| {
+        load_conns();
+    });
+
+    view! {
+        <div class="space-y-6">
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">"Hubungkan AI Anda (Personal Merchant MCP)"</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            "Hubungkan klien AI eksternal yang mendukung Model Context Protocol menggunakan OAuth 2.1 + PKCE S256 dan scope baca-saja minimum."
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50"
+                        on:click=move |_| load_conns()
+                    >"Muat Ulang"</button>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs space-y-1.5 font-mono">
+                    <div><span class="text-slate-500">"MCP Endpoint: "</span><span class="font-semibold text-teal-800" data-testid="mcp-endpoint-url">{mcp_endpoint}</span></div>
+                    <div><span class="text-slate-500">"OAuth Discovery: "</span><span>{format!("{origin}/.well-known/oauth-protected-resource")}</span></div>
+                    <div class="font-sans text-slate-600 pt-1">
+                        "Prinsip keamanan: Akses MCP dibatasi oleh persimpangan peran akun Anda dan scope yang disetujui; kasir tidak dapat menaikkan hak akses keuangan, dan AI tidak dapat mengeksekusi SQL mentah atau mengubah jurnal keuangan."
+                    </div>
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+                <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">"Koneksi Klien AI Aktif & Riwayat"</h3>
+                    <span class="text-xs text-slate-500 tabular-nums">{move || format!("{} koneksi", connections.get().len())}</span>
+                </div>
+                <div class="divide-y divide-slate-100" data-testid="mcp-connections-list">
+                    {move || {
+                        let list = connections.get();
+                        if loading.get() {
+                            view! { <div class="p-6 text-xs text-slate-500">"Memuat koneksi MCP..."</div> }.into_any()
+                        } else if list.is_empty() {
+                            view! {
+                                <div class="p-6 text-xs text-slate-500">
+                                    "Belum ada klien AI yang terhubung ke outlet ini. Gunakan endpoint OAuth PKCE di atas pada klien MCP yang didukung."
+                                </div>
+                            }.into_any()
+                        } else {
+                            view! {
+                                <For
+                                    each=move || connections.get()
+                                    key=|c| format!("{}-{:?}-{}", c.id, c.revoked_at, c.call_count)
+                                    children=move |c| {
+                                        let cid = c.id.clone();
+                                        let is_revoked = c.revoked_at.is_some();
+                                        view! {
+                                            <div class="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                                <div class="space-y-1">
+                                                    <div class="font-bold text-slate-900">
+                                                        {c.client_name.clone()}
+                                                        {if is_revoked {
+                                                            view! { <span class="ml-2 rounded bg-rose-100 px-1.5 py-0.5 text-rose-800">"DICABUT"</span> }.into_any()
+                                                        } else {
+                                                            view! { <span class="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800">"AKTIF"</span> }.into_any()
+                                                        }}
+                                                    </div>
+                                                    <div class="text-slate-500 font-mono">{format!("Scopes: {}", c.granted_scopes.join(", "))}</div>
+                                                    <div class="text-slate-400 tabular-nums">{format!("Pemanggilan: {}/{} · Berlaku s/d {}", c.call_count, c.daily_limit, format_wib_timestamp(&c.expires_at))}</div>
+                                                </div>
+                                                {(!is_revoked).then(|| view! {
+                                                    <button
+                                                        type="button"
+                                                        class="rounded-lg border border-rose-200 px-3 py-1.5 font-semibold text-rose-700 hover:bg-rose-50"
+                                                        on:click=move |_| {
+                                                            let Some(auth) = state.auth.get_untracked() else { return; };
+                                                            let id_c = cid.clone();
+                                                            spawn_local(async move {
+                                                                match api::revoke_mcp_connection(&auth.token, &id_c).await {
+                                                                    Ok(_) => {
+                                                                        state.notify("Koneksi AI dicabut seketika", false);
+                                                                        if let Ok(updated) = api::fetch_mcp_connections(&auth.token).await {
+                                                                            connections.set(updated);
+                                                                        }
+                                                                    }
+                                                                    Err(e) => state.notify(e.display_message(), true),
+                                                                }
+                                                            });
+                                                        }
+                                                    >"Cabut Akses"</button>
+                                                })}
+                                            </div>
+                                        }
+                                    }
+                                />
+                            }.into_any()
+                        }
+                    }}
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-3">
+                <h3 class="text-sm font-bold text-slate-900">"Preferensi Tata Kelola Data Merchant (UU PDP)"</h3>
+                <p class="text-xs text-slate-500">
+                    "Anda mengendalikan secara penuh apakah data agregat non-identitas bisnis Anda ikut serta dalam riset tren pasar dan benchmark sektor (dengan small-cell suppression minimal 5 merchant)."
+                </p>
+                <div class="space-y-2 text-xs text-slate-700">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="h-4 w-4 accent-teal-700" prop:checked=move || analytics_opt_in.get() on:change=move |ev| analytics_opt_in.set(event_target_checked(&ev)) />
+                        <span>"Izinkan keikutsertaan dalam Benchmark & Tren Pasar Agregat Anonim (Opt-In)"</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="h-4 w-4 accent-teal-700" prop:checked=move || ai_opt_in.get() on:change=move |ev| ai_opt_in.set(event_target_checked(&ev)) />
+                        <span>"Aktifkan ringkasan analitik AI opsional di Business OS"</span>
+                    </label>
+                </div>
+                <button
+                    type="button"
+                    class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+                    on:click=move |_| {
+                        let Some(auth) = state.auth.get_untracked() else { return; };
+                        let a_opt = analytics_opt_in.get_untracked();
+                        let ai_opt = ai_opt_in.get_untracked();
+                        spawn_local(async move {
+                            match api::update_data_preferences(&auth.token, a_opt, ai_opt).await {
+                                Ok(_) => state.notify("Preferensi privasi & tata kelola data diperbarui", false),
+                                Err(e) => state.notify(e.display_message(), true),
+                            }
+                        });
+                    }
+                >"Simpan Preferensi Data"</button>
+            </section>
+        </div>
     }
 }
 

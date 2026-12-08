@@ -2,7 +2,7 @@
   "name": "KarsaOS — Sistem Operasi Bisnis UMKM",
   "short_name": "KarsaOS",
   "description": "POS Offline-First, Inventori, Keuangan Double-Entry & Sinkronisasi Real-Time untuk UMKM Indonesia",
-  "start_url": "/",
+  "start_url": "/app",
   "display": "standalone",
   "background_color": "#F8FAFC",
   "theme_color": "#0F766E",

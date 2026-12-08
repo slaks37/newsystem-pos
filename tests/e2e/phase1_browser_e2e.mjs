@@ -33,9 +33,9 @@ async function main() {
   pageB.on("pageerror", (e) => consoleErrors.push(`B: ${e.message}`));
 
   try {
-    // 1. Device A opens KarsaOS Leptos WASM app & registers merchant outlet
+    // 1. Device A opens KarsaOS Leptos WASM app (/app) & registers merchant outlet
     console.log("  [1/7] Device A loads Leptos WASM app and registers merchant...");
-    await pageA.goto(BASE_URL, { waitUntil: "networkidle" });
+    await pageA.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
     await pageA.waitForSelector('[data-testid="input-merchant-name"]', { timeout: 15000 });
     await pageA.fill('[data-testid="input-merchant-name"]', `Kedai E2E ${suffix}`);
     await pageA.fill('[data-testid="input-outlet-name"]', "Outlet Kemang");
@@ -69,7 +69,7 @@ async function main() {
 
     // 3. Device B signs in to the same merchant outlet and loads identical catalog
     console.log("  [3/7] Device B connects to the same merchant outlet & loads catalog...");
-    await pageB.goto(BASE_URL, { waitUntil: "networkidle" });
+    await pageB.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
     await pageB.waitForSelector('[data-testid="auth-tab-login"]', { timeout: 15000 });
     await pageB.click('[data-testid="auth-tab-login"]');
     await pageB.fill('[data-testid="input-email"]', ownerEmail);

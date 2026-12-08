@@ -1,9 +1,9 @@
 // KarsaOS Offline-First Service Worker
-// Caches application shell assets only. NEVER caches /api/* financial or authenticated responses.
+// Caches Business OS app shell assets only. NEVER caches /api/*, /mcp, or authenticated financial responses.
 
-const SHELL_CACHE = 'karsa-os-shell-v1';
+const SHELL_CACHE = 'karsa-os-shell-v2';
 const SHELL_ASSETS = [
-  '/',
+  '/app',
   '/index.html',
   '/styles.css',
   '/manifest.webmanifest',
@@ -28,12 +28,17 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Never intercept API calls, WebSockets, or non-GET requests
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+  // Never intercept API, MCP, Studio, Admin, or non-GET requests
+  if (
+    event.request.method !== 'GET' ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/mcp') ||
+    url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/studio')
+  ) {
     return;
   }
 
-  // Network-first with offline cache fallback for shell & WASM assets
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -46,7 +51,7 @@ self.addEventListener('fetch', (event) => {
       .catch(async () => {
         const cached = await caches.match(event.request);
         if (cached) return cached;
-        if (event.request.mode === 'navigate') {
+        if (event.request.mode === 'navigate' && url.pathname.startsWith('/app')) {
           return caches.match('/index.html');
         }
         throw new Error('Offline and asset not cached');

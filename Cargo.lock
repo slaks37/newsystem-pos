@@ -866,16 +866,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "karsa-business-tools"
+version = "0.1.0"
+dependencies = [
+ "karsa-shared-types",
+ "rust_decimal",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "karsa-cloud-api"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "chrono",
  "js-sys",
+ "karsa-business-tools",
  "karsa-domain",
+ "karsa-ecosystem",
  "karsa-finance",
  "karsa-inventory",
+ "karsa-mcp-tools",
+ "karsa-platform-intelligence",
  "karsa-security",
  "karsa-shared-types",
+ "karsa-website-ssr",
  "serde",
  "serde_json",
  "url",
@@ -895,6 +911,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "karsa-ecosystem"
+version = "0.1.0"
+dependencies = [
+ "karsa-shared-types",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
 name = "karsa-finance"
 version = "0.1.0"
 dependencies = [
@@ -909,6 +936,33 @@ version = "0.1.0"
 dependencies = [
  "karsa-shared-types",
  "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "karsa-mcp-tools"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "karsa-security",
+ "karsa-shared-types",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "karsa-platform-intelligence"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "hmac",
+ "karsa-security",
+ "karsa-shared-types",
+ "serde",
+ "serde_json",
+ "sha2",
  "thiserror 2.0.21",
 ]
 
@@ -985,6 +1039,16 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "karsa-website-ssr"
+version = "0.1.0"
+dependencies = [
+ "karsa-business-tools",
+ "karsa-shared-types",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
