@@ -1,0 +1,28 @@
+# KarsaOS — Payment Integration, AI Architecture, Hardware & Operations Roadmap
+
+## 1. Payment Integration Architecture (Phase 4)
+- **Phase 1 Status**: Authoritative Cash payments implemented with explicit `PaymentMethod::Cash` and `PaymentVerificationState::PaidVerified`. Static/Dynamic QRIS, bank transfers, and e-wallet webhooks are **NOT simulated** in Phase 1.
+- **Phase 4 Design**: Provider-independent Rust `PaymentProvider` trait supporting authorized Indonesian payment gateways (Midtrans / Xendit / DOKU) with HMAC/signature webhook verification, idempotent settlement ledger, fee tracking, and strict separation between `PENDING`, `PAID_VERIFIED`, `MANUALLY_CONFIRMED`, `EXPIRED`, `FAILED`, and `REFUNDED`.
+
+## 2. AI Business Intelligence Architecture (Phase 7)
+- **AI-Optional Invariant**: 100% of POS, inventory, accounting, and reporting works with AI disabled.
+- **Layered Intelligence**:
+  1. Deterministic Rust rules & SQL aggregations (Business Health Score, low-stock alerts, rule-based anti-fraud).
+  2. Pure Rust statistical forecasting (moving averages, exponential smoothing, reorder point & safety stock) backtested before adoption.
+  3. Optional provider-independent LLM Business Consultant using strictly validated read-only analytical tools — **never** arbitrary model-generated SQL and **never** autonomous writes to financial/inventory/payment tables.
+
+## 3. Hardware Compatibility Matrix (Phase 8 Target)
+| Hardware | Web/PWA (Chrome) | Tauri 2 Desktop (Win/macOS/Linux) | Tauri 2 Mobile (Android/iOS) |
+|---|---|---|---|
+| USB Keyboard-Wedge Barcode Scanner | Supported (HID focus input) | Supported | USB OTG (Android) |
+| Browser Receipt Print (`window.print()`) | **Implemented (Phase 1)** | Supported | OS Print Sheet |
+| ESC/POS USB / LAN / Bluetooth Thermal Printer | Limited (WebUSB/WebSerial Chrome desktop only; no raw TCP) | Native Rust adapter (Phase 8) | Native Android BT / iOS MFi (Phase 8) |
+| Cash Drawer Kick (RJ11 via ESC/POS) | Via native adapter | Native Rust adapter (Phase 8) | Via LAN/BT printer (Phase 8) |
+
+*Rule: Receipt printing failures NEVER block or roll back transaction persistence.*
+
+## 4. Database Migration, Backup & Cost Strategy
+- **Migrations**: Versioned forward SQL migrations in `infrastructure/migrations/` (`0001_initial_schema.sql`). Destructive migrations are prohibited without explicit authorization and backup verification.
+- **Backup & Restore**: Cloudflare D1 includes 7-day Time Travel on Free Tier (30-day on Paid). Phase 2+ adds scheduled R2 logical SQL/JSON export backups and automated restore drills.
+- **PostgreSQL Exit Path**: All DDL uses ANSI-compatible relational types and isolated repository methods in `apps/cloud-api/src/db.rs` so a PostgreSQL adapter (`karsa-storage-postgres`) can replace D1 without rewriting `crates/*`.
+- **Cost Estimation**: See [FREE_TIER_LIMITS.md](FREE_TIER_LIMITS.md) and `infrastructure/cloudflare/capacity-model.json`. Pilot UMKM (<6,000 sales/day) = **$0/month (Cloudflare Free)**; Light/Moderate 1,000 DAU (10k–50k sales/day) = **~$5–$15/month (Workers Paid + D1 usage)**.

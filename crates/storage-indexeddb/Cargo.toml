@@ -1,0 +1,17 @@
+[package]
+name = "karsa-storage-indexeddb"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+karsa-shared-types.workspace = true
+karsa-sync-engine.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+rexie = "0.6.2"
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["Window", "Navigator", "StorageManager"] }
+wasm-bindgen-futures.workspace = true

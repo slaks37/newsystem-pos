@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/shared-types",
+    "crates/domain",
+    "crates/finance",
+    "crates/inventory",
+    "crates/sync-engine",
+    "crates/security",
+    "crates/storage-indexeddb",
+    "apps/cloud-api",
+    "apps/web",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Proprietary"
+authors = ["KarsaOS Engineering Team"]
+
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+rust_decimal = { version = "1.43.0", features = ["serde-with-str"] }
+chrono = { version = "0.4.45", features = ["serde"] }
+uuid = { version = "1.29.3", features = ["v7", "serde"] }
+base64 = "0.22.1"
+hmac = "0.12.1"
+sha2 = "0.10.9"
+pbkdf2 = { version = "0.12.2", default-features = false, features = ["hmac"] }
+subtle = "2.6.1"
+getrandom = "0.3.4"
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+js-sys = "0.3.107"
+web-sys = "0.3.107"
+
+# Internal workspace crates
+karsa-shared-types = { path = "crates/shared-types" }
+karsa-domain = { path = "crates/domain" }
+karsa-finance = { path = "crates/finance" }
+karsa-inventory = { path = "crates/inventory" }
+karsa-sync-engine = { path = "crates/sync-engine" }
+karsa-security = { path = "crates/security" }
+karsa-storage-indexeddb = { path = "crates/storage-indexeddb" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

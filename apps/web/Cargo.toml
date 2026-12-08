@@ -1,0 +1,36 @@
+[package]
+name = "karsa-web"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+karsa-shared-types.workspace = true
+karsa-domain.workspace = true
+karsa-sync-engine.workspace = true
+karsa-storage-indexeddb.workspace = true
+
+leptos = { version = "0.8.23", features = ["csr"] }
+console_error_panic_hook = "0.1.7"
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+gloo-net = { version = "0.6.0", features = ["http", "json"] }
+gloo-timers = { version = "0.3.0", features = ["futures"] }
+web-sys = { workspace = true, features = [
+    "Window",
+    "Document",
+    "Location",
+    "Navigator",
+    "WebSocket",
+    "MessageEvent",
+    "CloseEvent",
+    "Event",
+    "EventTarget",
+    "HtmlInputElement",
+    "HtmlSelectElement",
+] }

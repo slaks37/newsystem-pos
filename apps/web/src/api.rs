@@ -1,0 +1,224 @@
+//! Typed browser HTTP API client for KarsaOS Cloud Edge Worker.
+//! Clearly separates network/offline errors from authoritative server validation errors.
+
+use gloo_net::http::Request;
+use karsa_shared_types::{
+    ApiErrorBody, AuthContextDto, CatalogResponse, CreateProductRequest, CreateStaffDeviceRequest,
+    FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto, LoginRequest, ProductDto,
+    ProductStockSnapshot, PushCashSaleCommand, PushSaleResponse, RefundSaleRequest,
+    RefundSaleResponse, RegisterMerchantRequest, SaleTransactionDto, StockAdjustmentRequest,
+    SyncPullResponse,
+};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
+pub enum ApiError {
+    NetworkOffline(String),
+    Server {
+        status: u16,
+        code: String,
+        message: String,
+    },
+    Decode(String),
+}
+
+impl ApiError {
+    pub fn is_network(&self) -> bool {
+        matches!(self, Self::NetworkOffline(_))
+    }
+
+    pub fn display_message(&self) -> String {
+        match self {
+            Self::NetworkOffline(_) => {
+                "Tidak dapat terhubung ke cloud (Mode Offline)".to_string()
+            }
+            Self::Server { message, .. } => message.clone(),
+            Self::Decode(m) => format!("Kesalahan format respons: {m}"),
+        }
+    }
+}
+
+fn api_base() -> String {
+    web_sys::window()
+        .and_then(|w| w.location().origin().ok())
+        .unwrap_or_default()
+}
+
+pub fn ws_url_for_token(token: &str) -> String {
+    let origin = api_base();
+    let ws_origin = if origin.starts_with("https://") {
+        origin.replacen("https://", "wss://", 1)
+    } else if origin.starts_with("http://") {
+        origin.replacen("http://", "ws://", 1)
+    } else {
+        origin
+    };
+    format!("{ws_origin}/api/v1/realtime/ws?token={token}")
+}
+
+async fn send_json<Req: Serialize, Resp: DeserializeOwned>(
+    method: &str,
+    path: &str,
+    token: Option<&str>,
+    body: Option<&Req>,
+) -> Result<Resp, ApiError> {
+    let url = format!("{}{}", api_base(), path);
+    let mut builder = match method {
+        "POST" => Request::post(&url),
+        _ => Request::get(&url),
+    };
+    if let Some(tok) = token {
+        builder = builder.header("Authorization", &format!("Bearer {tok}"));
+    }
+    let req = if let Some(b) = body {
+        builder
+            .json(b)
+            .map_err(|e| ApiError::Decode(e.to_string()))?
+    } else {
+        builder.build().map_err(|e| ApiError::Decode(e.to_string()))?
+    };
+
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| ApiError::NetworkOffline(e.to_string()))?;
+
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| ApiError::NetworkOffline(e.to_string()))?;
+
+    if status >= 200 && status < 300 {
+        serde_json::from_str::<Resp>(&text).map_err(|e| ApiError::Decode(e.to_string()))
+    } else if let Ok(err_body) = serde_json::from_str::<ApiErrorBody>(&text) {
+        Err(ApiError::Server {
+            status,
+            code: err_body.code,
+            message: err_body.message,
+        })
+    } else {
+        Err(ApiError::Server {
+            status,
+            code: format!("HTTP_{status}"),
+            message: text,
+        })
+    }
+}
+
+pub async fn register_merchant(req: &RegisterMerchantRequest) -> Result<AuthContextDto, ApiError> {
+    send_json("POST", "/api/v1/auth/register", None, Some(req)).await
+}
+
+pub async fn login_user(req: &LoginRequest) -> Result<AuthContextDto, ApiError> {
+    send_json("POST", "/api/v1/auth/login", None, Some(req)).await
+}
+
+pub async fn pair_staff_device(
+    token: &str,
+    req: &CreateStaffDeviceRequest,
+) -> Result<AuthContextDto, ApiError> {
+    send_json("POST", "/api/v1/auth/devices/pair", Some(token), Some(req)).await
+}
+
+pub async fn fetch_catalog(token: &str) -> Result<CatalogResponse, ApiError> {
+    send_json::<(), CatalogResponse>("GET", "/api/v1/catalog/products", Some(token), None).await
+}
+
+#[derive(Deserialize)]
+#[allow(dead_code)]
+pub struct CreateProductResp {
+    pub deduplicated: bool,
+    pub product: ProductDto,
+    pub outlet_seq: Option<i64>,
+}
+
+pub async fn create_product(
+    token: &str,
+    req: &CreateProductRequest,
+) -> Result<CreateProductResp, ApiError> {
+    send_json("POST", "/api/v1/catalog/products", Some(token), Some(req)).await
+}
+
+#[derive(Deserialize)]
+#[allow(dead_code)]
+pub struct AdjustStockResp {
+    pub deduplicated: bool,
+    pub stock: ProductStockSnapshot,
+    pub outlet_seq: Option<i64>,
+}
+
+pub async fn adjust_stock(
+    token: &str,
+    req: &StockAdjustmentRequest,
+) -> Result<AdjustStockResp, ApiError> {
+    send_json("POST", "/api/v1/inventory/adjust", Some(token), Some(req)).await
+}
+
+pub async fn push_cash_sale(
+    token: &str,
+    cmd: &PushCashSaleCommand,
+) -> Result<PushSaleResponse, ApiError> {
+    send_json("POST", "/api/v1/sync/push", Some(token), Some(cmd)).await
+}
+
+pub async fn pull_sync_events(
+    token: &str,
+    after_seq: i64,
+) -> Result<SyncPullResponse, ApiError> {
+    let path = format!("/api/v1/sync/pull?after_seq={after_seq}&limit=100");
+    send_json::<(), SyncPullResponse>("GET", &path, Some(token), None).await
+}
+
+pub async fn refund_sale(
+    token: &str,
+    sale_id: &str,
+    req: &RefundSaleRequest,
+) -> Result<RefundSaleResponse, ApiError> {
+    let path = format!("/api/v1/sales/{sale_id}/refund");
+    send_json("POST", &path, Some(token), Some(req)).await
+}
+
+#[derive(Deserialize)]
+struct SalesListWrap {
+    sales: Vec<SaleTransactionDto>,
+}
+
+pub async fn fetch_sales(token: &str) -> Result<Vec<SaleTransactionDto>, ApiError> {
+    let wrap: SalesListWrap =
+        send_json::<(), SalesListWrap>("GET", "/api/v1/sales", Some(token), None).await?;
+    Ok(wrap.sales)
+}
+
+pub async fn fetch_report_summary(token: &str) -> Result<FinancialReportSummaryDto, ApiError> {
+    send_json::<(), FinancialReportSummaryDto>(
+        "GET",
+        "/api/v1/reports/summary",
+        Some(token),
+        None,
+    )
+    .await
+}
+
+#[derive(Deserialize)]
+struct LedgerWrap {
+    movements: Vec<InventoryMovementDto>,
+}
+
+pub async fn fetch_inventory_ledger(token: &str) -> Result<Vec<InventoryMovementDto>, ApiError> {
+    let wrap: LedgerWrap =
+        send_json::<(), LedgerWrap>("GET", "/api/v1/inventory/ledger", Some(token), None).await?;
+    Ok(wrap.movements)
+}
+
+#[derive(Deserialize)]
+struct JournalsWrap {
+    journals: Vec<JournalEntryDto>,
+}
+
+pub async fn fetch_journals(token: &str) -> Result<Vec<JournalEntryDto>, ApiError> {
+    let wrap: JournalsWrap =
+        send_json::<(), JournalsWrap>("GET", "/api/v1/finance/journals", Some(token), None).await?;
+    Ok(wrap.journals)
+}

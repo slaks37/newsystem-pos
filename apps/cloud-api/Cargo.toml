@@ -1,0 +1,27 @@
+[package]
+name = "karsa-cloud-api"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+karsa-shared-types.workspace = true
+karsa-domain.workspace = true
+karsa-finance.workspace = true
+karsa-inventory.workspace = true
+karsa-security.workspace = true
+
+worker = { version = "0.9.0", features = ["d1"] }
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+web-sys = { workspace = true, features = ["Crypto", "SubtleCrypto", "CryptoKey", "Pbkdf2Params"] }
+url = "2.5"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

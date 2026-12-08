@@ -1,0 +1,24 @@
+{
+  "name": "karsa-os",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KarsaOS - Rust-First AI-Powered Business Operating System for Indonesian UMKM",
+  "scripts": {
+    "build:css": "tailwindcss -i apps/web/styles/input.css -o apps/web/dist/styles.css --minify",
+    "build:web": "bash scripts/build-web.sh",
+    "build:worker": "bash scripts/build-worker.sh",
+    "build": "npm run build:web && npm run build:worker",
+    "db:migrate:local": "CI=true wrangler d1 migrations apply karsa-os-db --local --config infrastructure/cloudflare/wrangler.jsonc",
+    "dev": "wrangler dev --config infrastructure/cloudflare/wrangler.jsonc --port 8787 --local",
+    "test:rust": "CARGO_HTTP_CAINFO=\"$SSL_CERT_FILE\" cargo test --workspace --exclude karsa-web --exclude karsa-cloud-api --exclude karsa-storage-indexeddb",
+    "test:integration": "node tests/integration/phase1_multidevice.mjs",
+    "test:e2e": "node tests/e2e/phase1_browser_e2e.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "playwright-core": "^1.52.0",
+    "tailwindcss": "^4.1.0",
+    "wrangler": "^4.14.0",
+    "ws": "^8.18.0"
+  }
+}

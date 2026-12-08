@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+/**
+ * KarsaOS Phase 1 Real Browser End-to-End Verification (Device A & Device B in Google Chrome)
+ * Proves the complete offline-first Leptos CSR WASM + IndexedDB + Service Worker +
+ * Cloudflare Worker D1 + Durable Object WebSocket Hibernation user journey.
+ */
+
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+
+const BASE_URL = process.env.KARSA_BASE_URL || "http://127.0.0.1:8787";
+const CHROME_PATH =
+  process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+async function main() {
+  console.log(`\n=== KarsaOS Phase 1 Dual-Device Chrome E2E Suite (${BASE_URL}) ===\n`);
+  const suffix = Date.now().toString(36);
+  const ownerEmail = `e2e-${suffix}@karsa.test`;
+  const ownerPassword = "E2ePassword2026!";
+
+  const browser = await chromium.launch({
+    executablePath: CHROME_PATH,
+    headless: true,
+  });
+
+  const ctxA = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const ctxB = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const pageA = await ctxA.newPage();
+  const pageB = await ctxB.newPage();
+
+  const consoleErrors = [];
+  pageA.on("pageerror", (e) => consoleErrors.push(`A: ${e.message}`));
+  pageB.on("pageerror", (e) => consoleErrors.push(`B: ${e.message}`));
+
+  try {
+    // 1. Device A opens KarsaOS Leptos WASM app & registers merchant outlet
+    console.log("  [1/7] Device A loads Leptos WASM app and registers merchant...");
+    await pageA.goto(BASE_URL, { waitUntil: "networkidle" });
+    await pageA.waitForSelector('[data-testid="input-merchant-name"]', { timeout: 15000 });
+    await pageA.fill('[data-testid="input-merchant-name"]', `Kedai E2E ${suffix}`);
+    await pageA.fill('[data-testid="input-outlet-name"]', "Outlet Kemang");
+    await pageA.selectOption('[data-testid="select-sector"]', "food_beverage");
+    await pageA.fill('[data-testid="input-owner-name"]', "Dina Owner");
+    await pageA.fill('[data-testid="input-email"]', ownerEmail);
+    await pageA.fill('[data-testid="input-password"]', ownerPassword);
+    await pageA.fill('[data-testid="input-device-name"]', "Device A (Owner)");
+    await pageA.click('[data-testid="btn-auth-submit"]');
+    await pageA.waitForSelector('[data-testid="sync-status-badge"]', { timeout: 15000 });
+
+    // Wait for Service Worker registration so offline reload works cleanly
+    await pageA.evaluate(async () => {
+      if ("serviceWorker" in navigator) {
+        await navigator.serviceWorker.ready;
+      }
+    });
+
+    // 2. Device A creates product KOPI-E2E (Rp25.000, HPP Rp10.000, stock 10)
+    console.log("  [2/7] Device A creates product KOPI-E2E (Rp25.000, HPP Rp10.000, stock 10)...");
+    await pageA.click('[data-testid="tab-catalog"]');
+    await pageA.fill('[data-testid="input-prod-sku"]', "KOPI-E2E");
+    await pageA.fill('[data-testid="input-prod-name"]', "Kopi Tubruk Signature");
+    await pageA.fill('[data-testid="input-prod-price"]', "25000");
+    await pageA.fill('[data-testid="input-prod-cost"]', "10000");
+    await pageA.fill('[data-testid="input-prod-stock"]', "10");
+    await pageA.click('[data-testid="btn-create-product"]');
+    await pageA.click('[data-testid="tab-sell"]');
+    await pageA.waitForSelector('[data-testid="product-stock-KOPI-E2E"]', { timeout: 10000 });
+    assert.match(await pageA.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 10/);
+
+    // 3. Device B signs in to the same merchant outlet and loads identical catalog
+    console.log("  [3/7] Device B connects to the same merchant outlet & loads catalog...");
+    await pageB.goto(BASE_URL, { waitUntil: "networkidle" });
+    await pageB.waitForSelector('[data-testid="auth-tab-login"]', { timeout: 15000 });
+    await pageB.click('[data-testid="auth-tab-login"]');
+    await pageB.fill('[data-testid="input-email"]', ownerEmail);
+    await pageB.fill('[data-testid="input-password"]', ownerPassword);
+    await pageB.fill('[data-testid="input-device-name"]', "Device B (Kasir 2)");
+    await pageB.click('[data-testid="btn-auth-submit"]');
+    await pageB.waitForSelector('[data-testid="product-stock-KOPI-E2E"]', { timeout: 15000 });
+    assert.match(await pageB.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 10/);
+
+    // 4. Device A completes an ONLINE cash sale (2 x KOPI-E2E = Rp50.000) -> Device B updates LIVE!
+    console.log("  [4/7] Device A completes online cash sale (2x) -> Device B receives live WS update...");
+    await pageA.click('[data-testid="product-card-KOPI-E2E"]');
+    await pageA.click('[data-testid="product-card-KOPI-E2E"]');
+    await pageA.fill('[data-testid="input-cash-tendered"]', "50000");
+    await pageA.click('[data-testid="btn-checkout-cash"]');
+    await pageA.waitForSelector('[data-testid="receipt-modal"]', { timeout: 10000 });
+    await pageA.waitForFunction(
+      () => document.querySelector('[data-testid="receipt-number"]')?.textContent?.startsWith("KRS-"),
+      { timeout: 10000 }
+    );
+    const onlineReceipt = await pageA.textContent('[data-testid="receipt-number"]');
+    assert.match(onlineReceipt, /^KRS-000001/);
+    await pageA.click('[data-testid="btn-close-receipt"]');
+
+    // Verify Device B receives live stock drop 10 -> 8 WITHOUT page reload!
+    await pageB.waitForFunction(
+      () => document.querySelector('[data-testid="product-stock-KOPI-E2E"]')?.textContent?.includes("Stok: 8"),
+      { timeout: 10000 }
+    );
+    console.log("        Device B updated live to Stok: 8 via Durable Object WebSocket!");
+
+    // 5. Device A goes OFFLINE -> completes offline cash sale (1 x KOPI-E2E = Rp25.000)
+    console.log("  [5/7] Device A disconnects (Offline) & completes cash sale locally...");
+    await ctxA.setOffline(true);
+    await pageA.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await pageA.waitForFunction(
+      () => document.querySelector('[data-testid="sync-status-badge"]')?.textContent?.includes("OFFLINE"),
+      { timeout: 10000 }
+    );
+
+    await pageA.click('[data-testid="product-card-KOPI-E2E"]');
+    await pageA.fill('[data-testid="input-cash-tendered"]', "30000");
+    await pageA.click('[data-testid="btn-checkout-cash"]');
+    await pageA.waitForSelector('[data-testid="receipt-modal"]', { timeout: 10000 });
+    const offlineReceipt = await pageA.textContent('[data-testid="receipt-number"]');
+    assert.match(offlineReceipt, /^LOKAL-/);
+    await pageA.click('[data-testid="btn-close-receipt"]');
+    await pageA.waitForSelector('[data-testid="outbox-pending-badge"]', { timeout: 10000 });
+    assert.match(await pageA.textContent('[data-testid="outbox-pending-badge"]'), /1 menunggu sync/);
+    assert.match(await pageA.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 7/);
+
+    // 6. Simulate Application Restart WHILE STILL OFFLINE (Service Worker + IndexedDB recovery!)
+    console.log("  [6/7] Reloading Device A while offline to verify IndexedDB restart durability...");
+    await pageA.reload({ waitUntil: "domcontentloaded" });
+    await pageA.waitForSelector('[data-testid="outbox-pending-badge"]', { timeout: 15000 });
+    assert.match(await pageA.textContent('[data-testid="outbox-pending-badge"]'), /1 menunggu sync/);
+    assert.match(await pageA.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 7/);
+    console.log("        Offline transaction survived browser restart intact in IndexedDB!");
+
+    // 7. Reconnect Device A -> automatic exactly-once sync -> Device B receives Stok: 7 -> Reports reconcile!
+    console.log("  [7/7] Reconnecting Device A -> auto-sync -> Device B & Owner Reports reconcile...");
+    await ctxA.setOffline(false);
+    await pageA.evaluate(() => window.dispatchEvent(new Event("online")));
+
+    // Wait for outbox badge to disappear (0 pending)
+    await pageA.waitForFunction(
+      () => !document.querySelector('[data-testid="outbox-pending-badge"]'),
+      { timeout: 15000 }
+    );
+
+    // Verify Device B receives Stok: 7 live via WebSocket!
+    await pageB.waitForFunction(
+      () => document.querySelector('[data-testid="product-stock-KOPI-E2E"]')?.textContent?.includes("Stok: 7"),
+      { timeout: 15000 }
+    );
+
+    // Verify Owner Command Center Financial & Inventory Reconciliation on Device A
+    await pageA.click('[data-testid="tab-reports"]');
+    await pageA.waitForSelector('[data-testid="trial-balance-card"]', { timeout: 15000 });
+    const revText = await pageA.textContent('[data-testid="kpi-revenue"]');
+    const cogsText = await pageA.textContent('[data-testid="kpi-cogs"]');
+    const gpText = await pageA.textContent('[data-testid="kpi-gross-profit"]');
+    const tbText = await pageA.textContent('[data-testid="trial-balance-card"]');
+    const invText = await pageA.textContent('[data-testid="inventory-reconcile-card"]');
+
+    assert.match(revText, /Rp75\.000/);
+    assert.match(cogsText, /Rp30\.000/);
+    assert.match(gpText, /Rp45\.000/);
+    assert.match(tbText, /SEIMBANG/);
+    assert.match(invText, /TERREKONSILIASI/);
+    assert.equal(consoleErrors.length, 0, `Unexpected browser errors: ${consoleErrors.join("; ")}`);
+
+    console.log("\nALL 7/7 DUAL-DEVICE CHROME E2E SCENARIOS PASSED!\n");
+    console.log(`  Verified Revenue: Rp75.000 | COGS: Rp30.000 | Gross Profit: Rp45.000`);
+    console.log(`  Verified Trial Balance: SEIMBANG | Inventory Ledger: TERREKONSILIASI`);
+    console.log(`  Verified Offline Survival Across Reload + Real-Time Device B Sync: PASS\n`);
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((err) => {
+  console.error("\nBrowser E2E failed:", err);
+  process.exit(1);
+});

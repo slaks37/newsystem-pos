@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "verified_date": "2026-12-09",
+  "plan": "cloudflare_workers_free",
+  "alert_thresholds_percent": [50, 75, 90, 100],
+  "limits": {
+    "workers_requests_per_day": 100000,
+    "workers_cpu_ms_per_invocation": 10,
+    "workers_memory_mb": 128,
+    "workers_static_assets_requests_per_day": null,
+    "durable_objects_requests_per_day": 100000,
+    "durable_objects_duration_gb_s_per_day": 13000,
+    "durable_objects_storage_gb": 5,
+    "durable_objects_ws_incoming_billing_ratio": 20,
+    "d1_rows_read_per_day": 5000000,
+    "d1_rows_written_per_day": 100000,
+    "d1_max_db_size_mb": 500,
+    "d1_total_storage_gb": 5,
+    "d1_max_queries_per_invocation": 50,
+    "r2_storage_gb_per_month": 10,
+    "r2_class_a_ops_per_month": 1000000,
+    "r2_class_b_ops_per_month": 10000000,
+    "cron_triggers_per_account": 5
+  },
+  "estimated_row_writes_per_operation": {
+    "register_merchant": 16,
+    "create_product_with_opening_stock": 7,
+    "cash_sale_single_item": 12,
+    "cash_sale_two_items": 16,
+    "refund_single_item": 11
+  }
+}

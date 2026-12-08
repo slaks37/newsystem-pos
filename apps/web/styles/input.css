@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@source "../src";
+@source "../static";
+
+@layer base {
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #karsa-printable-receipt,
+  #karsa-printable-receipt * {
+    visibility: visible;
+  }
+  #karsa-printable-receipt {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    padding: 8px;
+    background: #ffffff;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
