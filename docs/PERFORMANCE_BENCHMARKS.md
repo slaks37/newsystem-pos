@@ -1,6 +1,6 @@
-# KarsaOS — Bundle & Hosted Edge Latency Benchmarks (`v0.2.0`)
+# New System Pos — Bundle & Hosted Edge Latency Benchmarks (`v0.2.0`)
 
-Measured on **2026-12-09** against both local `workerd` (`127.0.0.1:8797`) and live **Cloudflare Free Edge (`https://karsa-os-api.newsystem-sumberjago.workers.dev`)** with Remote D1 APAC (`karsa-os-db`) and SQLite Durable Objects. *(Low-end Android physical device benchmarks remain pending real device testing.)*
+Measured on **2026-12-09** against both local `workerd` (`127.0.0.1:8797`) and live **Cloudflare Free Edge (`https://pos.newsystem.space`)** with Remote D1 APAC (`karsa-os-db`) and SQLite Durable Objects. *(Low-end Android physical device benchmarks remain pending real device testing.)*
 
 ## 1. WebAssembly & Asset Bundle Sizes (`v0.2.0`, Release Profile `opt-level = "z"`, LTO)
 
@@ -13,7 +13,7 @@ Measured on **2026-12-09** against both local `workerd` (`127.0.0.1:8797`) and l
 | `apps/cloud-api/build/index.js` | `29.3 KiB` (`30,027 B`) | ~`9 KiB` | `worker-build 0.9.0` + esbuild shim |
 | **Total Worker Upload (`wrangler deploy`)** | **`1,576.07 KiB`** | **`488.19 KiB` gzip** | **Worker Startup Time: `8 ms`** (well inside Cloudflare Free 3 MiB compressed & 10 ms CPU budget) |
 
-## 2. Hosted Cloudflare Free Edge Latencies (`https://karsa-os-api.newsystem-sumberjago.workers.dev`, APAC)
+## 2. Hosted Cloudflare Free Edge Latencies (`https://pos.newsystem.space`, APAC)
 
 ### HTTP & Edge Static Asset Probes (3 consecutive runs, Brotli `enc=br`)
 

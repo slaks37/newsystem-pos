@@ -1,6 +1,6 @@
 {
-  "name": "KarsaOS — Sistem Operasi Bisnis UMKM",
-  "short_name": "KarsaOS",
+  "name": "New System Pos — Sistem Operasi Bisnis UMKM",
+  "short_name": "New System Pos",
   "description": "POS Offline-First, Inventori, Keuangan Double-Entry & Sinkronisasi Real-Time untuk UMKM Indonesia",
   "start_url": "/app",
   "display": "standalone",

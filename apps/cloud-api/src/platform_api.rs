@@ -383,7 +383,7 @@ pub async fn get_platform_overview(
         "refunded_transactions": c.refunded_transactions,
         "merchant_gmv_idr": c.merchant_gmv_idr,
         "platform_subscription_revenue_idr": 0,
-        "gmv_vs_revenue_notice": "merchant_gmv_idr adalah total penjualan milik merchant yang tersinkronisasi ke cloud, BUKAN pendapatan perusahaan KarsaOS.",
+        "gmv_vs_revenue_notice": "merchant_gmv_idr adalah total penjualan milik merchant yang tersinkronisasi ke cloud, BUKAN pendapatan perusahaan New System Pos.",
         "offline_visibility_notice": "Transaksi yang masih berada di outbox offline perangkat kasir belum terlihat sampai perangkat tersinkronisasi.",
         "active_mcp_connections": c.active_mcp_connections,
         "published_content_items": c.published_content_items

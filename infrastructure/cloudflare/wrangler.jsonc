@@ -3,6 +3,13 @@
   "name": "karsa-os-api",
   "main": "../../apps/cloud-api/build/index.js",
   "compatibility_date": "2026-12-03",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "pos.newsystem.space",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {

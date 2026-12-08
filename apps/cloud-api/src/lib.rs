@@ -267,7 +267,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     console_log!(
         "{}",
         serde_json::json!({
-            "service": "karsa-cloud-api",
+            "service": "new-system-pos-api",
             "request_id": request_id,
             "method": method.to_string(),
             "path": path,
@@ -304,7 +304,7 @@ async fn handle_api_request(
             200,
             &serde_json::json!({
                 "status": "ok",
-                "service": "karsa-os",
+                "service": "new-system-pos",
                 "version": version,
                 "server_time": now_utc_rfc3339(),
                 "d1_connected": true

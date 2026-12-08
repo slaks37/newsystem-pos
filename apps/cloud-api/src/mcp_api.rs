@@ -426,7 +426,7 @@ pub async fn handle_mcp_jsonrpc(
             serde_json::json!({
                 "protocolVersion": MCP_PROTOCOL_VERSION,
                 "serverInfo": {
-                    "name": "karsa-os-merchant-mcp",
+                    "name": "new-system-pos-merchant-mcp",
                     "version": "0.2.0"
                 },
                 "capabilities": {

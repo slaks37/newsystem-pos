@@ -87,11 +87,11 @@ async function main() {
     await pageA.click('[data-testid="btn-checkout-cash"]');
     await pageA.waitForSelector('[data-testid="receipt-modal"]', { timeout: 10000 });
     await pageA.waitForFunction(
-      () => document.querySelector('[data-testid="receipt-number"]')?.textContent?.startsWith("KRS-"),
+      () => document.querySelector('[data-testid="receipt-number"]')?.textContent?.startsWith("NSP-"),
       { timeout: 10000 }
     );
     const onlineReceipt = await pageA.textContent('[data-testid="receipt-number"]');
-    assert.match(onlineReceipt, /^KRS-000001/);
+    assert.match(onlineReceipt, /^NSP-000001/);
     await pageA.click('[data-testid="btn-close-receipt"]');
 
     // Verify Device B receives live stock drop 10 -> 8 WITHOUT page reload!

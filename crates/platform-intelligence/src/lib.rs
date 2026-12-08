@@ -390,7 +390,7 @@ pub fn aggregate_market_sales(
         total_eligible_opted_in_merchants: all_opted_in_merchants.len(),
         excluded_opt_out_records: excluded_opt_out,
         methodology_note: "Agregasi hanya mencakup merchant dengan persetujuan analitik (analytics_opt_in = true) dan transaksi terkonfirmasi cloud.",
-        coverage_limitation: "Data mencerminkan sampel merchant KarsaOS yang berpartisipasi dan bukan representasi seluruh pasar Indonesia; transaksi offline yang belum tersinkronisasi tidak termasuk.",
+        coverage_limitation: "Data mencerminkan sampel merchant New System Pos yang berpartisipasi dan bukan representasi seluruh pasar Indonesia; transaksi offline yang belum tersinkronisasi tidak termasuk.",
         categories,
     }
 }

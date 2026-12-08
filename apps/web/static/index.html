@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0F766E" />
-  <meta name="description" content="KarsaOS — Sistem Operasi Bisnis Offline-First Berbasis Rust untuk UMKM Indonesia." />
-  <title>KarsaOS — Sistem Operasi Bisnis UMKM</title>
+  <meta name="description" content="New System Pos — Sistem Operasi Bisnis Offline-First Berbasis Rust untuk UMKM Indonesia." />
+  <title>New System Pos — Sistem Operasi Bisnis UMKM</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -13,15 +13,15 @@
   <div id="karsa-root">
     <div class="min-h-screen flex items-center justify-center p-6">
       <div class="text-center space-y-2">
-        <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white font-bold text-lg">K</div>
-        <p class="text-sm font-medium text-slate-600">Memuat KarsaOS WebAssembly...</p>
+        <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white font-bold text-base">NS</div>
+        <p class="text-sm font-medium text-slate-600">Memuat New System Pos WebAssembly...</p>
       </div>
     </div>
   </div>
   <script type="module">
     import init from '/pkg/karsa_web.js';
     init('/pkg/karsa_web_bg.wasm').catch((err) => {
-      console.error('Failed to initialize KarsaOS WASM:', err);
+      console.error('Failed to initialize New System Pos WASM:', err);
       const root = document.getElementById('karsa-root');
       if (root) {
         root.innerHTML = '<div style="padding:24px;font-family:sans-serif;color:#b91c1c;">Gagal memuat aplikasi WebAssembly. Silakan muat ulang halaman.</div>';

@@ -1391,7 +1391,7 @@ pub async fn push_cash_sale(
         }
 
         let next_receipt_no = policy_row.receipt_counter + 1;
-        let receipt_number = format!("KRS-{next_receipt_no:06}");
+        let receipt_number = format!("NSP-{next_receipt_no:06}");
         let next_seq = policy_row.last_seq + 1;
         let accepted_at = now_utc_rfc3339();
         let net_revenue = quote

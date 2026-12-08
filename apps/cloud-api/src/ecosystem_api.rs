@@ -103,19 +103,19 @@ pub fn run_public_calculator(
 pub fn get_public_csv_template(slug: &str) -> Option<(&'static str, &'static str)> {
     match slug {
         "daily-sales" => Some((
-            "karsa-laporan-penjualan-harian.csv",
-            "tanggal,no_struk,sku,nama_produk,qty,harga_satuan_idr,hpp_satuan_idr,diskon_idr,total_idr,laba_kotor_idr,metode_bayar\n2026-12-09,KRS-000001,KOPI-01,Es Kopi Susu Gula Aren,2,22000,8500,0,44000,27000,CASH\n",
+            "new-system-pos-laporan-penjualan-harian.csv",
+            "tanggal,no_struk,sku,nama_produk,qty,harga_satuan_idr,hpp_satuan_idr,diskon_idr,total_idr,laba_kotor_idr,metode_bayar\n2026-12-09,NSP-000001,KOPI-01,Es Kopi Susu Gula Aren,2,22000,8500,0,44000,27000,CASH\n",
         )),
         "stock-opname" => Some((
-            "karsa-stock-opname.csv",
+            "new-system-pos-stock-opname.csv",
             "tanggal,sku,nama_produk,satuan,stok_sistem,stok_fisik,selisih,hpp_satuan_idr,nilai_selisih_idr,catatan\n2026-12-09,KOPI-01,Es Kopi Susu Gula Aren,cup,10,10,0,8500,0,Sesuai\n",
         )),
         "product-hpp" => Some((
-            "karsa-perhitungan-hpp.csv",
+            "new-system-pos-perhitungan-hpp.csv",
             "nama_produk,biaya_bahan_idr,biaya_kemasan_idr,tenaga_kerja_idr,overhead_idr,yield_unit,hpp_per_unit_idr,target_margin_pct,saran_harga_jual_idr\nEs Kopi Susu,120000,30000,30000,20000,20,10000,50,20000\n",
         )),
         "cash-flow" => Some((
-            "karsa-arus-kas-umkm.csv",
+            "new-system-pos-arus-kas-umkm.csv",
             "tanggal,kategori,deskripsi,kas_masuk_idr,kas_keluar_idr,saldo_idr\n2026-12-09,Penjualan Tunai,Omzet Harian Outlet,1500000,0,1500000\n2026-12-09,Beban Bahan Baku,Belanja Kopi & Susu,0,600000,900000\n",
         )),
         _ => None,
@@ -127,7 +127,7 @@ pub fn openapi_spec(origin: &str) -> serde_json::Value {
     serde_json::json!({
         "openapi": "3.1.0",
         "info": {
-            "title": "KarsaOS API",
+            "title": "New System Pos API",
             "version": "0.2.0",
             "description": "Rust-first Business OS, Content Studio, Business Academy, Platform Control Center, and Remote MCP API."
         },
@@ -925,7 +925,7 @@ pub async fn execute_marketing_workflow(
                 d1_str(&slug),
                 d1_str(title),
                 d1_str("Draf terstruktur yang menunggu peninjauan editor manusia sebelum dipublikasikan."),
-                d1_str("Konten ini disiapkan oleh KarsaOS Marketing Automation Builder dan memerlukan verifikasi fakta serta persetujuan editor sebelum publikasi."),
+                d1_str("Konten ini disiapkan oleh New System Pos Marketing Automation Builder dan memerlukan verifikasi fakta serta persetujuan editor sebelum publikasi."),
                 d1_str(&actor.platform_user_id),
                 d1_str(&actor.name),
                 d1_str(initial_status),

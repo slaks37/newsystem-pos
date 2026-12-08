@@ -406,10 +406,12 @@ fn open_realtime_ws(state: AppState, auth: AuthContextDto) {
     ws.set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
     onmessage.forget();
 
+    let auth_open = auth.clone();
     let onopen = Closure::<dyn FnMut(web_sys::Event)>::wrap(Box::new(move |_| {
         state.ws_connected.set(true);
         state.sync_mode.set(SyncOperatingMode::CloudConnected);
         flush_outbox(state);
+        refresh_cloud_views(state, auth_open.clone());
     }));
     ws.set_onopen(Some(onopen.as_ref().unchecked_ref()));
     onopen.forget();
@@ -607,9 +609,9 @@ fn AuthScreen() -> impl IntoView {
                 <div class="flex items-start justify-between">
                     <div>
                         <div class="flex items-center gap-2.5">
-                            <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white font-bold text-base">"K"</span>
+                            <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white font-bold text-sm">"NS"</span>
                             <div>
-                                <h1 class="text-xl font-bold tracking-tight text-slate-900">"KarsaOS"</h1>
+                                <h1 class="text-xl font-bold tracking-tight text-slate-900">"New System Pos"</h1>
                                 <p class="text-xs text-slate-500">"Sistem Operasi Bisnis UMKM · Offline-First Rust"</p>
                             </div>
                         </div>
@@ -773,7 +775,7 @@ fn AuthScreen() -> impl IntoView {
                         {move || if busy.get() {
                             "Memproses..."
                         } else if mode_register.get() {
-                            "Mulai Gunakan KarsaOS"
+                            "Mulai Gunakan New System Pos"
                         } else {
                             "Masuk ke Outlet"
                         }}
@@ -817,7 +819,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
         <header class="sticky top-0 z-30 border-b border-slate-200 bg-white">
             <div class="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white font-bold text-sm">"K"</span>
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white font-bold text-xs">"NS"</span>
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="font-bold text-slate-900 text-sm">{auth.merchant_name.clone()}</span>
@@ -1860,7 +1862,7 @@ fn TransactionsView() -> impl IntoView {
                                                             let Some(auth) = state.auth.get_untracked() else { return; };
                                                             let req = RefundSaleRequest {
                                                                 idempotency_key: new_uuid_v7(),
-                                                                reason: "Refund resmi melalui KarsaOS".into(),
+                                                                reason: "Refund resmi melalui New System Pos".into(),
                                                             };
                                                             let sid = tx_id_refund.clone();
                                                             spawn_local(async move {
@@ -2333,7 +2335,7 @@ fn ReceiptModal() -> impl IntoView {
                 .auth
                 .get_untracked()
                 .map(|a| a.merchant_name)
-                .unwrap_or_else(|| "KarsaOS".into());
+                .unwrap_or_else(|| "New System Pos".into());
             let outlet_name = state
                 .auth
                 .get_untracked()

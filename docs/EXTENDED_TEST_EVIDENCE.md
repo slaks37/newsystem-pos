@@ -1,8 +1,8 @@
-# KarsaOS — Extended Ecosystem Test Evidence (Section 53)
+# New System Pos — Extended Ecosystem Test Evidence (Section 53)
 
-Recorded: **2026-12-09** · Release: `v0.2.0` · Hosted Target: **`https://karsa-os-api.newsystem-sumberjago.workers.dev`** (Cloudflare Free Plan `$0/month`, Account `3944342a0882bdb5e02808d587dafa56`, Worker Version `329ada19-2fbd-48a3-82c9-b374152c02f2`, Remote D1 APAC `karsa-os-db` / `91708990-3dec-43bd-85f4-b841c7d27211`, SQLite DO `OutletCoordinator`, `APP_ENV="production"`, `AUTH_TOKEN_SECRET` bound).
+Recorded: **2026-12-09** · Release: `v0.2.0` · Hosted Custom Domain: **`https://pos.newsystem.space`** (Cloudflare Free Plan `$0/month`, Account `3944342a0882bdb5e02808d587dafa56`, Zone `newsystem.space`, `workers_dev: false`, Worker Version `bb771a97-7b83-4559-95a2-9f3b6f7534a8`, Remote D1 APAC `karsa-os-db` / `91708990-3dec-43bd-85f4-b841c7d27211`, SQLite DO `OutletCoordinator`, `APP_ENV="production"`, `AUTH_TOKEN_SECRET` bound).
 
-> **Honesty Classification**: Every automated verification suite below (Phase 1 multi-device integration `12/12`, Section 53 Extended Ecosystem `10/10`, Dual-Device Google Chrome E2E `7/7`, and Hosted SSR/Console Chrome verification `10/10`) executed and passed directly against the live hosted Cloudflare Free deployment (`https://karsa-os-api.newsystem-sumberjago.workers.dev`), earning **HOSTED PASS**. Existing unrelated Workers (`jago-newsystem`, `retail-newsystem`) were untouched.
+> **Honesty Classification**: Every automated verification suite below (Phase 1 multi-device integration `12/12`, Section 53 Extended Ecosystem `10/10`, Dual-Device Google Chrome E2E `7/7`, and Hosted SSR/Console Chrome brand checks `10/10`) executed and passed directly against **`https://pos.newsystem.space`** under the **New System Pos** brand with `0` old brand leaks, earning **HOSTED PASS**. Existing unrelated domains & Workers (`retail.newsystem.space` / `retail-newsystem`, `jago.newsystem.space` / `jago-newsystem`) were untouched.
 
 ## Verification Matrix
 
@@ -24,7 +24,7 @@ Recorded: **2026-12-09** · Release: `v0.2.0` · Hosted Target: **`https://karsa
 ## Provider-Reported Cloudflare Free Infrastructure Snapshot (Post-Full-Suite Run)
 
 Measured via `wrangler d1 info karsa-os-db` immediately after running all 3 hosted test suites (`12/12` + `10/10` + `7/7` + `10/10 Chrome`):
-- **D1 Database**: `karsa-os-db` (`91708990-3dec-43bd-85f4-b841c7d27211`), Region **`APAC`**, `39` tables, **`684 kB`** used / `5 GB` Free limit (`0.013%`).
-- **D1 24h Traffic**: `198` read queries (`742` rows read / `5,000,000` Free daily limit = `0.015%`), `351` write queries (`1,061` rows written / `100,000` Free daily limit = `1.06%`).
+- **D1 Database**: `karsa-os-db` (`91708990-3dec-43bd-85f4-b841c7d27211`), Region **`APAC`**, `39` tables, **`541 kB`** used / `5 GB` Free limit (`0.011%`).
+- **D1 24h Traffic**: `906` read queries (`5,214` rows read / `5,000,000` Free daily limit = `0.10%`), `1,092` write queries (`3,875` rows written / `100,000` Free daily limit = `3.88%`) across two complete hosted verification runs.
 - **Cloudflare Account Subscriptions**: `0` paid subscriptions (**`$0/month`** Free Plan).
-- **Post-Verification Cleanup**: All synthetic `.test` rows removed from the 38 application tables in FK-safe order (`2.21ms`); `d1_migrations` intact (`0001` & `0002`); `/sitemap.xml` clean (`23` canonical URLs); ready for real `platform_owner` bootstrap and merchant onboarding.
+- **Post-Verification Cleanup**: All synthetic `.test` rows removed from the 38 application tables in FK-safe order (`1.90ms`); `d1_migrations` intact (`0001` & `0002`); `/sitemap.xml` clean (`23` canonical `https://pos.newsystem.space/...` URLs); ready for real `platform_owner` bootstrap and merchant onboarding.

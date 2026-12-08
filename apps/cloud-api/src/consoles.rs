@@ -9,15 +9,15 @@ pub fn render_content_studio_app() -> String {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KarsaOS Content Studio &amp; Marketing Automation</title>
+  <title>New System Pos Content Studio &amp; Marketing Automation</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between">
     <div class="flex items-center gap-3">
-      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white font-bold text-sm">K</span>
+      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white font-bold text-xs">NS</span>
       <div>
-        <h1 class="text-sm font-bold">KarsaOS Content Studio</h1>
+        <h1 class="text-sm font-bold">New System Pos Content Studio</h1>
         <p class="text-xs text-slate-500">CMS Editorial · Akademi Bisnis · SEO Center · Automation Builder (Terisolasi dari Data Transaksi Merchant)</p>
       </div>
     </div>
@@ -146,15 +146,15 @@ pub fn render_platform_admin_app() -> String {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KarsaOS Platform Control Center</title>
+  <title>New System Pos Platform Control Center</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-slate-900 text-white px-6 py-3 flex items-center justify-between">
     <div class="flex items-center gap-3">
-      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white font-bold text-sm">K</span>
+      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white font-bold text-xs">NS</span>
       <div>
-        <h1 class="text-sm font-bold">KarsaOS Platform Control Center</h1>
+        <h1 class="text-sm font-bold">New System Pos Platform Control Center</h1>
         <p class="text-xs text-slate-300">Pemisahan GMV vs Pendapatan Platform · Transaction Explorer Teraudit · Market Intelligence Privasi</p>
       </div>
     </div>
