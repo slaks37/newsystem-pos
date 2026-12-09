@@ -3,8 +3,10 @@
 
 mod shifts;
 mod stocktake;
+mod suppliers;
 pub use shifts::*;
 pub use stocktake::*;
+pub use suppliers::*;
 
 use karsa_shared_types::{
     CreateProductRequest, MoneyError, MoneyIdr, Permission, PushCashSaleCommand, QuantityMilli,

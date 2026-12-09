@@ -3,8 +3,10 @@
 
 mod shifts;
 mod stocktake;
+mod suppliers;
 pub use shifts::*;
 pub use stocktake::*;
+pub use suppliers::*;
 
 use chrono::{DateTime, Utc};
 use rust_decimal::prelude::ToPrimitive;

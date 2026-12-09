@@ -125,3 +125,26 @@ async fn stocktake_contract() {
     let other = client.list_stocktakes(None).await.unwrap().data.stocktakes;
     assert!(other.iter().any(|sheet| sheet.id == id));
 }
+
+#[tokio::test]
+async fn supplier_contract() {
+    let Ok(id) = std::env::var("KARSA_TEST_SUPPLIER_ID") else {
+        return;
+    };
+    let client = fixture_client(ClientOptions::from_env());
+    let result = client.get_supplier(&id).await.unwrap();
+    assert!(result.request_id.is_some());
+    assert_eq!(result.data.code, "SUP-01");
+    assert!(result.data.active);
+    assert_eq!(result.data.revision, 4);
+    assert_eq!(
+        client
+            .list_suppliers(None, Some("SUP"), Some("active"))
+            .await
+            .unwrap()
+            .data
+            .suppliers
+            .len(),
+        1
+    );
+}

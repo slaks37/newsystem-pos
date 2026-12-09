@@ -11,6 +11,9 @@ pub use karsa_shared_types::{
     ProductStockSnapshot, RecordCashierMovement, SaleTransactionDto,
 };
 pub use karsa_shared_types::{
+    CreateSupplier, Supplier, SupplierContact, SupplierPage, UpdateSupplier,
+};
+pub use karsa_shared_types::{
     FinalizeStocktake, SaveStocktake, StartStocktake, Stocktake, StocktakeCount, StocktakeLine,
     StocktakePage, StocktakeStatus, StocktakeSummary,
 };
@@ -370,6 +373,53 @@ impl PosClient {
                 .push(action);
         }
         self.send(self.builder(Method::POST, url, true).json(input), true)
+            .await
+    }
+
+    pub async fn list_suppliers(
+        &self,
+        after_code: Option<&str>,
+        query: Option<&str>,
+        status: Option<&str>,
+    ) -> Result<ApiResponse<SupplierPage>, Error> {
+        let mut url = self.url("/api/v1/inventory/suppliers")?;
+        for (key, value) in [("after_code", after_code), ("q", query), ("status", status)] {
+            if let Some(value) = value {
+                url.query_pairs_mut().append_pair(key, value);
+            }
+        }
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn get_supplier(&self, id: &str) -> Result<ApiResponse<Supplier>, Error> {
+        self.get_by_id("/api/v1/inventory/suppliers/", id).await
+    }
+
+    pub async fn create_supplier(
+        &self,
+        input: &CreateSupplier,
+    ) -> Result<ApiResponse<Supplier>, Error> {
+        if input.idempotency_key.trim().is_empty() {
+            return Err(Error::Configuration);
+        }
+        let url = self.url("/api/v1/inventory/suppliers")?;
+        self.send(self.builder(Method::POST, url, true).json(input), true)
+            .await
+    }
+
+    pub async fn update_supplier(
+        &self,
+        id: &str,
+        input: &UpdateSupplier,
+    ) -> Result<ApiResponse<Supplier>, Error> {
+        if input.idempotency_key.trim().is_empty() {
+            return Err(Error::Configuration);
+        }
+        let mut url = self.url("/api/v1/inventory/suppliers")?;
+        url.path_segments_mut()
+            .map_err(|_| Error::Configuration)?
+            .push(id);
+        self.send(self.builder(Method::PUT, url, true).json(input), true)
             .await
     }
 

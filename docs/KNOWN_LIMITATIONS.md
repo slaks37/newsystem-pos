@@ -11,3 +11,5 @@
 - Shift kasir memakai satu laci aktif per kasir dan cabang. Pembukaan, pergerakan kas, hitung tutup dan persetujuan membutuhkan koneksi. Penjualan offline yang menyertakan ID shift dapat terhubung setelah tutup dan ditampilkan terpisah. Transaksi lama tanpa ID shift tetap bisa disinkronkan. Multi-laci fisik dan integrasi perangkat masih terbuka.
 
 - Satu lembar opname mencakup hingga 20 produk agar penyesuaian bisa diproses atomik. Jika saldo atau biaya produk berubah setelah pengambilan snapshot, buat lembar baru dan hitung ulang. Transfer antar-cabang, pencatatan batch, dan penerimaan pembelian masih terbuka.
+
+- Pemasok dikelola per cabang. Arsip mempertahankan identitas untuk dokumen historis. Persetujuan pesanan, penerimaan dan retur pemasok, jatuh tempo pembayaran dan saldo utang belum terhubung.

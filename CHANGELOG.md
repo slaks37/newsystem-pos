@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0] — Kandidat master pemasok
+
+- Kelola kontak pemasok per cabang dengan kode unik, pencarian, arsip dan pengaktifan kembali.
+- Simpan revisi dan audit perubahan. Tambah empat operasi REST dan metode Rust/TypeScript.
+
 ## [0.5.0] — Kandidat stok opname
 
 - Tambah lembar hitung fisik dengan snapshot saldo dan biaya, penyimpanan parsial, pembatalan dan riwayat.

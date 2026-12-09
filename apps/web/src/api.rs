@@ -65,6 +65,7 @@ async fn send_json<Req: Serialize, Resp: DeserializeOwned>(
     let url = format!("{}{}", api_base(), path);
     let mut builder = match method {
         "POST" => Request::post(&url),
+        "PUT" => Request::put(&url),
         _ => Request::get(&url),
     };
     if let Some(tok) = token {
@@ -394,6 +395,63 @@ pub async fn stocktake_command<Payload: Serialize>(
     send_json(
         "POST",
         &format!("/api/v1/inventory/stocktakes/{id}/{action}"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn list_suppliers(
+    token: &str,
+    query: &str,
+    status: &str,
+    after: Option<&str>,
+) -> Result<karsa_shared_types::SupplierPage, ApiError> {
+    let mut path = format!(
+        "/api/v1/inventory/suppliers?status={}&q={}",
+        js_sys::encode_uri_component(status),
+        js_sys::encode_uri_component(query)
+    );
+    if let Some(code) = after {
+        path.push_str(&format!(
+            "&after_code={}",
+            js_sys::encode_uri_component(code)
+        ));
+    }
+    send_json::<(), _>("GET", &path, Some(token), None).await
+}
+
+pub async fn get_supplier(token: &str, id: &str) -> Result<karsa_shared_types::Supplier, ApiError> {
+    send_json::<(), _>(
+        "GET",
+        &format!("/api/v1/inventory/suppliers/{id}"),
+        Some(token),
+        None,
+    )
+    .await
+}
+
+pub async fn create_supplier(
+    token: &str,
+    input: &karsa_shared_types::CreateSupplier,
+) -> Result<karsa_shared_types::Supplier, ApiError> {
+    send_json(
+        "POST",
+        "/api/v1/inventory/suppliers",
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn update_supplier(
+    token: &str,
+    id: &str,
+    input: &karsa_shared_types::UpdateSupplier,
+) -> Result<karsa_shared_types::Supplier, ApiError> {
+    send_json(
+        "PUT",
+        &format!("/api/v1/inventory/suppliers/{id}"),
         Some(token),
         Some(input),
     )

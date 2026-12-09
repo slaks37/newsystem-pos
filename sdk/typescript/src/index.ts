@@ -151,6 +151,29 @@ export class PosClient {
     return this.request('POST', '/api/v1/inventory/stocktakes' + suffix, JSON.stringify(input), true);
   }
 
+  listSuppliers(options: { afterCode?: string; query?: string; status?: 'all' | 'active' | 'archived' } = {}):
+    Promise<ApiResponse<Schemas['SupplierPage']>> {
+    const query = new URLSearchParams();
+    if (options.afterCode !== undefined) query.set('after_code', options.afterCode);
+    if (options.query !== undefined) query.set('q', options.query);
+    if (options.status !== undefined) query.set('status', options.status);
+    return this.request('GET', '/api/v1/inventory/suppliers' + (query.size ? '?' + query : ''));
+  }
+
+  getSupplier(id: string): Promise<ApiResponse<Schemas['Supplier']>> {
+    return this.request('GET', '/api/v1/inventory/suppliers/' + pathSegment(id));
+  }
+
+  createSupplier(input: Schemas['CreateSupplier']): Promise<ApiResponse<Schemas['Supplier']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A supplier idempotency key is required.');
+    return this.request('POST', '/api/v1/inventory/suppliers', JSON.stringify(input), true);
+  }
+
+  updateSupplier(id: string, input: Schemas['UpdateSupplier']): Promise<ApiResponse<Schemas['Supplier']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A supplier idempotency key is required.');
+    return this.request('PUT', '/api/v1/inventory/suppliers/' + pathSegment(id), JSON.stringify(input), true);
+  }
+
   getInventorySummary(): Promise<ApiResponse<Schemas['InventorySummary']>> {
     return this.request('GET', '/api/v1/inventory/summary');
   }

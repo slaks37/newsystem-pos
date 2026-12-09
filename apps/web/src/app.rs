@@ -4,8 +4,10 @@
 
 mod shifts;
 mod stocktake;
+mod suppliers;
 use shifts::CashierShiftsView;
 use stocktake::StocktakeView;
+use suppliers::SuppliersView;
 
 use std::cell::RefCell;
 
@@ -39,6 +41,7 @@ enum ActiveTab {
     Shifts,
     Catalog,
     Stocktake,
+    Suppliers,
     Transactions,
     Reports,
     Devices,
@@ -567,16 +570,16 @@ fn ToastBanner() -> impl IntoView {
     view! {
         {move || state.toast.get().map(|(msg, is_err)| {
             let cls = if is_err {
-                "fixed bottom-4 right-4 z-50 max-w-md rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 shadow-lg flex items-center gap-3"
+                "pointer-events-none fixed bottom-4 right-4 z-50 max-w-md rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 shadow-lg flex items-center gap-3"
             } else {
-                "fixed bottom-4 right-4 z-50 max-w-md rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 shadow-lg flex items-center gap-3"
+                "pointer-events-none fixed bottom-4 right-4 z-50 max-w-md rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 shadow-lg flex items-center gap-3"
             };
             view! {
                 <div class=cls role="status" data-testid="toast-banner">
                     <span class="flex-1">{msg}</span>
                     <button
                         type="button"
-                        class="text-xs underline opacity-75 hover:opacity-100"
+                        class="pointer-events-auto text-xs underline opacity-75 hover:opacity-100"
                         on:click=move |_| state.toast.set(None)
                     >"Tutup"</button>
                 </div>
@@ -997,6 +1000,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 <NavTab tab=ActiveTab::Catalog testid="tab-catalog" label_id="Produk & Stok" label_en="Catalog & Stock" />
                 {can_stocktake.then(|| view! {
                     <NavTab tab=ActiveTab::Stocktake testid="tab-stocktake" label_id="Stok Opname" label_en="Stocktake" />
+                    <NavTab tab=ActiveTab::Suppliers testid="tab-suppliers" label_id="Pemasok" label_en="Suppliers" />
                 })}
                 <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi & Outbox" label_en="Transactions & Outbox" />
                 {can_reports.then(|| view! {
@@ -1021,6 +1025,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Shifts => view! { <CashierShiftsView /> }.into_any(),
                 ActiveTab::Catalog => view! { <CatalogInventoryView /> }.into_any(),
                 ActiveTab::Stocktake => view! { <StocktakeView /> }.into_any(),
+                ActiveTab::Suppliers => view! { <SuppliersView /> }.into_any(),
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),

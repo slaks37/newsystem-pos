@@ -1,5 +1,9 @@
 # Bukti Penerimaan Fondasi P0
 
+## Master pemasok 0.6.0
+
+Tes API memverifikasi kode unik pada cabang, pencarian, isolasi tenant, hak akses, revisi optimistis, pengulangan idempoten, arsip, pemulihan dan log audit empat tindakan. Kontrak OpenAPI 1.3 berisi 54 operasi. Rust dan TypeScript membaca pemasok yang sama dari Worker. Kontak sintetis hanya tersedia pada merchant yang berwenang.
+
 ## Stok opname 0.5.0
 
 Suite stok opname menguji saldo pembuka dua produk, simpan parsial dan revisi, pemisahan tenant, hak akses, stok yang berubah setelah snapshot, pembatalan dan pengulangan posting serentak. Posting mengubah dua produk hanya sekali, menghasilkan satu event sinkronisasi dan Rp28.500 pada sisi debit serta kredit. Chrome viewport seluler menguji jumlah desimal, simpan parsial, posting, dan saldo baru di layar kasir.

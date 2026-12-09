@@ -19,6 +19,8 @@ const checks = {
   'cashier-shifts-browser': ['node', 'tests/e2e/cashier_shifts.mjs'],
   'stocktake': ['node', 'tests/integration/stocktake.mjs'],
   'stocktake-browser': ['node', 'tests/e2e/stocktake.mjs'],
+  'suppliers': ['node', 'tests/integration/suppliers.mjs'],
+  'suppliers-browser': ['node', 'tests/e2e/suppliers.mjs'],
   ...(environment === 'staging' ? { 'hosted-webhooks': ['node', 'tests/integration/hosted_webhooks.mjs'] } :
     { 'legacy-auth': ['node', 'tests/integration/hosted_legacy.mjs'] }),
 };

@@ -1,5 +1,11 @@
 # KarsaOS — Payment Integration, AI Architecture, Hardware & Operations Roadmap
 
+## Kesiapan QRIS dinamis
+
+Dynamic QRIS menunggu onboarding merchant di sandbox PJP. Untuk DOKU SNAP, siapkan merchant ID yang mengaktifkan QRIS, client key dan client secret sandbox, serta pasangan kunci RSA yang terdaftar. Kunci privat berada di secret store. Siapkan endpoint notifikasi HTTPS yang bisa diakses DOKU dengan verifikasi signature pada aplikasi. Token akses, transaksi dan settlement sandbox masih membutuhkan bukti dari provider. [DOKU QRIS SNAP](https://developers.doku.com/accept-payments/direct-api/snap/integration-guide/qris) · [DOKU token B2B](https://developers.doku.com/accept-payments/direct-api/snap/integration-guide/get-token-api/b2b) · [DOKU notifikasi SNAP](https://developers.doku.com/get-started-with-doku-api/notification/http-notification-sample-for-snap/)
+
+Penerimaan pembayaran memerlukan referensi merchant dan transaksi yang cocok, nominal serta mata uang yang sama, dan verifikasi server sebelum pencatatan status final. Bukti sesi ini mencakup transaksi tunai serta webhook POS outbound dan tidak mencakup transaksi QRIS, biaya, refund provider, atau settlement.
+
 ## 1. Payment Integration Architecture (Phase 4)
 - **Phase 1 Status**: Authoritative Cash payments implemented with explicit `PaymentMethod::Cash` and `PaymentVerificationState::PaidVerified`. Static/Dynamic QRIS, bank transfers, and e-wallet webhooks are **NOT simulated** in Phase 1.
 - **Phase 4 Design**: Provider-independent Rust `PaymentProvider` trait supporting authorized Indonesian payment gateways (Midtrans / Xendit / DOKU) with HMAC/signature webhook verification, idempotent settlement ledger, fee tracking, and strict separation between `PENDING`, `PAID_VERIFIED`, `MANUALLY_CONFIRMED`, `EXPIRED`, `FAILED`, and `REFUNDED`.

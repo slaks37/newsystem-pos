@@ -19,6 +19,7 @@ mod platform_auth;
 mod qa_webhooks;
 mod rotating_keys;
 mod stocktake;
+mod suppliers;
 mod webhooks;
 
 pub use coordinator::OutletCoordinator;
@@ -452,7 +453,7 @@ async fn handle_api_request(
         let version = env
             .var("APP_VERSION")
             .map(|v| v.to_string())
-            .unwrap_or_else(|_| "0.5.0".into());
+            .unwrap_or_else(|_| "0.6.0".into());
         let environment = env
             .var("APP_ENV")
             .map(|v| v.to_string())
@@ -737,6 +738,10 @@ async fn handle_api_request(
     } else {
         authenticate_merchant(req, env, &db, false).await?
     };
+
+    if suppliers::is_route(path) {
+        return suppliers::handle(req, &db, &claims, path, method).await;
+    }
 
     if stocktake::is_route(path) {
         return stocktake::handle(req, &db, env, &claims, path, method).await;
