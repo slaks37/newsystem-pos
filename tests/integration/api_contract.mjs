@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { chromium } from 'playwright-core';
@@ -161,10 +162,11 @@ await request('GET', '/api/v1/finance/journals', { token });
 await request('GET', '/api/v1/reports/summary', { token });
 await request('GET', '/api/v1/inventory/ledger', { token });
 
-execFileSync('cargo', ['test', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract'], {
+const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract'], {
   env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: connectionToken, KARSA_TEST_SALE_ID: saleIds[0] },
-  stdio: 'inherit',
 });
+process.stdout.write(rust.stdout);
+process.stderr.write(rust.stderr);
 
 const connections = await request('GET', '/api/v1/integrations/connections', { token });
 assert.ok(connections.connections[0].last_used_at);

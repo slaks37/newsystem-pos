@@ -8,13 +8,16 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { testTarget } from '../support/test-target.mjs';
+import { serviceWorkerUpgradeProxy } from '../support/sw-upgrade-proxy.mjs';
 
-const { base, grantBrowserAccess } = await testTarget('http://127.0.0.1:8787');
-const BASE_URL = base.origin;
+const { base, hosted, grantBrowserAccess } = await testTarget('http://127.0.0.1:8787');
 const CHROME_PATH =
   process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 async function main() {
+  const upgrade = !hosted && process.env.KARSA_TEST_SW_UPGRADE === '1';
+  const proxy = upgrade ? await serviceWorkerUpgradeProxy(base) : null;
+  const BASE_URL = proxy?.origin ?? base.origin;
   console.log(`\n=== KarsaOS Phase 1 Dual-Device Chrome E2E Suite (${BASE_URL}) ===\n`);
   const suffix = Date.now().toString(36);
   const ownerEmail = `e2e-${suffix}@karsa.test`;
@@ -23,7 +26,7 @@ async function main() {
   const browser = await chromium.launch({
     executablePath: CHROME_PATH,
     headless: true,
-  });
+  }).catch(async (error) => { await proxy?.close(); throw error; });
 
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const ctxB = await browser.newContext({ viewport: { width: 1280, height: 860 } });
@@ -130,6 +133,11 @@ async function main() {
     await pageA.waitForSelector('[data-testid="outbox-pending-badge"]', { timeout: 15000 });
     assert.match(await pageA.textContent('[data-testid="outbox-pending-badge"]'), /1 menunggu sync/);
     assert.match(await pageA.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 7/);
+    if (proxy) {
+      const names = await pageA.evaluate(() => caches.keys());
+      assert.ok(names.includes('new-system-pos-shell-v3'));
+      proxy.upgrade();
+    }
     console.log("        Offline transaction survived browser restart intact in IndexedDB!");
 
     // 7. Reconnect Device A -> automatic exactly-once sync -> Device B receives Stok: 7 -> Reports reconcile!
@@ -146,6 +154,20 @@ async function main() {
     await pageA.getByText("Kapasitas Terbatas", { exact: true }).first().waitFor();
     assert.ok(quotaHit);
     assert.equal(await pageA.locator('[data-testid="outbox-pending-badge"]').count(), 1);
+    if (proxy) {
+      await pageA.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        await registration.update();
+      });
+      await pageA.waitForFunction(async () => {
+        const names = await caches.keys();
+        return names.includes('new-system-pos-shell-v4') && !names.includes('new-system-pos-shell-v3');
+      });
+      await pageA.reload({ waitUntil: 'domcontentloaded' });
+      await pageA.getByTestId('outbox-pending-badge').waitFor();
+      assert.match(await pageA.getByTestId('outbox-pending-badge').textContent(), /1 menunggu sync/);
+      console.log('        Service Worker v3-to-v4 update retained the IndexedDB queue.');
+    }
     await pageA.unroute('**/api/v1/sync/push');
     await pageA.evaluate(() => window.dispatchEvent(new Event("online")));
 
@@ -183,6 +205,7 @@ async function main() {
     console.log(`  Verified Offline Reload, Simulated Quota Recovery and Real-Time Device B Sync: PASS\n`);
   } finally {
     await browser.close();
+    await proxy?.close();
   }
 }
 
