@@ -2,7 +2,9 @@
 
 ## Keranjang tertahan 0.10.0
 
-Chrome menguji penyimpanan tanpa jaringan, reload, pemulihan PPN, simpan ulang, checkout serentak pada dua tab, sinkronisasi dan isolasi setelah ganti akun. P0 juga menguji antrean lama melalui pembaruan Service Worker v3 ke v5. Fixture D1 mencocokkan satu penjualan, pembayaran, mutasi stok, jurnal dan audit untuk ID keranjang yang sama. OpenAPI 1.7 mempertahankan 69 operasi dan kompatibilitas payload tanpa atribut `held_cart_id`. Hasil sandbox dicatat setelah verifikasi SHA.
+Chrome menguji penyimpanan tanpa jaringan, reload, pemulihan PPN, simpan ulang, checkout serentak pada dua tab, sinkronisasi dan isolasi setelah ganti akun. P0 juga menguji antrean lama melalui pembaruan Service Worker v3 ke v5. Fixture D1 mencocokkan satu penjualan, pembayaran, mutasi stok, jurnal dan audit untuk ID keranjang yang sama. OpenAPI 1.7 mempertahankan 69 operasi dan kompatibilitas payload tanpa atribut `held_cart_id`. Suite P0 lokal lulus 23 pemeriksaan.
+
+Sandbox menjalankan v0.10.0, SHA `211943789531dc422057f480645489d4648102af`, Worker `7d4e7b18-d325-44fc-9c4f-2589958401ba` dan D1 `0012_held_cart_reference.sql`. Legacy MFA/data, referensi dan ledger penjualan, Chrome viewport 390 px, Python dan kontrak Rust/TypeScript lulus. Dua tab membayar draf yang sama saat offline. Setelah koneksi kembali tepat satu penjualan dengan dua unit dan PPN Rp2.200 tersimpan. [PR #9](https://github.com/slaks37/newsystem-pos/pull/9)
 
 ## SDK merchant Python 0.1.0
 
