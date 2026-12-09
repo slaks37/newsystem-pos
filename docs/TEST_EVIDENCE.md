@@ -6,6 +6,8 @@ D1 lokal menerapkan 0006 pada skema baru dan fixture lama. Uji shift memverifika
 
 Chrome menjalankan alur setoran dan penarikan serta checkout offline setelah reload IndexedDB. Setelah sinkronisasi, kasir menutup shift dengan selisih dan pengguna berbeda menyetujuinya pada viewport seluler. Kontrak OpenAPI bertambah dari 38 menjadi 44 operasi. Fixture Rust dan TypeScript membaca laporan shift dari Worker.
 
+Sandbox menjalankan Worker `c25de04f-a62b-4cbb-a6f8-70b6c7c1a1ae` dari SHA `977258e5ce18d10461294d7c157054668232138c` dengan 0006. Keempat kelompok uji hosted lulus pada 9 Desember 2026 WIB. Migrasi mempertahankan saldo, pembayaran, jurnal, persediaan dan event fixture lama. Akun platform lama dan akun kasir tetap berfungsi, serta dua log bertanda tangan sebelum rotasi tetap terverifikasi.
+
 ## Penerimaan Cloudflare 0.3.0 pada 9 Desember 2026 WIB
 
 | Target | SHA build | Worker version | Skema |

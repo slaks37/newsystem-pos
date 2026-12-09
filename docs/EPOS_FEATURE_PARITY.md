@@ -12,7 +12,7 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | QRIS dinamis terverifikasi | BLOCKED | Perlu merchant sandbox, kredensial, tanda tangan callback, pengecekan status serta rekonsiliasi penyedia pembayaran. Tidak ada bukti dana masuk. |
 | Pembayaran terpisah, pembayaran sebagian dan uang muka | NOT IMPLEMENTED | Checkout yang diuji memakai satu pembayaran tunai. |
 | Tahan dan lanjutkan transaksi | NOT IMPLEMENTED | Keranjang aktif belum menjadi draf transaksi yang dapat dilanjutkan lintas sesi. |
-| Buka/tutup kasir dan rekonsiliasi shift | LOCAL PASS | Saldo awal, pergerakan kas, kas fisik, persetujuan independen, laporan dan audit teruji di Chrome dan D1 lokal. |
+| Buka/tutup kasir dan rekonsiliasi shift | STAGING PASS | Saldo awal, pergerakan kas, kas fisik, persetujuan independen, laporan dan audit teruji di Chrome dan Cloudflare D1 sandbox. |
 | Retur penuh tunai | LOCAL PASS | Stok dan jurnal dikompensasi, aksi dibatasi peran. |
 | Retur per item, tukar barang dan persetujuan refund | NOT IMPLEMENTED | Retur penuh tidak memenuhi ketiga alur ini. |
 | Varian, modifier, komposit, resep/BOM | NOT IMPLEMENTED | Kategori, SKU dan satuan produk tunggal tersedia. |
