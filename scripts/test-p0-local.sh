@@ -54,6 +54,8 @@ node scripts/run-check.mjs platform-security npm run test:extended
 KARSA_TEST_SW_UPGRADE=1 node scripts/run-check.mjs offline-browser npm run test:e2e
 node scripts/run-check.mjs pos-concurrency node tests/integration/pos_concurrency.mjs
 node scripts/run-check.mjs sdk-contract npm run test:contract
+node scripts/run-check.mjs cashier-shifts node tests/integration/cashier_shifts.mjs
+node scripts/run-check.mjs cashier-shifts-browser node tests/e2e/cashier_shifts.mjs
 node scripts/run-check.mjs webhooks node tests/integration/webhooks.mjs
 
 # Stop the runtime before copying its disposable SQLite state.

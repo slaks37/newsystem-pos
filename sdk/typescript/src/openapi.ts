@@ -630,6 +630,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cashier/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar shift kasir sesuai cakupan peran cabang */
+        get: operations["listCashierShifts"];
+        put?: never;
+        /** Buka shift dengan saldo awal */
+        post: operations["openCashierShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashier/shifts/{shift_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca laporan kas dan riwayat shift */
+        get: operations["getCashierShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashier/shifts/{shift_id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat setoran atau penarikan antara laci dan kas cadangan */
+        post: operations["recordCashierMovement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashier/shifts/{shift_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hitung dan tutup shift dengan salah satu status rekonsiliasi */
+        post: operations["closeCashierShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashier/shifts/{shift_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui selisih shift kasir oleh petugas yang berbeda */
+        post: operations["approveCashierShift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -798,6 +884,11 @@ export interface components {
             tax_bps: number;
             cash_tendered_idr: components["schemas"]["MoneyIdr"];
             note?: string | null;
+            /**
+             * Format: uuid
+             * @description Referensi shift milik kasir dan cabang yang sama. Penjualan offline yang diterima setelah tutup terlihat terpisah pada laporan shift.
+             */
+            cashier_shift_id?: string;
         };
         SaleItemReceiptDto: {
             /** @default Asia/Jakarta */
@@ -1354,6 +1445,79 @@ export interface components {
                 /** Format: date-time */
                 updated_at: string;
             }[];
+        };
+        CashierShift: {
+            /** Format: uuid */
+            id: string;
+            outlet_id: string;
+            cashier_user_id: string;
+            cashier_name: string;
+            /** @enum {string} */
+            status: "OPEN" | "REVIEW" | "CLOSED";
+            opening_cash_idr: number;
+            sales_idr: number;
+            refunds_idr: number;
+            deposits_idr: number;
+            withdrawals_idr: number;
+            late_sales_idr: number;
+            expected_cash_idr: number;
+            actual_cash_idr: number | null;
+            discrepancy_idr: number | null;
+            /** Format: date-time */
+            opened_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            approved_by_user_id: string | null;
+            approval_note: string | null;
+        };
+        CashierShiftEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "SALE" | "REFUND" | "DEPOSIT" | "WITHDRAWAL";
+            amount_idr: number;
+            transaction_id: string | null;
+            late: boolean;
+            note: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CashierShiftList: {
+            shifts: components["schemas"]["CashierShift"][];
+            active_shift: components["schemas"]["CashierShift"] | null;
+            next_before: string | null;
+        };
+        CashierShiftDetail: {
+            shift: components["schemas"]["CashierShift"];
+            entries: components["schemas"]["CashierShiftEntry"][];
+            next_before: string | null;
+        };
+        OpenCashierShift: {
+            /** Format: uuid */
+            idempotency_key: string;
+            opening_cash_idr: number;
+        };
+        RecordCashierMovement: {
+            /** Format: uuid */
+            idempotency_key: string;
+            /** @enum {string} */
+            kind: "DEPOSIT" | "WITHDRAWAL";
+            amount_idr: number;
+            /** @description Teks ringkas nonkosong hingga 300 byte UTF-8 setelah trim. */
+            note: string;
+        };
+        CloseCashierShift: {
+            /** Format: uuid */
+            idempotency_key: string;
+            actual_cash_idr: number;
+        };
+        ApproveCashierShift: {
+            /** Format: uuid */
+            idempotency_key: string;
+            /** @description Teks ringkas nonkosong hingga 300 byte UTF-8 setelah trim. */
+            note: string;
         };
     };
     responses: {
@@ -2580,6 +2744,198 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebhookRetryQueued"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listCashierShifts: {
+        parameters: {
+            query?: {
+                /** @description Gunakan next_before dari halaman sebelumnya. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShiftList"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    openCashierShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenCashierShift"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getCashierShift: {
+        parameters: {
+            query?: {
+                /** @description Gunakan next_before dari halaman sebelumnya. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShiftDetail"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    recordCashierMovement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCashierMovement"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    closeCashierShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseCashierShift"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    approveCashierShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveCashierShift"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierShift"];
                 };
             };
             400: components["responses"]["Error400"];

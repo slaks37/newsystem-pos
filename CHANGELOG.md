@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] — Kandidat shift kasir
+
+- Buka dan tutup shift dengan perhitungan kas yang diharapkan, kas fisik, serta persetujuan selisih oleh petugas lain.
+- Catat setoran, penarikan, penjualan dan refund tunai pada jurnal pembantu laci yang diaudit. Penjualan offline setelah tutup tampil terpisah.
+- Tambah enam operasi REST dan dukungan Rust/TypeScript, beserta tes Chrome serta D1.
+
 ## [0.3.0] — Kandidat rilis fondasi
 
 - Tambah CI dengan format, lint, unit, audit dependensi, build WASM, kontrak SDK, test D1/browser dan dry run.

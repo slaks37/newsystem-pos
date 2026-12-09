@@ -2,6 +2,9 @@
 //! Implements local-first Cashier POS, IndexedDB durable outbox & restart recovery,
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
+mod shifts;
+use shifts::CashierShiftsView;
+
 use std::cell::RefCell;
 
 use karsa_domain::{price_cash_sale, CatalogItemSnapshot};
@@ -31,6 +34,7 @@ thread_local! {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ActiveTab {
     Sell,
+    Shifts,
     Catalog,
     Transactions,
     Reports,
@@ -54,6 +58,7 @@ struct AppState {
     lang: RwSignal<Lang>,
     auth: RwSignal<Option<AuthContextDto>>,
     active_tab: RwSignal<ActiveTab>,
+    shift_id: RwSignal<Option<String>>,
     sync_mode: RwSignal<SyncOperatingMode>,
     ws_connected: RwSignal<bool>,
     connected_peers: RwSignal<usize>,
@@ -76,6 +81,7 @@ impl AppState {
             lang: RwSignal::new(Lang::Id),
             auth: RwSignal::new(None),
             active_tab: RwSignal::new(ActiveTab::Sell),
+            shift_id: RwSignal::new(None),
             sync_mode: RwSignal::new(SyncOperatingMode::Offline),
             ws_connected: RwSignal::new(false),
             connected_peers: RwSignal::new(0),
@@ -135,6 +141,12 @@ fn hydrate_from_indexeddb(state: AppState) {
             state.transactions.set(txs);
         }
         if let Ok(Some(saved_auth)) = store.load_auth().await {
+            state.shift_id.set(
+                store
+                    .load_active_cashier_shift(&saved_auth)
+                    .await
+                    .unwrap_or_default(),
+            );
             state.auth.set(Some(saved_auth.clone()));
             if browser_is_online() {
                 connect_and_sync(state, saved_auth);
@@ -444,7 +456,31 @@ fn open_realtime_ws(state: AppState, auth: AuthContextDto) {
     });
 }
 
+async fn update_active_shift(state: AppState, auth: &AuthContextDto, id: Option<String>) {
+    if !state
+        .auth
+        .get_untracked()
+        .as_ref()
+        .is_some_and(|current| current.token == auth.token)
+    {
+        return;
+    }
+    state.shift_id.set(id.clone());
+    if let Ok(store) = LocalStore::open().await {
+        let _ = store.save_active_cashier_shift(auth, id.as_ref()).await;
+    }
+}
+
 fn connect_and_sync(state: AppState, auth: AuthContextDto) {
+    if auth.role.has_permission(Permission::SalesCreate) {
+        let session = auth.clone();
+        spawn_local(async move {
+            if let Ok(shifts) = api::fetch_cashier_shifts(&session.token, None).await {
+                update_active_shift(state, &session, shifts.active_shift.map(|shift| shift.id))
+                    .await;
+            }
+        });
+    }
     open_realtime_ws(state, auth.clone());
     flush_outbox(state);
     refresh_cloud_views(state, auth);
@@ -806,6 +842,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let auth_for_sync = auth.clone();
     let can_reports = auth.role.has_permission(Permission::ReportsRead);
     let can_devices = auth.role.has_permission(Permission::DeviceManage);
+    let can_shifts = auth.role.has_permission(Permission::SalesCreate);
 
     let on_logout = move |_| {
         if !state.outbox.get_untracked().is_empty() {
@@ -821,6 +858,8 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 let _ = store.clear_all_for_switch().await;
             }
             state.auth.set(None);
+            state.shift_id.set(None);
+            state.active_tab.set(ActiveTab::Sell);
             state.products.set(Vec::new());
             state.transactions.set(Vec::new());
             state.cart.set(Vec::new());
@@ -948,6 +987,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
 
             <nav class="mx-auto max-w-7xl px-4 flex items-center gap-1 overflow-x-auto border-t border-slate-100 text-sm">
                 <NavTab tab=ActiveTab::Sell testid="tab-sell" label_id="Kasir (Jual)" label_en="Cashier (Sell)" />
+                {can_shifts.then(|| view! {
+                    <NavTab tab=ActiveTab::Shifts testid="tab-shifts" label_id="Shift Kasir" label_en="Cashier shifts" />
+                })}
                 <NavTab tab=ActiveTab::Catalog testid="tab-catalog" label_id="Produk & Stok" label_en="Catalog & Stock" />
                 <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi & Outbox" label_en="Transactions & Outbox" />
                 {can_reports.then(|| view! {
@@ -969,6 +1011,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
         <main class="mx-auto w-full max-w-7xl flex-1 p-4">
             {move || match state.active_tab.get() {
                 ActiveTab::Sell => view! { <CashierView /> }.into_any(),
+                ActiveTab::Shifts => view! { <CashierShiftsView /> }.into_any(),
                 ActiveTab::Catalog => view! { <CatalogInventoryView /> }.into_any(),
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
@@ -1111,6 +1154,7 @@ fn CashierView() -> impl IntoView {
             transaction_id: tx_id.clone(),
             idempotency_key: idempotency_key.clone(),
             client_created_at: client_ts.clone(),
+            cashier_shift_id: state.shift_id.get_untracked(),
             was_offline: !is_online,
             items: cart_items
                 .iter()
@@ -1244,6 +1288,16 @@ fn CashierView() -> impl IntoView {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             // Left: Fast Product Search & Catalog Grid
             <section class="lg:col-span-7 xl:col-span-8 space-y-3">
+                <Show when=move || state.auth.get().is_some_and(|auth| auth.role.has_permission(Permission::SalesCreate))>
+                    <button type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-teal-800"
+                        on:click=move |_| state.active_tab.set(ActiveTab::Shifts)>
+                        {move || if state.shift_id.get().is_some() {
+                            state.lang.get().t("Shift aktif", "Active shift")
+                        } else {
+                            state.lang.get().t("Buka shift", "Open a shift")
+                        }}
+                    </button>
+                </Show>
                 <div class="flex items-center gap-2">
                     <input
                         type="search"

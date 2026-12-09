@@ -24,6 +24,7 @@ serde_json.workspace = true
 base64.workspace = true
 hmac.workspace = true
 sha2.workspace = true
+uuid.workspace = true
 sha1 = { version = "0.10", default-features = false }
 chrono.workspace = true
 wasm-bindgen.workspace = true

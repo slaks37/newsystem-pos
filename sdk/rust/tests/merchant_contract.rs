@@ -1,14 +1,7 @@
 use newsystem_pos_sdk::{ClientOptions, Error, PosClient};
 use reqwest::header::{HeaderMap, HeaderValue};
 
-#[tokio::test]
-async fn merchant_contract() {
-    let options = ClientOptions::from_env();
-    if options.access_token.is_none() || std::env::var_os("KARSA_TEST_SALE_ID").is_none() {
-        eprintln!("Run tests/integration/api_contract.mjs to exercise the real Worker fixture.");
-        return;
-    }
-    let id = std::env::var("KARSA_TEST_SALE_ID").unwrap();
+fn fixture_client(options: ClientOptions) -> PosClient {
     let mut headers = HeaderMap::new();
     if let Ok(secret) = std::env::var("KARSA_QA_ACCESS_SECRET") {
         assert!(matches!(
@@ -19,9 +12,19 @@ async fn merchant_contract() {
         value.set_sensitive(true);
         headers.insert("x-newsystem-qa-token", value);
     }
-    let client =
-        PosClient::with_http_builder(options, reqwest::Client::builder().default_headers(headers))
-            .unwrap();
+    PosClient::with_http_builder(options, reqwest::Client::builder().default_headers(headers))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn merchant_contract() {
+    let options = ClientOptions::from_env();
+    if options.access_token.is_none() || std::env::var_os("KARSA_TEST_SALE_ID").is_none() {
+        eprintln!("Run tests/integration/api_contract.mjs to exercise the real Worker fixture.");
+        return;
+    }
+    let id = std::env::var("KARSA_TEST_SALE_ID").unwrap();
+    let client = fixture_client(options);
     let products = client.list_products().await.unwrap();
     let product = products.data.products.first().unwrap();
     assert!(products.request_id.is_some());
@@ -82,4 +85,25 @@ async fn merchant_contract() {
         client.get_transaction_details("missing").await,
         Err(Error::Http { status: 404, .. })
     ));
+}
+
+#[tokio::test]
+async fn cashier_shift_contract() {
+    let Ok(id) = std::env::var("KARSA_TEST_SHIFT_ID") else {
+        return;
+    };
+    let client = fixture_client(ClientOptions::from_env());
+    let response = client.get_cashier_shift(&id, None).await.unwrap();
+    assert!(response.request_id.is_some());
+    assert_eq!(response.data.shift.id, id);
+    assert_eq!(response.data.shift.discrepancy_idr, Some(-1000));
+    assert_eq!(response.data.shift.late_sales_idr, 6000);
+    assert!(client
+        .list_cashier_shifts(None)
+        .await
+        .unwrap()
+        .data
+        .shifts
+        .iter()
+        .any(|shift| shift.id == id));
 }

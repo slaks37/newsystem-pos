@@ -15,6 +15,8 @@ const checks = {
   'pos-concurrency': ['node', 'tests/integration/pos_concurrency.mjs'],
   'offline-browser': ['node', 'tests/e2e/phase1_browser_e2e.mjs'],
   'sdk-contract': ['npm', 'run', 'test:contract'],
+  'cashier-shifts': ['node', 'tests/integration/cashier_shifts.mjs'],
+  'cashier-shifts-browser': ['node', 'tests/e2e/cashier_shifts.mjs'],
   ...(environment === 'staging' ? { 'hosted-webhooks': ['node', 'tests/integration/hosted_webhooks.mjs'] } :
     { 'legacy-auth': ['node', 'tests/integration/hosted_legacy.mjs'] }),
 };

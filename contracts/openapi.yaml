@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "New System POS Merchant API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Kontrak REST merchant dan integrasi. Data kegiatan terkait usaha dan cabang yang terikat pada kredensial. Tanggal/waktu API menggunakan RFC 3339. Tampilan dapat memakai zona IANA cabang, dengan Asia/Jakarta sebagai nilai awal. Perubahan yang kompatibel ditambahkan ke /api/v1. Penghapusan atau perubahan yang merusak klien memerlukan versi mayor baru dan pengumuman di changelog. REST merchant, protokol sinkronisasi WebSocket, MCP, dan API internal platform memiliki otorisasi terpisah."
   },
   "servers": [
@@ -2331,6 +2331,394 @@
           }
         ]
       }
+    },
+    "/api/v1/cashier/shifts": {
+      "get": {
+        "operationId": "listCashierShifts",
+        "summary": "Daftar shift kasir sesuai cakupan peran cabang",
+        "tags": [
+          "Kasir"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShiftList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string",
+              "maxLength": 72
+            },
+            "description": "Gunakan next_before dari halaman sebelumnya."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "openCashierShift",
+        "summary": "Buka shift dengan saldo awal",
+        "tags": [
+          "Kasir"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCashierShift"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cashier/shifts/{shift_id}": {
+      "get": {
+        "operationId": "getCashierShift",
+        "summary": "Baca laporan kas dan riwayat shift",
+        "tags": [
+          "Kasir"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShiftDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string",
+              "maxLength": 72
+            },
+            "description": "Gunakan next_before dari halaman sebelumnya."
+          }
+        ]
+      }
+    },
+    "/api/v1/cashier/shifts/{shift_id}/movements": {
+      "post": {
+        "operationId": "recordCashierMovement",
+        "summary": "Catat setoran atau penarikan antara laci dan kas cadangan",
+        "tags": [
+          "Kasir"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCashierMovement"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cashier/shifts/{shift_id}/close": {
+      "post": {
+        "operationId": "closeCashierShift",
+        "summary": "Hitung dan tutup shift dengan salah satu status rekonsiliasi",
+        "tags": [
+          "Kasir"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCashierShift"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cashier/shifts/{shift_id}/approve": {
+      "post": {
+        "operationId": "approveCashierShift",
+        "summary": "Setujui selisih shift kasir oleh petugas yang berbeda",
+        "tags": [
+          "Kasir"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashierShift"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveCashierShift"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2829,6 +3217,12 @@
                 "type": "null"
               }
             ]
+          },
+          "cashier_shift_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
+            "description": "Referensi shift milik kasir dan cabang yang sama. Penjualan offline yang diterima setelah tutup terlihat terpisah pada laporan shift."
           }
         }
       },
@@ -3951,15 +4345,24 @@
             "description": "Configuration environment that served the request"
           },
           "git_commit": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^[0-9a-f]{40}$"
           },
           "worker_version": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "Cloudflare Worker version identifier when available"
           },
           "schema_migration": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "Latest applied D1 migration filename when history exists"
           },
           "server_time": {
@@ -4817,6 +5220,318 @@
           "subscription",
           "deliveries"
         ]
+      },
+      "CashierShift": {
+        "type": "object",
+        "required": [
+          "id",
+          "outlet_id",
+          "cashier_user_id",
+          "cashier_name",
+          "status",
+          "opening_cash_idr",
+          "sales_idr",
+          "refunds_idr",
+          "deposits_idr",
+          "withdrawals_idr",
+          "late_sales_idr",
+          "expected_cash_idr",
+          "actual_cash_idr",
+          "discrepancy_idr",
+          "opened_at",
+          "closed_at",
+          "approved_at",
+          "approved_by_user_id",
+          "approval_note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "outlet_id": {
+            "type": "string"
+          },
+          "cashier_user_id": {
+            "type": "string"
+          },
+          "cashier_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "REVIEW",
+              "CLOSED"
+            ]
+          },
+          "opening_cash_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "sales_idr": {
+            "type": "integer"
+          },
+          "refunds_idr": {
+            "type": "integer"
+          },
+          "deposits_idr": {
+            "type": "integer"
+          },
+          "withdrawals_idr": {
+            "type": "integer"
+          },
+          "late_sales_idr": {
+            "type": "integer"
+          },
+          "expected_cash_idr": {
+            "type": "integer"
+          },
+          "actual_cash_idr": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "discrepancy_idr": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approved_by_user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approval_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CashierShiftEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "amount_idr",
+          "transaction_id",
+          "late",
+          "note",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SALE",
+              "REFUND",
+              "DEPOSIT",
+              "WITHDRAWAL"
+            ]
+          },
+          "amount_idr": {
+            "type": "integer"
+          },
+          "transaction_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CashierShiftList": {
+        "type": "object",
+        "required": [
+          "shifts",
+          "active_shift",
+          "next_before"
+        ],
+        "properties": {
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashierShift"
+            }
+          },
+          "active_shift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CashierShift"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CashierShiftDetail": {
+        "type": "object",
+        "required": [
+          "shift",
+          "entries",
+          "next_before"
+        ],
+        "properties": {
+          "shift": {
+            "$ref": "#/components/schemas/CashierShift"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashierShiftEntry"
+            }
+          },
+          "next_before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OpenCashierShift": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "opening_cash_idr"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "opening_cash_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          }
+        }
+      },
+      "RecordCashierMovement": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "kind",
+          "amount_idr",
+          "note"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "WITHDRAWAL"
+            ]
+          },
+          "amount_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Teks ringkas nonkosong hingga 300 byte UTF-8 setelah trim."
+          }
+        }
+      },
+      "CloseCashierShift": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "actual_cash_idr"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "actual_cash_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          }
+        }
+      },
+      "ApproveCashierShift": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "note"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Teks ringkas nonkosong hingga 300 byte UTF-8 setelah trim."
+          }
+        }
       }
     },
     "responses": {

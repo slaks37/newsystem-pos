@@ -15,3 +15,9 @@ Paket internal tersedia di [Rust](../sdk/rust/README.md) dan [TypeScript](../sdk
 Tipe TypeScript dihasilkan dari [kontrak OpenAPI 3.1](../contracts/openapi.yaml). Rust memakai DTO Cargo workspace dan memperjelas envelope endpoint. Keduanya memakai timeout, retry dengan jitter pada operasi aman, dan meneruskan request ID serta status batas penggunaan. Retry tidak menunggu melebihi batas yang dipilih pemanggil. Pertukaran kode dan refresh memakai satu percobaan. API privat platform dan keuangan mutatif tidak diekspos lewat SDK ini. [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
 
 Per 9 Desember 2026 nama persis `newsystem-pos-sdk`, `@newsystem/pos-sdk`, `newsystem-pos` dan `newsystem/pos-sdk` tidak ditemukan di indeks publik yang diperiksa. Akses publish ke scope organisasi belum diverifikasi. Rust dan TypeScript ditandai privat. Paket Python, PHP dan Studio terpisah ada di roadmap.
+
+## Shift kasir pada API v1.1
+
+Gunakan token sesi merchant dengan hak kasir. Metode Rust dan TypeScript mencakup daftar shift, laporan per shift, buka, setor/tarik, tutup, dan persetujuan selisih. Gunakan penunjuk halaman dari respons untuk riwayat selanjutnya dan UUID yang sama ketika mengulang perintah yang sama. Supervisor atau pengelola dapat melihat shift lain pada cabangnya dan menyetujui selisih dari kasir yang berbeda.
+
+Kas yang diharapkan memakai saldo awal ditambah penjualan dan setoran kemudian dikurangi refund dan penarikan. Entri tunai setelah tutup tampil terpisah. Saldo fisik, perhitungan saat tutup dan persetujuan tetap tersimpan untuk audit. [Kontrak OpenAPI](../contracts/openapi.yaml)

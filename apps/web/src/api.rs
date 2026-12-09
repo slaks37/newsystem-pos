@@ -3,11 +3,12 @@
 
 use gloo_net::http::Request;
 use karsa_shared_types::{
-    ApiErrorBody, AuthContextDto, CatalogResponse, CreateProductRequest, CreateStaffDeviceRequest,
-    FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto, LoginRequest, ProductDto,
-    ProductStockSnapshot, PushCashSaleCommand, PushSaleResponse, RefundSaleRequest,
-    RefundSaleResponse, RegisterMerchantRequest, SaleTransactionDto, StockAdjustmentRequest,
-    SyncPullResponse,
+    ApiErrorBody, ApproveCashierShift, AuthContextDto, CashierShift, CashierShiftDetail,
+    CashierShiftList, CatalogResponse, CloseCashierShift, CreateProductRequest,
+    CreateStaffDeviceRequest, FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto,
+    LoginRequest, OpenCashierShift, ProductDto, ProductStockSnapshot, PushCashSaleCommand,
+    PushSaleResponse, RecordCashierMovement, RefundSaleRequest, RefundSaleResponse,
+    RegisterMerchantRequest, SaleTransactionDto, StockAdjustmentRequest, SyncPullResponse,
 };
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
@@ -275,4 +276,77 @@ pub async fn update_data_preferences(
         .await
         .map_err(|e| ApiError::NetworkOffline(e.to_string()))?;
     serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))
+}
+
+fn cashier_shift_query(path: &str, before: Option<&str>) -> String {
+    match before {
+        Some(value) => format!("{path}?before={}", js_sys::encode_uri_component(value)),
+        None => path.to_owned(),
+    }
+}
+
+pub async fn fetch_cashier_shifts(
+    token: &str,
+    before: Option<&str>,
+) -> Result<CashierShiftList, ApiError> {
+    let path = cashier_shift_query("/api/v1/cashier/shifts", before);
+    send_json::<(), _>("GET", &path, Some(token), None).await
+}
+
+pub async fn fetch_cashier_shift(
+    token: &str,
+    id: &str,
+    before: Option<&str>,
+) -> Result<CashierShiftDetail, ApiError> {
+    let path = cashier_shift_query(&format!("/api/v1/cashier/shifts/{id}"), before);
+    send_json::<(), _>("GET", &path, Some(token), None).await
+}
+
+pub async fn open_cashier_shift(
+    token: &str,
+    input: &OpenCashierShift,
+) -> Result<CashierShift, ApiError> {
+    send_json("POST", "/api/v1/cashier/shifts", Some(token), Some(input)).await
+}
+
+pub async fn record_cashier_movement(
+    token: &str,
+    id: &str,
+    input: &RecordCashierMovement,
+) -> Result<CashierShift, ApiError> {
+    send_json(
+        "POST",
+        &format!("/api/v1/cashier/shifts/{id}/movements"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn close_cashier_shift(
+    token: &str,
+    id: &str,
+    input: &CloseCashierShift,
+) -> Result<CashierShift, ApiError> {
+    send_json(
+        "POST",
+        &format!("/api/v1/cashier/shifts/{id}/close"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn approve_cashier_shift(
+    token: &str,
+    id: &str,
+    input: &ApproveCashierShift,
+) -> Result<CashierShift, ApiError> {
+    send_json(
+        "POST",
+        &format!("/api/v1/cashier/shifts/{id}/approve"),
+        Some(token),
+        Some(input),
+    )
+    .await
 }

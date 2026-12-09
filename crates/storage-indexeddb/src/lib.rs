@@ -155,6 +155,32 @@ mod wasm_impl {
             self.get_json(STORE_META, "auth_session").await
         }
 
+        fn shift_key(auth: &AuthContextDto) -> String {
+            format!(
+                "active_cashier_shift:{}:{}:{}",
+                auth.merchant_id, auth.outlet_id, auth.user_id
+            )
+        }
+
+        pub async fn load_active_cashier_shift(
+            &self,
+            auth: &AuthContextDto,
+        ) -> Result<Option<String>, StorageError> {
+            self.get_json(STORE_META, &Self::shift_key(auth)).await
+        }
+
+        pub async fn save_active_cashier_shift(
+            &self,
+            auth: &AuthContextDto,
+            id: Option<&String>,
+        ) -> Result<(), StorageError> {
+            let key = Self::shift_key(auth);
+            match id {
+                Some(value) => self.put_json(STORE_META, &key, value).await,
+                None => self.delete_key(STORE_META, &key).await,
+            }
+        }
+
         pub async fn clear_auth_only(&self) -> Result<(), StorageError> {
             self.delete_key(STORE_META, "auth_session").await
         }

@@ -24,7 +24,10 @@ use serde::Deserialize;
 use wasm_bindgen::JsValue;
 use worker::D1Database;
 
-use crate::crypto::{hash_password_edge, verify_password_edge};
+use crate::{
+    cashier_shifts::{payment_entry, validate_shift_id, DrawerPayment},
+    crypto::{hash_password_edge, verify_password_edge},
+};
 
 const MAX_SAFE_JS_INT: i64 = 9_007_199_254_740_991;
 
@@ -99,18 +102,18 @@ impl From<DomainError> for ApiFailure {
 }
 
 /// Convert `i64` safely to D1 JS number (D1 rejects JS BigInt; ±2^53-1 is exact in IEEE-754 f64).
-fn d1_i64(v: i64) -> Result<JsValue, ApiFailure> {
-    if v.abs() > MAX_SAFE_JS_INT {
+pub(crate) fn d1_i64(v: i64) -> Result<JsValue, ApiFailure> {
+    if v.unsigned_abs() > MAX_SAFE_JS_INT as u64 {
         return Err(ApiFailure::bad_request("Integer exceeds safe D1 range"));
     }
     Ok(JsValue::from_f64(v as f64))
 }
 
-fn d1_str(s: &str) -> JsValue {
+pub(crate) fn d1_str(s: &str) -> JsValue {
     JsValue::from_str(s)
 }
 
-fn d1_opt_str(opt: Option<&str>) -> JsValue {
+pub(crate) fn d1_opt_str(opt: Option<&str>) -> JsValue {
     match opt {
         Some(s) => JsValue::from_str(s),
         None => JsValue::NULL,
@@ -1404,6 +1407,10 @@ pub async fn push_cash_sale(
         ));
     }
 
+    if let Some(id) = cmd.cashier_shift_id.as_deref() {
+        validate_shift_id(id)?;
+    }
+
     let product_ids = serde_json::to_string(
         &cmd.items
             .iter()
@@ -1702,6 +1709,19 @@ pub async fn push_cash_sale(
             ])?,
         );
 
+        stmts.push(payment_entry(
+            db,
+            claims,
+            DrawerPayment {
+                kind: "SALE",
+                amount_idr: quote.grand_total_idr.0,
+                transaction_id: &cmd.transaction_id,
+                shift_id: cmd.cashier_shift_id.as_deref(),
+                is_offline: cmd.was_offline,
+                at: &accepted_at,
+            },
+        )?);
+
         for mov in &movements {
             let mov_id = new_uuid_v7();
             stmts.push(
@@ -1828,6 +1848,11 @@ pub async fn push_cash_sale(
             Ok(_) => return Ok((response, Some(envelope))),
             Err(err) => {
                 let msg = err.to_string();
+                if msg.contains("cashier_shift_not_eligible") {
+                    return Err(ApiFailure::conflict(
+                        "Shift transaksi tidak tersedia untuk kasir ini",
+                    ));
+                }
                 if msg.contains("insufficient_authoritative_stock") {
                     return Err(ApiFailure::conflict(
                         "Stok tidak mencukupi saat transaksi disimpan",
@@ -1908,6 +1933,7 @@ pub async fn refund_sale(
         struct SaleHeadRow {
             id: String,
             receipt_number: String,
+            payment_method: String,
             status: String,
             subtotal_idr: i64,
             discount_idr: i64,
@@ -1917,7 +1943,7 @@ pub async fn refund_sale(
         }
         let sale = db
             .prepare(
-                "SELECT id, receipt_number, status, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr \
+                "SELECT id, receipt_number, status, payment_method, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr \
                  FROM sales_transactions WHERE id = ?1 AND merchant_id = ?2 AND outlet_id = ?3 LIMIT 1",
             )
             .bind(&[
@@ -2036,6 +2062,21 @@ pub async fn refund_sale(
                 d1_str(&claims.outlet_id),
             ])?,
         );
+
+        if sale.payment_method == "CASH" {
+            stmts.push(payment_entry(
+                db,
+                claims,
+                DrawerPayment {
+                    kind: "REFUND",
+                    amount_idr: sale.grand_total_idr,
+                    transaction_id: &sale.id,
+                    shift_id: None,
+                    is_offline: false,
+                    at: &now,
+                },
+            )?);
+        }
 
         for it in &items {
             let mov_id = new_uuid_v7();

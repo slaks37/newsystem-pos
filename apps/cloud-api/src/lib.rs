@@ -6,6 +6,7 @@
 //! - Remote Personal Merchant MCP Server (`/mcp` + OAuth 2.1 PKCE `/.well-known/*`)
 //! - Authoritative Multi-Tenant REST API (`/api/v1/*`) + Durable Object WebSocket Hibernation
 
+mod cashier_shifts;
 mod consoles;
 mod coordinator;
 mod crypto;
@@ -450,7 +451,7 @@ async fn handle_api_request(
         let version = env
             .var("APP_VERSION")
             .map(|v| v.to_string())
-            .unwrap_or_else(|_| "0.3.0".into());
+            .unwrap_or_else(|_| "0.4.0".into());
         let environment = env
             .var("APP_ENV")
             .map(|v| v.to_string())
@@ -735,6 +736,10 @@ async fn handle_api_request(
     } else {
         authenticate_merchant(req, env, &db, false).await?
     };
+
+    if cashier_shifts::is_route(path) {
+        return cashier_shifts::handle(req, &db, &claims, path, method).await;
+    }
 
     match (method, path) {
         (&Method::Get, "/api/v1/auth/me") => json_response(

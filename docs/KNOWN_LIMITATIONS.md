@@ -7,3 +7,5 @@
 - REST integrasi mendukung consent, refresh dan revoke untuk aplikasi terdaftar. Paket publik, Python/PHP, client credentials dan antarmuka koneksi masih terbuka. REST merchant, WebSocket, MCP dan API internal platform memakai kontrak dan izin masing-masing.
 - Dynamic QRIS belum terverifikasi. Prasyaratnya adalah merchant sandbox dari PJP resmi, konfigurasi QRIS yang aktif, kredensial API, endpoint callback dan data settlement uji. [DOKU SNAP QRIS](https://developers.doku.com/accept-payments/direct-api/snap/integration-guide/qris)
 - Penerimaan kasir fisik, perangkat native dan Local Hub, klien MCP eksternal, Search Console serta provider AI masih terbuka. Detail per fitur tersedia di [pelacak master](MASTER_IMPLEMENTATION_TRACKER.md).
+
+- Shift kasir memakai satu laci aktif per kasir dan cabang. Pembukaan, pergerakan kas, hitung tutup dan persetujuan membutuhkan koneksi. Penjualan offline yang menyertakan ID shift dapat terhubung setelah tutup dan ditampilkan terpisah. Transaksi lama tanpa ID shift tetap bisa disinkronkan. Multi-laci fisik dan integrasi perangkat masih terbuka.

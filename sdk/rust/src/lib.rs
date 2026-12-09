@@ -5,8 +5,10 @@ use std::{
 };
 
 pub use karsa_shared_types::{
-    CatalogResponse, CreateProductRequest, FinancialReportSummaryDto, InventoryMovementDto,
-    JournalEntryDto, ProductDto, ProductStockSnapshot, SaleTransactionDto,
+    ApproveCashierShift, CashierEntryKind, CashierMovementKind, CashierShift, CashierShiftDetail,
+    CashierShiftList, CatalogResponse, CloseCashierShift, CreateProductRequest,
+    FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto, OpenCashierShift, ProductDto,
+    ProductStockSnapshot, RecordCashierMovement, SaleTransactionDto,
 };
 use reqwest::{header, redirect, Method, Url};
 use serde::{de::DeserializeOwned, Deserialize};
@@ -209,6 +211,92 @@ impl PosClient {
         sale_id: &str,
     ) -> Result<ApiResponse<SaleTransactionDto>, Error> {
         self.get_by_id("/api/v1/sales/", sale_id).await
+    }
+
+    /// Lists shifts visible to the signed-in cashier or outlet supervisor.
+    pub async fn list_cashier_shifts(
+        &self,
+        before: Option<&str>,
+    ) -> Result<ApiResponse<CashierShiftList>, Error> {
+        let url = self.shift_url(None, None, before)?;
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn get_cashier_shift(
+        &self,
+        id: &str,
+        before: Option<&str>,
+    ) -> Result<ApiResponse<CashierShiftDetail>, Error> {
+        let url = self.shift_url(Some(id), None, before)?;
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn open_cashier_shift(
+        &self,
+        input: &OpenCashierShift,
+    ) -> Result<ApiResponse<CashierShift>, Error> {
+        let url = self.shift_url(None, None, None)?;
+        self.shift_command(url, &input.idempotency_key, input).await
+    }
+
+    pub async fn record_cashier_movement(
+        &self,
+        id: &str,
+        input: &RecordCashierMovement,
+    ) -> Result<ApiResponse<CashierShift>, Error> {
+        let url = self.shift_url(Some(id), Some("movements"), None)?;
+        self.shift_command(url, &input.idempotency_key, input).await
+    }
+
+    pub async fn close_cashier_shift(
+        &self,
+        id: &str,
+        input: &CloseCashierShift,
+    ) -> Result<ApiResponse<CashierShift>, Error> {
+        let url = self.shift_url(Some(id), Some("close"), None)?;
+        self.shift_command(url, &input.idempotency_key, input).await
+    }
+
+    pub async fn approve_cashier_shift(
+        &self,
+        id: &str,
+        input: &ApproveCashierShift,
+    ) -> Result<ApiResponse<CashierShift>, Error> {
+        let url = self.shift_url(Some(id), Some("approve"), None)?;
+        self.shift_command(url, &input.idempotency_key, input).await
+    }
+
+    fn shift_url(
+        &self,
+        id: Option<&str>,
+        action: Option<&str>,
+        before: Option<&str>,
+    ) -> Result<Url, Error> {
+        let mut url = self.url("/api/v1/cashier/shifts")?;
+        if let Some(id) = id {
+            let mut segments = url.path_segments_mut().map_err(|_| Error::Configuration)?;
+            segments.push(id);
+            if let Some(action) = action {
+                segments.push(action);
+            }
+        }
+        if let Some(before) = before {
+            url.query_pairs_mut().append_pair("before", before);
+        }
+        Ok(url)
+    }
+
+    async fn shift_command(
+        &self,
+        url: Url,
+        idempotency_key: &str,
+        input: &impl serde::Serialize,
+    ) -> Result<ApiResponse<CashierShift>, Error> {
+        if idempotency_key.trim().is_empty() {
+            return Err(Error::Configuration);
+        }
+        self.send(self.builder(Method::POST, url, true).json(input), true)
+            .await
     }
 
     pub async fn get_inventory_summary(&self) -> Result<ApiResponse<InventorySummary>, Error> {

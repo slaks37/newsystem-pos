@@ -1,6 +1,9 @@
 //! Canonical shared types, fixed-point money/quantity arithmetic, RBAC roles,
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
+mod shifts;
+pub use shifts::*;
+
 use chrono::{DateTime, Utc};
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::{Decimal, RoundingStrategy};
@@ -573,6 +576,9 @@ pub struct PushCashSaleCommand {
     pub transaction_id: String,
     pub idempotency_key: String,
     pub client_created_at: String,
+    /// Optional reference saved with new offline receipts. Legacy queued receipts remain valid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cashier_shift_id: Option<String>,
     pub was_offline: bool,
     pub items: Vec<SaleLineInputDto>,
     pub order_discount_idr: i64,

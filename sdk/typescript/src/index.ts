@@ -93,6 +93,35 @@ export class PosClient {
     return this.request('GET', '/api/v1/sales/' + pathSegment(saleId));
   }
 
+  listCashierShifts(before?: string): Promise<ApiResponse<Schemas['CashierShiftList']>> {
+    return this.request('GET', '/api/v1/cashier/shifts' + shiftCursor(before));
+  }
+
+  getCashierShift(id: string, before?: string): Promise<ApiResponse<Schemas['CashierShiftDetail']>> {
+    return this.request('GET', '/api/v1/cashier/shifts/' + pathSegment(id) + shiftCursor(before));
+  }
+
+  openCashierShift(input: Schemas['OpenCashierShift']): Promise<ApiResponse<Schemas['CashierShift']>> {
+    return this.shiftCommand('', input);
+  }
+
+  recordCashierMovement(id: string, input: Schemas['RecordCashierMovement']): Promise<ApiResponse<Schemas['CashierShift']>> {
+    return this.shiftCommand('/' + pathSegment(id) + '/movements', input);
+  }
+
+  closeCashierShift(id: string, input: Schemas['CloseCashierShift']): Promise<ApiResponse<Schemas['CashierShift']>> {
+    return this.shiftCommand('/' + pathSegment(id) + '/close', input);
+  }
+
+  approveCashierShift(id: string, input: Schemas['ApproveCashierShift']): Promise<ApiResponse<Schemas['CashierShift']>> {
+    return this.shiftCommand('/' + pathSegment(id) + '/approve', input);
+  }
+
+  private shiftCommand(suffix: string, input: { idempotency_key: string }): Promise<ApiResponse<Schemas['CashierShift']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A shift idempotency key is required.');
+    return this.request('POST', '/api/v1/cashier/shifts' + suffix, JSON.stringify(input), true);
+  }
+
   getInventorySummary(): Promise<ApiResponse<Schemas['InventorySummary']>> {
     return this.request('GET', '/api/v1/inventory/summary');
   }
@@ -209,4 +238,9 @@ function parseRetryAfter(value: string | null) {
 
 function delay(milliseconds: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+}
+
+
+function shiftCursor(before?: string): string {
+  return before === undefined ? '' : '?' + new URLSearchParams({ before }).toString();
 }

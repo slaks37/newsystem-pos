@@ -1,5 +1,11 @@
 # Bukti Penerimaan Fondasi P0
 
+## Shift kasir 0.4.0
+
+D1 lokal menerapkan 0006 pada skema baru dan fixture lama. Uji shift memverifikasi retry buka, setoran dan tutup, penarikan melebihi saldo, persetujuan antarpengguna, penutupan bersamaan dengan penjualan, refund pada shift kasir yang mengembalikan kas, dan registrasi transaksi offline lama. Perhitungan kas yang dibekukan saat penutupan tetap stabil ketika penjualan offline yang sudah tersimpan masuk belakangan. Setor dan tarik memindahkan uang antara laci dan kas cadangan dengan jumlah yang sama. Jurnal usaha, saldo persediaan dan log audit direkonsiliasi.
+
+Chrome menjalankan alur setoran dan penarikan serta checkout offline setelah reload IndexedDB. Setelah sinkronisasi, kasir menutup shift dengan selisih dan pengguna berbeda menyetujuinya pada viewport seluler. Kontrak OpenAPI bertambah dari 38 menjadi 44 operasi. Fixture Rust dan TypeScript membaca laporan shift dari Worker.
+
 ## Penerimaan Cloudflare 0.3.0 pada 9 Desember 2026 WIB
 
 | Target | SHA build | Worker version | Skema |

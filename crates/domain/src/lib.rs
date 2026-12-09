@@ -1,6 +1,9 @@
 //! Portable KarsaOS business domain rules, deterministic POS pricing & tax engine,
 //! input validation, and domain conflict-resolution policy catalog.
 
+mod shifts;
+pub use shifts::*;
+
 use karsa_shared_types::{
     CreateProductRequest, MoneyError, MoneyIdr, Permission, PushCashSaleCommand, QuantityMilli,
     Role, SaleItemReceiptDto,
@@ -311,6 +314,7 @@ mod tests {
             transaction_id: new_uuid_v7(),
             idempotency_key: new_uuid_v7(),
             client_created_at: "2026-12-09T01:00:00Z".into(),
+            cashier_shift_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),
@@ -338,6 +342,7 @@ mod tests {
             transaction_id: new_uuid_v7(),
             idempotency_key: new_uuid_v7(),
             client_created_at: "2026-12-09T01:00:00Z".into(),
+            cashier_shift_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),
