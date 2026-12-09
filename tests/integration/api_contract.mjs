@@ -212,6 +212,18 @@ await request('POST', expensesRoute + '/{id}/reverse', {
 const recordedWib = new Date(Date.parse(expense.recorded_at) + 25200000).toISOString().slice(0, 10);
 await request('GET', '/api/v1/finance/period-summary', { token, query: { from: recordedWib, through: recordedWib } });
 
+const payablesRoute = '/api/v1/finance/supplier-payables';
+await request('GET', payablesRoute, { token });
+await request('GET', payablesRoute + '/{id}', { token, parameters: purchaseId });
+const paymentId = randomUUID();
+await request('POST', payablesRoute + '/{id}/payments', {
+  token, parameters: purchaseId, body: { idempotency_key: paymentId, amount_idr: 700, bank_reference: 'CONTRACT-BANK-PAY' },
+});
+await request('POST', payablesRoute + '/{id}/payments/{payment_id}/reverse', {
+  token, parameters: { ...purchaseId, payment_id: paymentId },
+  body: { idempotency_key: randomUUID(), reason: 'Bukti kontrak pembalik pembayaran' },
+});
+
 let attempts = 0;
 const retryClient = new PosClient({
   baseUrl: base.origin,

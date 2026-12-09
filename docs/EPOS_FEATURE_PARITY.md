@@ -20,11 +20,11 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | HPP rata-rata tertimbang, konversi multi-satuan | PARTIAL | Penerimaan penuh di kandidat 0.7.0 memperbarui biaya rata-rata. Satuan pesanan mengikuti produk. |
 | Serial/IMEI, batch dan kedaluwarsa | NOT IMPLEMENTED | Belum ada model pelacakan dan alokasi item yang dapat dijalankan. |
 | Master pemasok | STAGING PASS | Kode cabang, kontak, pencarian dan arsip lulus sandbox 0.6.0. |
-| Purchase order, penerimaan barang dan retur pembelian | PARTIAL | Kandidat 0.7.0 mencakup PO, persetujuan, penerimaan penuh, stok dan jurnal utang. Penerimaan parsial dan retur pemasok masih terbuka. |
+| Purchase order, penerimaan barang dan retur pembelian | PARTIAL | Kandidat 0.7.0 mencakup PO, persetujuan, penerimaan penuh, stok dan jurnal utang. Pembayaran utang dicatat per penerimaan pada kandidat 0.9.0. Penerimaan parsial dan retur pemasok masih terbuka. |
 | Stok opname cabang | STAGING PASS | Saldo awal, draf hitung fisik, simpan parsial, posting idempoten dengan jurnal dan audit, serta proteksi konflik stok. |
 | Gudang dan transfer antar cabang | NOT IMPLEMENTED | Saldo cabang tersedia. Alur transfer dua sisi masih terbuka. |
 | Impor/ekspor produk, cetak label barcode | NOT IMPLEMENTED | Templat publik tidak mengimpor data dan scanner/label fisik belum diuji. |
-| Pengeluaran, utang, piutang, laba-rugi lengkap, arus kas dan rekonsiliasi pembayaran | PARTIAL | Kandidat 0.8.0 menambah input biaya, pembalik, laba setelah biaya dan perubahan buku kas/bank per periode. Buku pembantu, laba-rugi lengkap, klasifikasi arus kas serta rekonsiliasi penyedia masih terbuka. |
+| Pengeluaran, utang, piutang, laba-rugi lengkap, arus kas dan rekonsiliasi pembayaran | PARTIAL | Kandidat 0.8.0 menambah input biaya, pembalik, laba setelah biaya dan perubahan buku kas/bank per periode. Buku pembantu utang 0.9.0 mencakup penerimaan pembelian. Piutang, laba-rugi lengkap, klasifikasi arus kas serta rekonsiliasi penyedia masih terbuka. |
 | Kelola pelanggan, keanggotaan, loyalitas, keanggotaan berbayar | NOT IMPLEMENTED | Tidak tersedia sebagai alur POS dengan penyimpanan dan tes. |
 | Voucher, gift card dan referral | NOT IMPLEMENTED | Belum ada aturan penukaran, saldo atau jurnal kewajiban yang diuji. |
 | Daftar harga fleksibel dan promo terjadwal | NOT IMPLEMENTED | Harga dasar, diskon per transaksi dan otorisasi manual tersedia. |

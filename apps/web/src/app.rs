@@ -3,11 +3,13 @@
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
 mod expenses;
+mod payables;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
 use expenses::ExpensesView;
+use payables::SupplierPayablesView;
 use purchases::PurchasesView;
 use shifts::CashierShiftsView;
 use stocktake::StocktakeView;
@@ -50,6 +52,7 @@ enum ActiveTab {
     Transactions,
     Reports,
     Expenses,
+    Payables,
     Devices,
     ConnectAi,
 }
@@ -1025,6 +1028,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 })}
                 {can_read_expenses.then(|| view! {
                     <NavTab tab=ActiveTab::Expenses testid="tab-expenses" label_id="Biaya Operasional" label_en="Operating Expenses" />
+                    <NavTab tab=ActiveTab::Payables testid="tab-supplier-payables" label_id="Utang Pemasok" label_en="Supplier Payables" />
                 })}
                 {can_devices.then(|| view! {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
@@ -1050,6 +1054,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Expenses => view! { <ExpensesView can_edit=can_post_expenses /> }.into_any(),
+                ActiveTab::Payables => view! { <SupplierPayablesView can_write=can_post_expenses /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),
                 ActiveTab::ConnectAi => view! { <ConnectAiView /> }.into_any(),
             }}

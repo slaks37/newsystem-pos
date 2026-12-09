@@ -2,11 +2,13 @@
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
 mod expenses;
+mod payables;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
 pub use expenses::*;
+pub use payables::*;
 pub use purchases::*;
 pub use shifts::*;
 pub use stocktake::*;

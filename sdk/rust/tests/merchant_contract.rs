@@ -212,3 +212,31 @@ async fn expense_contract() {
         .data;
     assert_eq!(summary.profit_after_expenses_idr, 5500);
 }
+
+#[tokio::test]
+async fn supplier_payable_contract() {
+    let Ok(id) = std::env::var("KARSA_TEST_PAYABLE_ID") else {
+        return;
+    };
+    let client = fixture_client(ClientOptions::from_env());
+    let detail = client.get_supplier_payable(&id, None).await.unwrap();
+    assert!(detail.request_id.is_some());
+    assert_eq!(detail.data.payable.total_idr, 15000);
+    assert_eq!(detail.data.payable.outstanding_idr, 0);
+    assert_eq!(detail.data.entries.len(), 4);
+    assert!(detail
+        .data
+        .entries
+        .iter()
+        .any(|entry| entry.reversed_at.is_some()));
+    assert_eq!(
+        client
+            .list_supplier_payables(None)
+            .await
+            .unwrap()
+            .data
+            .payables
+            .len(),
+        1
+    );
+}

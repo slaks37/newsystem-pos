@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.0] — Kandidat pembayaran pemasok
+
+- Lihat total, pembayaran dan sisa utang dari setiap penerimaan pembelian dengan jurnal utang.
+- Catat transfer bank secara parsial atau penuh. Batasi nominal pada sisa utang dan cegah referensi aktif ganda dalam satu pesanan.
+- Balik kesalahan dengan jurnal kompensasi, alasan, audit, empat operasi OpenAPI 1.6 dan metode SDK Rust/TypeScript.
+
 ## [0.8.0] — Kandidat biaya operasional
 
 - Catat biaya operasi dari pembayaran bank yang sudah terjadi atau sebagai utang, dengan kategori dan referensi dokumen.

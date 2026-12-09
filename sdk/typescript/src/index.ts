@@ -151,6 +151,27 @@ export class PosClient {
     return this.request('POST', '/api/v1/inventory/stocktakes' + suffix, JSON.stringify(input), true);
   }
 
+  listSupplierPayables(before?: string): Promise<ApiResponse<Schemas['SupplierPayablePage']>> {
+    return this.request('GET', '/api/v1/finance/supplier-payables' + cursorQuery(before));
+  }
+
+  getSupplierPayable(id: string, before?: string): Promise<ApiResponse<Schemas['SupplierPayableDetail']>> {
+    return this.request('GET', '/api/v1/finance/supplier-payables/' + pathSegment(id) + cursorQuery(before));
+  }
+
+  recordSupplierPayment(id: string, input: Schemas['RecordSupplierPayment']): Promise<ApiResponse<Schemas['SupplierPayableDetail']>> {
+    return this.supplierPayment(pathSegment(id) + '/payments', input);
+  }
+
+  reverseSupplierPayment(id: string, paymentId: string, input: Schemas['ReverseSupplierPayment']): Promise<ApiResponse<Schemas['SupplierPayableDetail']>> {
+    return this.supplierPayment(pathSegment(id) + '/payments/' + pathSegment(paymentId) + '/reverse', input);
+  }
+
+  private supplierPayment(suffix: string, input: { idempotency_key: string }): Promise<ApiResponse<Schemas['SupplierPayableDetail']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A supplier payment idempotency key is required.');
+    return this.request('POST', '/api/v1/finance/supplier-payables/' + suffix, JSON.stringify(input), true);
+  }
+
   listExpenses(before?: string): Promise<ApiResponse<Schemas['ExpensePage']>> {
     return this.request('GET', '/api/v1/finance/expenses' + cursorQuery(before));
   }

@@ -12,6 +12,8 @@
 
 - Satu lembar opname mencakup hingga 20 produk agar penyesuaian bisa diproses atomik. Jika saldo atau biaya produk berubah setelah pengambilan snapshot, buat lembar baru dan hitung ulang. Transfer antar-cabang dan pencatatan batch masih terbuka.
 
-- Pemasok dikelola per cabang. Arsip mempertahankan identitas untuk dokumen historis. Pesanan 0.7.0 membutuhkan koneksi dan mencakup sampai 20 produk pada satu cabang. Penerimaan mendebit persediaan dan mengkredit utang usaha. Penerimaan parsial, pengiriman PO otomatis, retur pemasok, jatuh tempo dan pelunasan utang masih terbuka.
+- Pemasok dikelola per cabang. Arsip mempertahankan identitas untuk dokumen historis. Pesanan 0.7.0 membutuhkan koneksi dan mencakup sampai 20 produk pada satu cabang. Penerimaan mendebit persediaan dan mengkredit utang usaha. Penerimaan parsial, pengiriman PO otomatis, retur pemasok dan jatuh tempo masih terbuka.
 
 - Biaya 0.8.0 mencatat pembayaran bank yang sudah dilakukan di luar aplikasi atau beban yang masih terutang. Koreksi jurnal tercatat pada tanggal pembalik. Ringkasan WIB terbatas pada satu cabang dan 366 hari, dengan perubahan neto dari buku kas dan bank. Rekonsiliasi rekening bank dan penyelesaian utang memerlukan alur lanjutan.
+
+- Utang pemasok 0.9.0 berasal dari penerimaan pembelian. Kasir keuangan mencatat referensi transfer yang sudah dilakukan. Alokasi lintas pesanan, pembayaran biaya terutang, jadwal pembayaran dan rekonsiliasi bank otomatis masih terbuka.

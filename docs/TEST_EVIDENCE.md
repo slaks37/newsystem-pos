@@ -1,5 +1,9 @@
 # Bukti penerimaan New System POS
 
+## Pembayaran pemasok 0.9.0
+
+Suite mencatat pembayaran bank parsial, dua upaya pelunasan serentak, referensi aktif ganda, pembalik dan pencatatan koreksi. Pengujian membandingkan saldo utang, jurnal akun bank/utang, audit dan isolasi cabang. Chrome menjalankan pembayaran parsial dan pembalik dari daftar penerimaan. OpenAPI 1.6 berisi 69 operasi. Bukti sandbox dicatat setelah verifikasi SHA.
+
 ## Biaya operasional 0.8.0
 
 Suite API menyiapkan penjualan, biaya bank dan biaya terutang. Pengujian mencocokkan saldo akun, laba setelah biaya, laporan WIB, pencatatan ulang dan jurnal pembalik yang dikirim serentak. Kasir tidak punya akses dan ID milik tenant lain tidak ditemukan. Flow Chrome memeriksa biaya terutang, ringkasan periode dan koreksi beralasan. Kontrak OpenAPI 1.5 berisi 65 operasi. Seluruh 18 pemeriksaan lokal lulus.
