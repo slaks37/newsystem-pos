@@ -22,6 +22,7 @@ export async function serviceWorkerUpgradeProxy(target) {
   const sockets = new Set();
   server.on('connection', (socket) => {
     sockets.add(socket);
+    socket.on('error', () => socket.destroy());
     socket.on('close', () => sockets.delete(socket));
   });
   server.on('upgrade', (req, socket, head) => {

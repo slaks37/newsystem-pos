@@ -38,6 +38,8 @@ assert.equal((await api('GET', '/api/v1/platform/overview', platform.token)).sta
 const audit = await api('GET', '/api/v1/platform/audit-logs', platform.token);
 assert.equal(audit.status, 200);
 assert.equal(audit.json.logs.find(entry => entry.id === 'legacy-log').integrity, 'legacy_unsigned');
+const previousProbes = audit.json.logs.filter(entry => entry.purpose.startsWith('Validasi kunci QA '));
+assert.ok(previousProbes.every(entry => entry.integrity === 'verified'));
 
 for (const role of ['owner', 'staff']) {
   const merchant = await api('POST', '/api/v1/auth/login', null, {
@@ -46,9 +48,9 @@ for (const role of ['owner', 'staff']) {
   assert.equal(merchant.status, 200);
   assert.equal(merchant.json.role, role === 'owner' ? 'owner' : 'cashier');
   assert.equal(merchant.json.merchant_id, 'legacy-merchant');
-  const stock = await api('GET', '/api/v1/inventory/products/legacy-product', merchant.json.token);
-  assert.equal(stock.status, 200);
-  assert.equal(stock.json.stock_milli, 3000);
+  const catalog = await api('GET', '/api/v1/catalog/products', merchant.json.token);
+  assert.equal(catalog.status, 200);
+  assert.equal(catalog.json.products.find(product => product.id === 'legacy-product').stock_milli, 3000);
   const feed = await api('GET', '/api/v1/sync/pull?after_seq=0', merchant.json.token);
   assert.equal(feed.status, 200);
   assert.equal(feed.json.events[0].event_id, 'legacy-event');
@@ -59,5 +61,25 @@ for (const role of ['owner', 'staff']) {
     assert.equal(report.json.trial_balance_balanced, true);
     assert.equal(report.json.inventory_ledger_reconciled, true);
   }
+}
+const settings = JSON.parse(readFileSync('.wrangler/qa/sandbox/secrets.json'));
+if (settings.PLATFORM_MFA_KEYS && settings.PLATFORM_AUDIT_KEYS) {
+  const mfa = JSON.parse(settings.PLATFORM_MFA_KEYS).active;
+  const auditKey = JSON.parse(settings.PLATFORM_AUDIT_KEYS).active;
+  const purpose = 'Validasi kunci QA ' + auditKey;
+  const checked = await api('GET', '/api/v1/platform/transactions?' + new URLSearchParams({
+    merchant_id: 'legacy-merchant', purpose,
+  }), platform.token);
+  assert.equal(checked.status, 200);
+  const [verification] = JSON.parse(fixtureD1(`SELECT
+    (SELECT totp_secret LIKE ${sqlString('v2.' + mfa + '.%')} FROM platform_users WHERE id = 'legacy-owner') AS mfa,
+    (SELECT COUNT(*) FROM privileged_access_logs WHERE purpose = ${sqlString(purpose)}
+      AND integrity_mac LIKE ${sqlString('v2.' + auditKey + '.%')}) AS audit`))[0].results;
+  assert.equal(verification.mfa, 1);
+  assert.ok(verification.audit >= 1);
+  const newer = await api('GET', '/api/v1/platform/audit-logs', platform.token);
+  assert.equal(newer.status, 200);
+  assert.equal(newer.json.logs.find(entry => entry.purpose === purpose).integrity, 'verified');
+  console.log(`Active MFA and audit keys validated. ${previousProbes.length} earlier signed rotation probes still verify.`);
 }
 console.log('Hosted migrated platform owner enrolled with real TOTP and merchant owner/staff read the preserved transaction and event ledger.');
