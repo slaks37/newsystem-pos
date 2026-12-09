@@ -2,7 +2,9 @@
 
 ## Biaya operasional 0.8.0
 
-Suite API menyiapkan penjualan, biaya bank dan biaya terutang. Pengujian mencocokkan saldo akun, laba setelah biaya, laporan WIB, pencatatan ulang dan jurnal pembalik yang dikirim serentak. Kasir tidak punya akses dan ID milik tenant lain tidak ditemukan. Flow Chrome memeriksa biaya terutang, ringkasan periode dan koreksi beralasan. Kontrak OpenAPI 1.5 berisi 65 operasi. Hasil sandbox dicatat setelah verifikasi SHA.
+Suite API menyiapkan penjualan, biaya bank dan biaya terutang. Pengujian mencocokkan saldo akun, laba setelah biaya, laporan WIB, pencatatan ulang dan jurnal pembalik yang dikirim serentak. Kasir tidak punya akses dan ID milik tenant lain tidak ditemukan. Flow Chrome memeriksa biaya terutang, ringkasan periode dan koreksi beralasan. Kontrak OpenAPI 1.5 berisi 65 operasi. Seluruh 18 pemeriksaan lokal lulus.
+
+Sandbox menjalankan v0.8.0, Worker `dcbe562e-fd3d-45d3-b500-f164f340b331`, build `513b78bd5ad780c4b340120fedd516585a0346a5` dan D1 `0010_operating_expenses.sql`. Purchases, biaya operasional, laporan, Chrome 390 px, OpenAPI dan kedua SDK lulus. Validasi legacy MFA dan data awal memperoleh versi Worker sebelumnya selama propagasi, lalu lulus pada pengulangan dengan SHA 0.8.0 yang tepat. Fixture biaya pembayaran bank Rp3.000 dan utang Rp2.500 menghasilkan biaya Rp5.500 sebelum pembalik. Setelah pembalik, biaya menjadi Rp2.500 dan perubahan akun bank kembali Rp0. [PR #6](https://github.com/slaks37/newsystem-pos/pull/6)
 
 ## Pembelian dan penerimaan 0.7.0
 
