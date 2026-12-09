@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "New System POS Merchant API",
-    "version": "1.8.0",
+    "version": "1.8.1",
     "description": "Kontrak REST merchant dan integrasi. Data kegiatan terkait usaha dan cabang yang terikat pada kredensial. Tanggal/waktu API menggunakan RFC 3339. Tampilan dapat memakai zona IANA cabang, dengan Asia/Jakarta sebagai nilai awal. Perubahan yang kompatibel ditambahkan ke /api/v1. Penghapusan atau perubahan yang merusak klien memerlukan versi mayor baru dan pengumuman di changelog. REST merchant, protokol sinkronisasi WebSocket, MCP, dan API internal platform memiliki otorisasi terpisah."
   },
   "servers": [
@@ -829,6 +829,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/OutletSyncBusy"
           }
         },
         "description": "Catat penjualan tunai atau gabungan tunai dan transfer bank yang sudah diterima. Transfer memerlukan izin kasir dan dicatat sebagai MANUALLY_CONFIRMED.",
@@ -1112,6 +1115,9 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/OutletSyncBusy"
           }
         },
         "parameters": [
@@ -8499,6 +8505,25 @@
               "type": "string",
               "default": "Asia/Jakarta"
             }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "OutletSyncBusy": {
+        "description": "Outlet sedang menulis transaksi lain. Ulangi dengan kunci idempotensi yang sama.",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Detik sebelum pengulangan."
           }
         },
         "content": {

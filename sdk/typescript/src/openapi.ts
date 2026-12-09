@@ -2253,6 +2253,17 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorBody"];
             };
         };
+        /** @description Outlet sedang menulis transaksi lain. Ulangi dengan kunci idempotensi yang sama. */
+        OutletSyncBusy: {
+            headers: {
+                /** @description Detik sebelum pengulangan. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorBody"];
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
@@ -2714,6 +2725,7 @@ export interface operations {
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
             500: components["responses"]["Error500"];
+            503: components["responses"]["OutletSyncBusy"];
         };
     };
     pullSyncEvents: {
@@ -2841,6 +2853,7 @@ export interface operations {
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
             500: components["responses"]["Error500"];
+            503: components["responses"]["OutletSyncBusy"];
         };
     };
     getSalesSummary: {

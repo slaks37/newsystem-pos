@@ -13,6 +13,7 @@ const checks = {
   'platform-security': ['node', 'tests/integration/extended_ecosystem.mjs'],
   'multi-device': ['node', 'tests/integration/phase1_multidevice.mjs'],
   'pos-concurrency': ['node', 'tests/integration/pos_concurrency.mjs'],
+  'cashier-contention': ['node', 'tests/integration/cashier_contention.mjs'],
   'offline-browser': ['node', 'tests/e2e/phase1_browser_e2e.mjs'],
   'sdk-contract': ['npm', 'run', 'test:contract'],
   'python-sdk-api': ['bash', 'scripts/run-python-sdk.sh', 'sdk/python/tests/api_contract_test.py'],

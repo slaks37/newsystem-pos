@@ -1,5 +1,9 @@
 # Bukti penerimaan New System POS
 
+## Konkurensi kasir 0.11.1
+
+Probe sandbox awal pada 0.11.0 menghentikan rangkaian setelah respons 409 saat tiga kasir menulis penjualan tunai serentak. Kandidat 0.11.1 mengulang konflik urutan D1 dengan jeda acak, memberi 503 dan `Retry-After` ketika outlet masih sibuk, dan membedakan referensi pembayaran atau refund yang sudah digunakan dari antrean sementara. Pengukuran ulang menyiapkan tiga sesi kasir dan 36 penjualan sintetis dalam satu cabang. Durasi terbatas dan CPU, baris D1 per transaksi maupun profil 1.000 pengguna selama 12 jam belum terukur.
+
 ## Pembayaran gabungan 0.11.0
 
 Suite memeriksa kas dan transfer di satu struk, petugas yang diizinkan, referensi unik, dua permintaan serentak, kembalian per porsi tunai dan refund berpasangan. Pengujian mencocokkan saldo stok, kas shift dan dua akun jurnal. Status transfer dicatat sebagai `MANUALLY_CONFIRMED`. Fixture memakai uang uji. Suite P0 lokal lulus 25 pemeriksaan, termasuk restore D1 lokal dan antrean offline. Clippy native/WASM serta tes Rust lulus pada batas pemeriksaan CI.

@@ -406,6 +406,8 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
                     60
                 };
                 Some(period - Utc::now().timestamp().rem_euclid(period))
+            } else if api_err.code == "OUTLET_SYNC_BUSY" {
+                Some(1)
             } else {
                 None
             };
@@ -456,7 +458,7 @@ async fn handle_api_request(
         let version = env
             .var("APP_VERSION")
             .map(|v| v.to_string())
-            .unwrap_or_else(|_| "0.11.0".into());
+            .unwrap_or_else(|_| "0.11.1".into());
         let environment = env
             .var("APP_ENV")
             .map(|v| v.to_string())

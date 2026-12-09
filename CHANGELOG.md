@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.1] — Kandidat retry kasir serentak
+
+- Ulangi konflik urutan penjualan dan refund dengan jeda acak terbatas. Jika outlet masih sibuk, API menyampaikan `OUTLET_SYNC_BUSY` dan `Retry-After: 1`. Klien meneruskan kunci idempotensi dan antrean lama.
+- Koreksi penanganan referensi pengembalian bank ganda agar respons konflik dapat ditindaklanjuti.
+- Tambah tes tiga kasir serentak dan pemulihan setelah kondisi sibuk pada D1 lokal.
+
 ## [0.11.0] — Kandidat pembayaran gabungan
 
 - Catat pembayaran tunai dan transfer bank yang sudah diterima pada satu struk, dengan referensi transfer unik per cabang.

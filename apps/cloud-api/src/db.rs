@@ -76,6 +76,14 @@ impl ApiFailure {
             message: msg.into(),
         }
     }
+    fn sync_busy() -> Self {
+        Self {
+            status: 503,
+            code: "OUTLET_SYNC_BUSY",
+            message: "Outlet sedang menyimpan transaksi lain. Ulangi dengan kunci yang sama."
+                .into(),
+        }
+    }
     pub fn internal(msg: impl Into<String>) -> Self {
         Self {
             status: 500,
@@ -1347,16 +1355,6 @@ pub async fn adjust_stock(
         match db.batch(stmts).await {
             Ok(_) => return Ok((snap, Some(envelope), false)),
             Err(err) if is_sequence_conflict(&err.to_string()) && attempt < 2 => continue,
-            Err(err) if err.to_string().contains("sale_bank_refund_ineligible") => {
-                return Err(ApiFailure::conflict(
-                    "Refund tidak memenuhi syarat atau sudah dicatat",
-                ));
-            }
-            Err(err) if err.to_string().contains("sale_bank_refunds.") => {
-                return Err(ApiFailure::conflict(
-                    "Referensi transfer refund sudah dipakai",
-                ));
-            }
             Err(err) => return Err(ApiFailure::from(err)),
         }
     }
@@ -1367,6 +1365,15 @@ pub async fn adjust_stock(
 // ============================================================================
 // Authoritative Atomic Cash Sale Commit (Sync Push) & Refund Reversal
 // ============================================================================
+
+const SALE_ATTEMPTS: u32 = 6;
+
+async fn wait_for_sale_slot(attempt: u32) {
+    // Spread competing D1 writers before re-reading the authoritative outlet sequence.
+    let range_ms = (40_u64 << attempt).min(200);
+    let jitter_ms = (js_sys::Math::random() * range_ms as f64) as u64;
+    worker::Delay::from(std::time::Duration::from_millis(20 + jitter_ms)).await;
+}
 
 fn is_sequence_conflict(message: &str) -> bool {
     message.contains("outlet_sequence_conflict")
@@ -1459,7 +1466,7 @@ pub async fn push_cash_sale(
     .map_err(|_| ApiFailure::bad_request("Daftar produk transaksi tidak valid"))?;
 
     // Retry loop for monotonic `outlet_seq` allocation under concurrent multi-device writes
-    for attempt in 0..3 {
+    for attempt in 0..SALE_ATTEMPTS {
         if let Some(response) = replay_cash_sale(db, claims, &cmd).await? {
             return Ok((response, None));
         }
@@ -1945,19 +1952,23 @@ pub async fn push_cash_sale(
                             "Referensi transfer sudah tercatat di cabang ini",
                         ));
                     }
-                    if is_sequence_conflict(&msg) && attempt < 2 {
-                        continue;
+                    if is_sequence_conflict(&msg) {
+                        if attempt + 1 < SALE_ATTEMPTS {
+                            wait_for_sale_slot(attempt).await;
+                            continue;
+                        }
+                        return Err(ApiFailure::sync_busy());
                     }
-                    return Err(ApiFailure::conflict("Transaksi sudah digunakan atau outlet sedang memproses transaksi lain. Ulangi dengan kunci yang sama."));
+                    return Err(ApiFailure::conflict(
+                        "Nomor transaksi atau kunci sudah digunakan",
+                    ));
                 }
                 return Err(ApiFailure::from(err));
             }
         }
     }
 
-    Err(ApiFailure::conflict(
-        "Concurrent sync contention; retry safely with same idempotency_key",
-    ))
+    Err(ApiFailure::sync_busy())
 }
 
 pub async fn refund_sale(
@@ -1988,7 +1999,7 @@ pub async fn refund_sale(
     let event_id = new_uuid_v7();
     let audit_id = new_uuid_v7();
 
-    for attempt in 0..3 {
+    for attempt in 0..SALE_ATTEMPTS {
         let last_seq = db
             .prepare(
                 "SELECT last_seq FROM outlet_sync_state WHERE outlet_id = ?1 AND merchant_id = ?2 LIMIT 1",
@@ -2299,12 +2310,28 @@ pub async fn refund_sale(
 
         match db.batch(stmts).await {
             Ok(_) => return Ok((response, Some(envelope))),
-            Err(err) if is_sequence_conflict(&err.to_string()) && attempt < 2 => continue,
+            Err(err) if is_sequence_conflict(&err.to_string()) => {
+                if attempt + 1 < SALE_ATTEMPTS {
+                    wait_for_sale_slot(attempt).await;
+                    continue;
+                }
+                return Err(ApiFailure::sync_busy());
+            }
+            Err(err) if err.to_string().contains("sale_bank_refund_ineligible") => {
+                return Err(ApiFailure::conflict(
+                    "Refund tidak memenuhi syarat atau sudah dicatat",
+                ));
+            }
+            Err(err) if err.to_string().contains("sale_bank_refunds.") => {
+                return Err(ApiFailure::conflict(
+                    "Referensi transfer refund sudah dipakai",
+                ));
+            }
             Err(err) => return Err(ApiFailure::from(err)),
         }
     }
 
-    Err(ApiFailure::conflict("Concurrent sequence conflict"))
+    Err(ApiFailure::sync_busy())
 }
 
 // ============================================================================

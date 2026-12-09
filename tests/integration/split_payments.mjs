@@ -92,6 +92,18 @@ const report = (await client.getSalesSummary()).data;
 assert.equal(report.trial_balance_balanced, true);
 assert.equal(report.inventory_ledger_reconciled, true);
 
+const secondCommand = {
+  ...command, transaction_id: randomUUID(), idempotency_key: randomUUID(),
+  bank_tender: { amount_idr: 6000, reference: 'BANK-QA-002' },
+};
+const next = await client.commitCashSale(secondCommand);
+const secondPath = `/api/v1/sales/${next.data.transaction.id}/refund`;
+const usedReference = await api(secondPath, token, { ...refund, idempotency_key: randomUUID() });
+assert.equal(usedReference.status,409);
+assert.match(usedReference.data.message,/Referensi transfer refund/);
+assert.equal((await client.getTransactionDetails(next.data.transaction.id)).data.status,'COMPLETED');
+await client.refundSale(next.data.transaction.id,{ ...refund, idempotency_key: randomUUID(), bank_refund_reference:'OUT-QA-9002' });
+
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'split_payment_contract'], {
   env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: token, KARSA_TEST_SPLIT_ID: sale.id },
 });

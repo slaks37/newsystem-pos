@@ -53,6 +53,7 @@ node scripts/run-check.mjs multi-device npm run test:integration
 node scripts/run-check.mjs platform-security npm run test:extended
 KARSA_TEST_SW_UPGRADE=1 node scripts/run-check.mjs offline-browser npm run test:e2e
 node scripts/run-check.mjs pos-concurrency node tests/integration/pos_concurrency.mjs
+node scripts/run-check.mjs cashier-contention node tests/integration/cashier_contention.mjs
 node scripts/run-check.mjs sdk-contract npm run test:contract
 node scripts/run-check.mjs python-sdk-api bash scripts/run-python-sdk.sh sdk/python/tests/api_contract_test.py
 node scripts/run-check.mjs cashier-shifts node tests/integration/cashier_shifts.mjs
