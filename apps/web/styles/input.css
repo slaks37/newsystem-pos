@@ -3,6 +3,7 @@
 @source "../static";
 @source "../../../crates/website-ssr/src";
 @source "../../cloud-api/src/consoles.rs";
+@source "../../cloud-api/src/console";
 
 @layer base {
   body {

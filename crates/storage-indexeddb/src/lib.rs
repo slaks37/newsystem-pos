@@ -238,8 +238,43 @@ mod wasm_impl {
             self.put_json(STORE_OUTBOX, &record.id, record).await
         }
 
-        pub async fn delete_outbox(&self, id: &str) -> Result<(), StorageError> {
-            self.delete_key(STORE_OUTBOX, id).await
+        /// Commit the pending transaction and its local receipt together.
+        pub async fn record_local_sale(&self, record: &OutboxRecord) -> Result<(), StorageError> {
+            let pending = serde_json::to_string(record)?;
+            let receipt = serde_json::to_string(&record.local_receipt_preview)?;
+            let key = JsValue::from_str(&record.id);
+            let tx = self.db.transaction(&[STORE_OUTBOX, STORE_TRANSACTIONS], TransactionMode::ReadWrite)
+                .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            let result = async {
+                tx.store(STORE_OUTBOX)?.put(&JsValue::from_str(&pending), Some(&key)).await?;
+                tx.store(STORE_TRANSACTIONS)?.put(&JsValue::from_str(&receipt), Some(&key)).await?;
+                Ok::<(), rexie::Error>(())
+            }.await;
+            if let Err(error) = result {
+                let _ = tx.abort().await;
+                return Err(StorageError::IndexedDb(format!("{error:?}")));
+            }
+            tx.done().await.map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            Ok(())
+        }
+
+        /// Remove the queued sale only when its authoritative receipt is durable.
+        pub async fn acknowledge_sale(&self, receipt: &SaleTransactionDto) -> Result<(), StorageError> {
+            let json = serde_json::to_string(receipt)?;
+            let key = JsValue::from_str(&receipt.id);
+            let tx = self.db.transaction(&[STORE_OUTBOX, STORE_TRANSACTIONS], TransactionMode::ReadWrite)
+                .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            let result = async {
+                tx.store(STORE_TRANSACTIONS)?.put(&JsValue::from_str(&json), Some(&key)).await?;
+                tx.store(STORE_OUTBOX)?.delete(key).await?;
+                Ok::<(), rexie::Error>(())
+            }.await;
+            if let Err(error) = result {
+                let _ = tx.abort().await;
+                return Err(StorageError::IndexedDb(format!("{error:?}")));
+            }
+            tx.done().await.map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            Ok(())
         }
 
         pub async fn list_outbox(&self) -> Result<Vec<OutboxRecord>, StorageError> {

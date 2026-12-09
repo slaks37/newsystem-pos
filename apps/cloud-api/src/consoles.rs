@@ -31,15 +31,12 @@ pub fn render_content_studio_app() -> String {
     <section id="studio-auth-box" class="max-w-md mx-auto rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
       <h2 class="text-base font-bold">Masuk Tim Konten &amp; Pemasaran</h2>
       <p class="text-xs text-slate-500">Gunakan akun platform (<code>marketing_admin</code>, <code>content_writer</code>, <code>content_editor</code>, <code>content_publisher</code>).</p>
-      <form id="studio-login-form" class="space-y-3">
-        <input id="st-email" type="email" required placeholder="Email staf konten" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        <input id="st-pw" type="password" required placeholder="Kata sandi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        <button type="submit" class="w-full rounded-xl bg-teal-700 py-2.5 text-sm font-semibold text-white">Masuk Studio</button>
-      </form>
+      <!-- PLATFORM_LOGIN -->
       <div id="studio-auth-err" class="text-xs text-rose-700 hidden"></div>
     </section>
 
     <div id="studio-workspace" class="hidden space-y-6">
+      <button id="platform-logout" type="button" class="rounded border bg-white px-3 py-1 text-sm">Keluar</button>
       <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
         <h2 class="text-sm font-bold">Article &amp; News Studio — Buat Draf Baru</h2>
         <form id="draft-form" class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -68,56 +65,47 @@ pub fn render_content_studio_app() -> String {
   </main>
 
   <script>
-    let token = sessionStorage.getItem('karsa_studio_token');
-    async function api(method, path, body) {
-      const res = await fetch(path, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-        body: body ? JSON.stringify(body) : undefined
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || ('HTTP ' + res.status));
-      return json;
+    /* PLATFORM_SESSION */
+    function node(tag, text, className) {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.textContent = text;
+      return element;
     }
     async function loadContent() {
       const data = await api('GET', '/api/v1/content');
-      const el = document.getElementById('content-list');
-      el.innerHTML = (data.items || []).map((it) => `
-        <div class="py-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="font-semibold">${it.title} <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono">${it.status}</span></div>
-            <div class="text-xs text-slate-500">/${it.content_type === 'BUSINESS_NEWS' ? 'news' : 'blog'}/${it.slug} · v${it.version} · ${it.author_name}</div>
-          </div>
-          <div class="flex gap-1.5 text-xs">
-            <button onclick="moveStatus('${it.id}','IN_REVIEW')" class="rounded border px-2 py-1">Ajukan Review</button>
-            <button onclick="moveStatus('${it.id}','APPROVED')" class="rounded border border-emerald-300 text-emerald-800 px-2 py-1">Approve</button>
-            <button onclick="moveStatus('${it.id}','PUBLISHED')" class="rounded bg-teal-700 text-white px-2 py-1">Publish</button>
-            <button onclick="moveStatus('${it.id}','UNPUBLISHED')" class="rounded border border-rose-200 text-rose-700 px-2 py-1">Unpublish</button>
-          </div>
-        </div>`).join('') || '<p class="text-xs text-slate-500 py-4">Belum ada konten.</p>';
-    }
-    window.moveStatus = async (id, target_status) => {
-      try { await api('POST', '/api/v1/content/' + id + '/transition', { target_status }); await loadContent(); }
-      catch (e) { alert(e.message); }
-    };
-    document.getElementById('studio-login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        const res = await api('POST', '/api/v1/platform/auth/login', {
-          email: document.getElementById('st-email').value,
-          password: document.getElementById('st-pw').value
-        });
-        token = res.token;
-        sessionStorage.setItem('karsa_studio_token', token);
-        document.getElementById('studio-user-badge').textContent = res.name + ' (' + res.role + ')';
-        document.getElementById('studio-auth-box').classList.add('hidden');
-        document.getElementById('studio-workspace').classList.remove('hidden');
-        await loadContent();
-      } catch (err) {
-        const box = document.getElementById('studio-auth-err');
-        box.textContent = err.message;
-        box.classList.remove('hidden');
+      const list = byId('content-list');
+      list.replaceChildren();
+      for (const item of data.items || []) {
+        const row = node('div', '', 'py-3 flex flex-wrap items-center justify-between gap-2');
+        const metadata = document.createElement('div');
+        metadata.append(
+          node('div', item.title + ' · ' + item.status, 'font-semibold'),
+          node('div', '/' + (item.content_type === 'BUSINESS_NEWS' ? 'news' : 'blog') + '/' + item.slug + ' · v' + item.version + ' · ' + item.author_name, 'text-xs text-slate-500'),
+        );
+        const actions = node('div', '', 'flex gap-1.5 text-xs');
+        for (const [target_status, label] of [
+          ['IN_REVIEW', 'Ajukan tinjauan'], ['APPROVED', 'Setujui'],
+          ['PUBLISHED', 'Terbitkan'], ['UNPUBLISHED', 'Tarik dari publikasi'],
+        ]) {
+          const button = node('button', label, 'rounded border px-2 py-1');
+          button.type = 'button';
+          button.addEventListener('click', async () => {
+            try {
+              await api('POST', '/api/v1/content/' + encodeURIComponent(item.id) + '/transition', { target_status });
+              await loadContent();
+            } catch (err) { alert(err.message); }
+          });
+          actions.append(button);
+        }
+        row.append(metadata, actions);
+        list.append(row);
       }
+      if (!list.children.length) list.append(node('p', 'Belum ada konten.', 'text-xs text-slate-500 py-4'));
+    }
+    bindPlatformLogin('studio', async (session) => {
+      await loadContent();
+      byId('studio-user-badge').textContent = session.name;
     });
     document.getElementById('draft-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -137,7 +125,9 @@ pub fn render_content_studio_app() -> String {
     document.getElementById('btn-refresh-content').addEventListener('click', loadContent);
   </script>
 </body>
-</html>"#.to_string()
+</html>"#
+        .replace("<!-- PLATFORM_LOGIN -->", include_str!("console/login.html"))
+        .replace("/* PLATFORM_SESSION */", include_str!("console/platform-session.js"))
 }
 
 pub fn render_platform_admin_app() -> String {
@@ -165,15 +155,12 @@ pub fn render_platform_admin_app() -> String {
     <section id="admin-auth-box" class="max-w-md mx-auto rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
       <h2 class="text-base font-bold">Masuk Administrator Platform</h2>
       <p class="text-xs text-slate-500">Sesi terpisah penuh dari aplikasi merchant. Setiap inspeksi data merchant tercatat di log audit immutable.</p>
-      <form id="admin-login-form" class="space-y-3">
-        <input id="adm-email" type="email" required placeholder="Email administrator platform" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        <input id="adm-pw" type="password" required placeholder="Kata sandi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        <button type="submit" class="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white">Masuk Control Center</button>
-      </form>
+      <!-- PLATFORM_LOGIN -->
       <div id="admin-auth-err" class="text-xs text-rose-700 hidden"></div>
     </section>
 
     <div id="admin-workspace" class="hidden space-y-6">
+      <button id="platform-logout" type="button" class="rounded border bg-white px-3 py-1 text-sm">Keluar</button>
       <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
         <h2 class="text-sm font-bold">Platform Overview (Data Terkonfirmasi D1)</h2>
         <pre id="overview-json" class="rounded-xl bg-slate-900 text-emerald-300 p-4 text-xs overflow-x-auto tabular-nums"></pre>
@@ -182,9 +169,10 @@ pub fn render_platform_admin_app() -> String {
         <h2 class="text-sm font-bold">Transaction Explorer (PII Masked &amp; Audited)</h2>
         <div class="flex flex-wrap gap-2">
           <input id="exp-merchant-id" placeholder="Merchant ID" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <input id="exp-purpose" value="Dukungan rekonsiliasi tiket support" placeholder="Alasan akses (wajib dicatat di audit)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <input id="exp-purpose" placeholder="Alasan akses (wajib dicatat di audit)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <button id="btn-explore-tx" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Periksa Transaksi</button>
         </div>
+        <div id="explorer-results" class="flex flex-wrap gap-2 text-sm"></div>
         <pre id="explorer-json" class="rounded-xl bg-slate-900 text-sky-300 p-4 text-xs overflow-x-auto tabular-nums hidden"></pre>
       </section>
       <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
@@ -198,35 +186,11 @@ pub fn render_platform_admin_app() -> String {
   </main>
 
   <script>
-    let token = null;
-    async function api(method, path, body) {
-      const res = await fetch(path, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-        body: body ? JSON.stringify(body) : undefined
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || ('HTTP ' + res.status));
-      return json;
-    }
-    document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        const res = await api('POST', '/api/v1/platform/auth/login', {
-          email: document.getElementById('adm-email').value,
-          password: document.getElementById('adm-pw').value
-        });
-        token = res.token;
-        document.getElementById('admin-user-badge').textContent = res.name + ' (' + res.role + ')';
-        document.getElementById('admin-auth-box').classList.add('hidden');
-        document.getElementById('admin-workspace').classList.remove('hidden');
-        const ov = await api('GET', '/api/v1/platform/overview');
-        document.getElementById('overview-json').textContent = JSON.stringify(ov, null, 2);
-      } catch (err) {
-        const box = document.getElementById('admin-auth-err');
-        box.textContent = err.message;
-        box.classList.remove('hidden');
-      }
+    /* PLATFORM_SESSION */
+    bindPlatformLogin('admin', async (session) => {
+      const overview = await api('GET', '/api/v1/platform/overview');
+      byId('admin-user-badge').textContent = session.name;
+      byId('overview-json').textContent = JSON.stringify(overview, null, 2);
     });
     document.getElementById('btn-explore-tx').addEventListener('click', async () => {
       try {
@@ -236,6 +200,21 @@ pub fn render_platform_admin_app() -> String {
         const el = document.getElementById('explorer-json');
         el.textContent = JSON.stringify(res, null, 2);
         el.classList.remove('hidden');
+        const results = byId('explorer-results');
+        results.replaceChildren();
+        for (const transaction of res.transactions) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'rounded border px-2 py-1';
+          button.textContent = 'Lihat struk ' + transaction.receipt_number;
+          button.addEventListener('click', async () => {
+            try {
+              const detail = await api('GET', '/api/v1/platform/transactions/' + encodeURIComponent(transaction.id) + '?merchant_id=' + mid + '&purpose=' + purp);
+              el.textContent = JSON.stringify(detail, null, 2);
+            } catch (err) { alert(err.message); }
+          });
+          results.append(button);
+        }
       } catch (err) { alert(err.message); }
     });
     document.getElementById('btn-load-trends').addEventListener('click', async () => {
@@ -248,5 +227,7 @@ pub fn render_platform_admin_app() -> String {
     });
   </script>
 </body>
-</html>"#.to_string()
+</html>"#
+        .replace("<!-- PLATFORM_LOGIN -->", include_str!("console/login.html"))
+        .replace("/* PLATFORM_SESSION */", include_str!("console/platform-session.js"))
 }

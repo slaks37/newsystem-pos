@@ -15,6 +15,7 @@ members = [
     "crates/website-ssr",
     "apps/cloud-api",
     "apps/web",
+    "sdk/rust",
 ]
 
 [workspace.package]

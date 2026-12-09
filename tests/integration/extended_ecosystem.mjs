@@ -14,6 +14,11 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 
+import { enrollPlatform, totp } from '../support/platform-auth.mjs';
+
+import { localD1, sqlString } from '../support/local-d1.mjs';
+import { chromium } from 'playwright-core';
+
 const BASE_URL = process.env.KARSA_BASE_URL || "http://127.0.0.1:8797";
 
 function uid() {
@@ -82,6 +87,15 @@ async function main() {
     assert.equal(nf.status, 404);
     assert.match(nf.text, /404/);
 
+    for (const path of ["/aplikasi-kasir", "/kasir-tanpa-internet", "/developers", "/integrations"]) {
+      const html = await reqRaw("GET", path);
+      assert.equal(html.status, 200);
+      assert.ok(html.text.includes(`<link rel="canonical" href="`) && html.text.includes(path + '"'));
+      assert.match(html.text, /<h1\b/);
+    }
+    const publicMap = await reqRaw("GET", "/sitemap.xml");
+    assert.match(publicMap.text, /\/kasir-tanpa-internet</);
+    assert.doesNotMatch(publicMap.text, /\/integrations\/authorize</);
     const oapi = await reqRaw("GET", "/api/v1/openapi.json");
     assert.equal(oapi.status, 200);
     assert.equal(oapi.json.openapi, "3.1.0");
@@ -119,49 +133,53 @@ async function main() {
   // ==========================================================================
   // 2. Isolated Platform Auth & Staff Provisioning
   // ==========================================================================
+  let ownerAccount, writerAccount, supportAccount, researchAccount;
   let ownerTok, writerTok, editorTok, publisherTok, supportTok, supportUserId, marketingTok, researchTok;
 
   await step("3. Bootstrap/login isolated Platform Owner & provision segregated platform/marketing roles", async () => {
-    const ownerEmail = `plat-owner@karsa.test`;
-    const ownerPw = "PlatformOwner2026!";
-    let boot = await reqRaw("POST", "/api/v1/platform/auth/bootstrap", null, {
-      name: "Platform Owner",
-      email: ownerEmail,
-      password: ownerPw,
-    });
-    if (boot.status === 409) {
-      boot = await reqRaw("POST", "/api/v1/platform/auth/login", null, {
-        email: ownerEmail,
-        password: ownerPw,
-      });
-    }
-    assert.ok(boot.status === 200 || boot.status === 201, JSON.stringify(boot.json));
-    ownerTok = boot.json.token;
+    const bootstrapSecret = process.env.KARSA_TEST_BOOTSTRAP_SECRET;
+    assert.ok(bootstrapSecret, "Run this suite on an isolated D1 with a local operator bootstrap secret");
+    const owner = { email: `plat-owner-${tag}@karsa.test`, password: "PlatformOwner2026!" };
+    const ownerBody = { ...owner, name: "Platform Owner" };
+    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/bootstrap", null, ownerBody)).status, 401);
+    const bootstrap = await Promise.all([1, 2].map((index) =>
+      reqRaw("POST", "/api/v1/platform/auth/bootstrap", bootstrapSecret, {
+        ...ownerBody, email: `plat-owner-${tag}-${index}@karsa.test`,
+      }),
+    ));
+    assert.deepEqual(bootstrap.map((result) => result.status).sort(), [201, 409], "Exactly one first owner is created");
+    const invitation = bootstrap.find((result) => result.status === 201).json;
+    assert.equal(invitation.token, undefined, "Provisioning must not issue a platform session");
+    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/bootstrap", bootstrapSecret, ownerBody)).status, 409);
+    owner.email = invitation.email;
+    const incomplete = await reqRaw("POST", "/api/v1/platform/auth/login", null, owner);
+    assert.equal(incomplete.json.code, "MFA_ENROLLMENT_REQUIRED");
+    ownerAccount = { ...await enrollPlatform(reqRaw, owner, invitation.enrollment_code), credentials: owner };
+    ownerTok = ownerAccount.token;
+    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/login", null, owner)).status, 401);
+    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/login", null, { ...owner, mfa_code: totp(ownerAccount.seed) })).status, 401);
     assert.ok(ownerTok.startsWith("kpa."), "Platform tokens must be domain-separated");
 
     const mkUser = async (role, prefix) => {
-      const email = `${prefix}-${tag}@karsa.test`;
-      const pw = "StaffPassword2026!";
+      const credentials = { email: `${prefix}-${tag}@karsa.test`, password: "StaffPassword2026!" };
       const cr = await reqRaw("POST", "/api/v1/platform/auth/users", ownerTok, {
-        name: `Staf ${prefix}`,
-        email,
-        password: pw,
-        role,
+        ...credentials, name: `Staf ${prefix}`, role,
       });
       assert.equal(cr.status, 201, JSON.stringify(cr.json));
-      const lg = await reqRaw("POST", "/api/v1/platform/auth/login", null, { email, password: pw });
-      assert.equal(lg.status, 200, JSON.stringify(lg.json));
-      return lg.json;
+      return { ...await enrollPlatform(reqRaw, credentials, cr.json.enrollment_code), credentials };
     };
 
-    writerTok = (await mkUser("content_writer", "writer")).token;
+    writerAccount = await mkUser("content_writer", "writer");
+    writerTok = writerAccount.token;
     editorTok = (await mkUser("content_editor", "editor")).token;
     publisherTok = (await mkUser("content_publisher", "pub")).token;
     const sup = await mkUser("support_agent", "support");
     supportTok = sup.token;
+    supportAccount = sup;
     supportUserId = sup.platform_user_id;
     marketingTok = (await mkUser("marketing_admin", "mkt")).token;
-    researchTok = (await mkUser("market_research_analyst", "research")).token;
+    researchAccount = await mkUser("market_research_analyst", "research");
+    researchTok = researchAccount.token;
     return "7 isolated platform/marketing roles provisioned";
   });
 
@@ -250,7 +268,7 @@ async function main() {
   // 4. Business Academy (Public vs Restricted Lessons & Quiz Persistence)
   // ==========================================================================
   const courseSlug = `keuangan-umkm-${tag}`;
-  let publicLessonId;
+  let publicLessonId, memberLessonId, academyCourseId;
 
   await step("5. Business Academy: create course, public & member lessons, enforce auth & grade quiz", async () => {
     const course = await reqRaw("POST", "/api/v1/learning/courses", editorTok, {
@@ -262,6 +280,7 @@ async function main() {
       published: true,
     });
     assert.equal(course.status, 201, JSON.stringify(course.json));
+    academyCourseId = course.json.id;
 
     const pubLes = await reqRaw("POST", `/api/v1/learning/courses/${course.json.id}/lessons`, editorTok, {
       slug: "memahami-hpp",
@@ -288,6 +307,7 @@ async function main() {
       published: true,
     });
     assert.equal(memLes.status, 201);
+    memberLessonId = memLes.json.id;
 
     // Public lesson crawlable & in sitemap; Member lesson blocked unauthenticated & excluded from sitemap
     const pubHtml = await reqRaw("GET", `/learn/${courseSlug}/memahami-hpp`);
@@ -299,6 +319,7 @@ async function main() {
 
     const memBlocked = await reqRaw("GET", `/learn/${courseSlug}/audit-internal-lanjutan`);
     assert.equal(memBlocked.status, 401);
+    assert.equal((await reqRaw("GET", `/learn/${courseSlug}/audit-internal-lanjutan`, "invalid-session")).status, 401);
     return "public lesson indexed, member lesson gated (401)";
   });
 
@@ -319,6 +340,23 @@ async function main() {
     });
     assert.equal(regA.status, 201);
     merchantA = regA.json;
+    const privateLesson = `/learn/${courseSlug}/audit-internal-lanjutan`;
+    const memberQuiz = `/api/v1/learning/lessons/${memberLessonId}/quiz`;
+    assert.equal((await reqRaw("GET", privateLesson, merchantA.token)).status, 403);
+    assert.equal((await reqRaw("POST", memberQuiz, merchantA.token, { answers: [] })).status, 403);
+    const entitlement = { course_id: academyCourseId, merchant_id: merchantA.merchant_id, enabled: true };
+    const entitlementPath = "/api/v1/platform/academy/entitlements";
+    assert.equal((await reqRaw("PUT", entitlementPath, editorTok, entitlement)).status, 403);
+    assert.equal((await reqRaw("PUT", entitlementPath, ownerTok, entitlement)).status, 200);
+    const privateResponse = await fetch(`${BASE_URL}${privateLesson}`, { headers: { Authorization: 'Bearer ' + merchantA.token } });
+    assert.equal(privateResponse.status, 200);
+    assert.match(privateResponse.headers.get('cache-control'), /private.*no-store/);
+    assert.match(privateResponse.headers.get('x-robots-tag'), /noindex/);
+    assert.match(await privateResponse.text(), /Langkah rekonsiliasi lanjutan/);
+    assert.equal((await reqRaw("GET", privateLesson)).status, 401);
+    assert.equal((await reqRaw("PUT", entitlementPath, ownerTok, { ...entitlement, enabled: false })).status, 200);
+    assert.equal((await reqRaw("GET", privateLesson, merchantA.token)).status, 403);
+
 
     const pairCashier = await reqRaw("POST", "/api/v1/auth/devices/pair", merchantA.token, {
       name: "Doni Kasir",
@@ -536,17 +574,17 @@ async function main() {
 
     // Marketing Admin & Research Analyst BLOCKED from raw merchant transactions
     assert.equal(
-      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}`, marketingTok)).status,
+      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`, marketingTok)).status,
       403
     );
     assert.equal(
-      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}`, researchTok)).status,
+      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`, researchTok)).status,
       403
     );
 
     // Support Agent WITHOUT grant BLOCKED (403)
     assert.equal(
-      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}`, supportTok)).status,
+      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`, supportTok)).status,
       403
     );
 
@@ -554,6 +592,7 @@ async function main() {
     const grant = await reqRaw("POST", "/api/v1/platform/support/grants", ownerTok, {
       merchant_id: merchantA.merchant_id,
       support_user_id: supportUserId,
+      outlet_id: merchantA.outlet_id,
       purpose: "Tiket #1042 rekonsiliasi transaksi tunai",
       duration_minutes: 30,
     });
@@ -568,13 +607,22 @@ async function main() {
     assert.equal(exp.status, 200, JSON.stringify(exp.json));
     assert.equal(exp.json.transactions.length, 1);
     assert.match(exp.json.transactions[0].cashier_email_masked, /\*\*\*@karsa\.test/);
-    assert.match(exp.json.transactions[0].note_masked, /0812\*\*\*\*\*\*\*\*/);
-    assert.equal(exp.json.transactions[0].timeline.length, 3);
+    assert.equal(exp.json.transactions[0].note_masked, "Catatan disembunyikan");
+    assert.deepEqual(exp.json.transactions[0].timeline.map((event) => event.action), ['CASH_SALE_ACCEPTED']);
+    const saleId = exp.json.transactions[0].id;
+    const detailPath = `/api/v1/platform/transactions/${saleId}?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`;
+    const detail = await reqRaw("GET", detailPath, supportTok);
+    assert.equal(detail.status, 200, JSON.stringify(detail.json));
+    assert.equal(detail.json.items.length, 1);
+    assert.equal(detail.json.items[0].quantity_milli, 4000);
+    assert.equal(detail.json.transaction.grand_total_idr, 100000);
+    assert.ok(detail.json.journal_references.length > 0);
+    assert.equal((await reqRaw("GET", detailPath + '&outlet_id=' + merchantB.outlet_id, supportTok)).status, 403);
 
     // Immutable privileged_access_logs captured this inspection
     const logs = await reqRaw("GET", "/api/v1/platform/audit-logs", ownerTok);
     assert.equal(logs.status, 200);
-    assert.ok(logs.json.logs.some((l) => l.action === "TRANSACTION_EXPLORER_VIEW" && l.merchant_id === merchantA.merchant_id));
+    assert.ok(logs.json.logs.some((l) => l.action === "TRANSACTION_EXPLORER_VIEW" && l.merchant_id === merchantA.merchant_id && l.integrity === "verified"));
 
     // Revoke grant -> Support Agent immediately blocked again (403)!
     assert.equal(
@@ -582,9 +630,75 @@ async function main() {
       200
     );
     assert.equal(
-      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}`, supportTok)).status,
+      (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`, supportTok)).status,
       403
     );
+    if (process.env.KARSA_LOCAL_D1) {
+      const consoleUrl = new URL('/studio', BASE_URL);
+      const chrome = await chromium.launch({ executablePath: process.env.CHROME_PATH
+        || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+      try {
+        const title = '<strong>Judul sebagai teks</strong>';
+        const inertDraft = await reqRaw('POST', '/api/v1/content', writerTok, {
+          slug: 'literal-title-' + tag, title, excerpt: 'Pengujian rendering', body_markdown: 'Isi draf',
+          content_type: 'BLOG_ARTICLE',
+        });
+        assert.equal(inertDraft.status, 201);
+        const page = await chrome.newPage();
+        const response = await page.goto(consoleUrl.href);
+        assert.match((await response.allHeaders())['content-security-policy'], /script-src 'nonce-[^']+'/);
+        await page.locator('#platform-email').fill(writerAccount.credentials.email);
+        await page.locator('#platform-password').fill(writerAccount.credentials.password);
+        // A separate code in the next permitted window from the same authenticator.
+        await page.locator('#platform-mfa-code').fill(totp(writerAccount.seed, 1));
+        await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+        await page.locator('#content-list').getByText(title, { exact: false }).waitFor();
+        assert.equal(await page.locator('#content-list strong').count(), 0);
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('karsa_studio_token')), null);
+        await page.getByRole('button', { name: 'Keluar', exact: true }).click();
+        await page.locator('#platform-email').waitFor();
+      } finally {
+        await chrome.close();
+      }
+
+      const ownerId = sqlString(ownerAccount.platform_user_id);
+      localD1(`UPDATE platform_sessions SET step_up_at = 0 WHERE platform_user_id = ${ownerId}`);
+      const ownerExplorer = `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`;
+      assert.equal((await reqRaw('GET', ownerExplorer, ownerTok)).json.code, 'STEP_UP_REQUIRED');
+      assert.equal((await reqRaw('POST', '/api/v1/platform/auth/mfa/step-up', ownerTok,
+        { totp_code: totp(ownerAccount.seed, 1) })).status, 200);
+      assert.equal((await reqRaw('GET', ownerExplorer, ownerTok)).status, 200);
+      localD1("CREATE TRIGGER fixture_audit_outage BEFORE INSERT ON privileged_access_logs WHEN NEW.purpose = 'Fixture audit outage' BEGIN SELECT RAISE(ABORT, 'fixture audit unavailable'); END;");
+      try {
+        const withheld = await reqRaw('GET', detailPath.replace('Tiket1042', 'Fixture%20audit%20outage'), ownerTok);
+        assert.equal(withheld.status, 500);
+        assert.equal(withheld.json.transaction, undefined);
+      } finally {
+        localD1('DROP TRIGGER fixture_audit_outage');
+      }
+
+      localD1(`UPDATE users SET role = 'service_staff' WHERE id = ${sqlString(cashierA.user_id)}`);
+      assert.equal((await reqRaw('GET', '/api/v1/auth/me', cashierA.token)).status, 401);
+      const privatePage = `/learn/${courseSlug}/audit-internal-lanjutan`;
+      await reqRaw('PUT', '/api/v1/platform/academy/entitlements', ownerTok, {
+        course_id: academyCourseId, merchant_id: merchantA.merchant_id, enabled: true,
+      });
+      localD1(`UPDATE sessions SET expires_at = '2000-01-01T00:00:00Z' WHERE user_id = ${sqlString(merchantA.user_id)}`);
+      assert.equal((await reqRaw('GET', privatePage, merchantA.token)).status, 401);
+      localD1(`UPDATE sessions SET expires_at = '2099-01-01T00:00:00Z', revoked_at = '2026-01-01T00:00:00Z' WHERE user_id = ${sqlString(merchantA.user_id)}`);
+      assert.equal((await reqRaw('GET', privatePage, merchantA.token)).status, 401);
+      localD1(`UPDATE sessions SET revoked_at = NULL WHERE user_id = ${sqlString(merchantA.user_id)}`);
+
+      const recoveryBody = { ...supportAccount.credentials, mfa_code: supportAccount.recoveryCodes[0] };
+      const recovery = await reqRaw('POST', '/api/v1/platform/auth/login', null, recoveryBody);
+      assert.ok(recovery.status === 200 && recovery.json.recovery_required);
+      assert.equal((await reqRaw('POST', '/api/v1/platform/auth/login', null, recoveryBody)).status, 401);
+      assert.equal((await reqRaw('GET', '/api/v1/platform/overview', recovery.json.token)).status, 403);
+      assert.equal((await reqRaw('POST', '/api/v1/platform/auth/mfa/recover', recovery.json.token)).status, 200);
+      assert.equal((await reqRaw('GET', '/api/v1/platform/overview', supportTok)).status, 401);
+
+    }
+
     return "GMV!=Revenue, support grant gate + revoke, PII masking & audit log verified";
   });
 
@@ -761,6 +875,12 @@ async function main() {
     assert.equal(overQuota.status, 429);
     return "approval gate, anti-SSRF, secret block, idempotency & daily quota (429) verified";
   });
+
+  if (process.env.KARSA_LOCAL_D1) {
+    localD1(`UPDATE platform_users SET role = 'content_editor' WHERE id = ${sqlString(researchAccount.platform_user_id)}`);
+    assert.equal((await reqRaw('GET', '/api/v1/content', researchTok)).status, 401);
+    console.log('Platform role-change revocation passed.');
+  }
 
   console.log(`\nALL ${passed}/10 SECTION 53 EXTENDED ECOSYSTEM ACCEPTANCE SUITES PASSED!\n`);
 }

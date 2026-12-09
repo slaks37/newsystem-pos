@@ -1,4 +1,42 @@
-# New System Pos — Phase 1 Test Evidence
+# Bukti Penerimaan Fondasi P0
+
+Tanggal 9 Desember 2026. Baseline default branch `c853c4b36ab877fe24d56dd6af62ab78921f85a0` diuji sebelum perubahan source. Rust 32 tes unit, POS API multi-perangkat 12/12, ekosistem 10/10, serta Chrome desktop 7/7 lulus di Worker lokal. Revisi P0 memakai salinan D1 sementara dan data uji.
+
+## Hasil milestone
+
+1. **Fitur**. Pengamanan pemilik/staf platform, akses Akademi, Studio, penjelajah transaksi, persediaan serentak dan antrean offline. Gateway integrasi cabang, SDK Rust/TypeScript, empat event webhook, portal pengembang serta halaman kasir dan offline.
+2. **File**. Worker Rust di [apps/cloud-api](../apps/cloud-api/src), penyimpanan browser di [storage-indexeddb](../crates/storage-indexeddb/src/lib.rs) dan [aplikasi WASM](../apps/web/src/app.rs), SSR di [website-ssr](../crates/website-ssr/src/lib.rs), [kontrak API](../contracts/openapi.yaml), [SDK](../sdk), [tes](../tests) dan dokumen repo. Daftar persis tersedia di diff Git.
+3. **Pengamanan**. Bootstrap operator satu kali, MFA TOTP dan pemulihan, step-up, pencabutan sesi saat identitas berubah, pengamanan rendering dan cache, entitlement Akademi, audit detail transaksi yang gagal tertutup, serta HMAC baris audit baru.
+4. **Migrasi**. [0003](../infrastructure/migrations/0003_security_foundation.sql) mengamankan platform, entitlement, audit dan konsistensi POS. [0004](../infrastructure/migrations/0004_integration_gateway.sql) menambah aplikasi dan koneksi integrasi. [0005](../infrastructure/migrations/0005_webhook_outbox.sql) menambah langganan dan pengiriman webhook. Migrasi tidak diterapkan pada D1 produksi.
+5. **API**. OpenAPI 3.1 mendefinisikan 38 operasi REST merchant, integrasi dan publik. Perubahan antara lain lookup detail transaksi dan stok, kursor penjualan, persetujuan browser, pertukaran PKCE serta pengelolaan webhook. Rute admin tetap privat.
+6. **SDK**. Rust native dan TypeScript menguji operasi pada fixture API yang sama. Kontrak menghasilkan tipe TypeScript dan wrapper Rust memakai DTO workspace. Paket belum dipublikasikan.
+7. **Pengujian**. Hasil lokal dirinci di bawah. Jalankan `npm run build && npm run test:p0` untuk mengulang pengujian penerimaan.
+8. **Hosted**. HTTPS beranda, health, fitur, status, metadata sitemap/robots/RSS, Developers, Akademi, Studio, Admin, serta 404 diuji dengan permintaan baca pada deployment sebelumnya. Health melaporkan v0.2.0 dan `d1_connected: true`. Tidak ada hasil HOSTED PASS untuk kode P0 baru.
+9. **Infrastruktur**. Wrangler 4.171.1 dry run memproses 7 aset, Worker 1955,47 KiB mentah / 580,82 KiB gzip. WASM web 1.088.384 byte. Tidak ada aktivasi layanan berbayar atau Cron Trigger hosted. Belum ada pengukuran amplifikasi penulisan D1 di hosted atau kapasitas 1.000 pengguna aktif selama 12 jam.
+10. **Keterbatasan**. [Status produk dan dependensi](KNOWN_LIMITATIONS.md) mencakup QRIS, shift kasir, stok/keuangan lanjutan, desain website lanjutan dan seluruh P1/P2. Audit eksternal, retensi, provider nyata, perangkat fisik dan interoperabilitas MCP pihak ketiga masih terbuka.
+11. **Langkah rilis berikutnya**. Siapkan salinan hosted D1, persiapkan secret dan enrollment akun platform lama, terapkan serta verifikasi migrasi, uji pemulihan di hosted, lalu ukur traffic transaksi dan partisi beban webhook sebelum rilis produksi. [Remediasi keamanan](SECURITY_REMEDIATION.md), [roadmap](UPDATED_ROADMAP.md)
+
+## LOCAL PASS
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| Kompilasi | Build release Leptos WASM dan Rust Worker, TypeScript strict serta tipe OpenAPI sinkron. |
+| Rust | 32 uji unit portable. Uji Rust SDK dengan API sungguhan dipanggil melalui suite kontrak. |
+| Migrasi | Semua lima migrasi lulus di D1 kosong. Fixture upgrade mempertahankan usaha dan audit lama, mencabut sesi lama, menutup bootstrap serta mencegah perubahan dan penghapusan audit. |
+| POS API | 12/12. Dua perangkat, kontrol peran, retur, ledger stok, jurnal seimbang, event outbox dan isolasi usaha. |
+| Ekosistem | 10/10. Bootstrap hanya satu berhasil saat diminta serentak, MFA dan recovery, step-up, role-change, forged/revoked/expired lesson access, header privat, browser Studio CSP dan judul literal, transaksi/detail/grant, audit wajib dan HMAC terverifikasi. Uji MCP tetap internal. |
+| Chrome | 7/7. Penjualan offline bertahan saat reload, antrean bertahan ketika respons 429 disimulasikan, lalu diterima cloud tepat sekali dan muncul di perangkat kedua saat layanan pulih. |
+| Konkurensi | Dua kasir berebut stok terakhir di dua kebijakan stok online, replay serentak, urutan dan struk unik, offline negatif masuk rekonsiliasi, ledger seimbang. |
+| REST dan SDK | 38 ID operasi unik dan respons terpilih sesuai kontrak. Consent browser, single-use PKCE, callback, refresh, revoke, pembatasan scope dan akses lintas merchant diperiksa di Worker lokal. |
+| Webhook | Server HTTP loopback memverifikasi tanda tangan, filtering, ID stabil, rotasi, retry dan pengiriman ulang. Target di luar daftar dan respons redirect ditolak. |
+| Pemulihan | Salinan SQLite D1 lokal mempertahankan data lama. Penjualan baru lolos commit dan dapat ditarik dari outbox ketika binding broadcast ditiadakan di Worker uji. |
+
+## HOSTED PASS
+
+Pemeriksaan baca deployment lama di [pos.newsystem.space](https://pos.newsystem.space) berhasil. Bukti hosted sebelumnya dicatat di [EXTENDED_TEST_EVIDENCE](EXTENDED_TEST_EVIDENCE.md). Hasil tersebut tidak mencakup rilis P0.
+
+## Catatan Phase 1 historis
+
 
 Recorded: **2026-12-09** · Environments:
 - **Local**: macOS ARM64 (`rustc 1.98.1`, `wasm-bindgen 0.2.130`, `worker-build 0.9.0`, `wrangler 4.171.1`, `workerd 1.20261203.1`, Google Chrome headless via `playwright-core`).

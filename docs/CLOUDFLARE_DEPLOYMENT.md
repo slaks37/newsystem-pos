@@ -1,5 +1,8 @@
 # KarsaOS — Cloudflare Deployment & Operations Guide
 
+Untuk revisi P0, gunakan [persiapan operator dan migrasi keamanan](SECURITY_REMEDIATION.md). Uji `npm run test:p0` dengan D1 lokal terisolasi sebelum mencoba lingkungan hosted. [Bukti pengujian](TEST_EVIDENCE.md) memisahkan keduanya.
+
+
 ## 1. Architecture Components
 - **Worker + Static Assets + Durable Object**: Single Rust Worker (`apps/cloud-api`, built via `worker-build 0.9.0`) configured by `infrastructure/cloudflare/wrangler.jsonc`.
   - Serves Leptos WASM SPA + PWA assets via `assets.directory = "../../apps/web/dist"` (free unlimited static requests).

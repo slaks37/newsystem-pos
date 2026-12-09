@@ -1,0 +1,40 @@
+# Peta kemampuan New System POS dan EPOS
+
+Audit fitur New System POS menggunakan default branch `c853c4b`. Referensi EPOS menggambarkan alur fungsi untuk restoran, ritel, stok, pembayaran, loyalitas, perangkat dan pelaporan. Produk Indonesia yang memakai QRIS, penyedia lokal, laundry, carwash dan salon dinilai terhadap kebutuhan master prompt. [Fitur EPOS](https://www.epos.com.sg/features/), [Pusat Bantuan EPOS](https://www.epos.com.sg/knowledge-base/), [EPOS360](https://www.epos.com.sg/epos360/)
+
+## Kasir dan operasional universal
+
+| Kemampuan yang diminta | Status | Bukti atau pekerjaan tersisa |
+| --- | --- | --- |
+| Kasir tunai, barcode katalog, struk, pajak penjualan | LOCAL PASS | Desktop Chrome, API D1, perangkat kedua, struk dan jurnal. Pengaturan pajak per cabang dan biaya layanan masih PARTIAL. |
+| QRIS dinamis terverifikasi | BLOCKED | Perlu merchant sandbox, kredensial, tanda tangan callback, pengecekan status serta rekonsiliasi penyedia pembayaran. Tidak ada bukti dana masuk. |
+| Pembayaran terpisah, pembayaran sebagian dan uang muka | NOT IMPLEMENTED | Checkout yang diuji memakai satu pembayaran tunai. |
+| Tahan dan lanjutkan transaksi | NOT IMPLEMENTED | Keranjang aktif belum menjadi draf transaksi yang dapat dilanjutkan lintas sesi. |
+| Buka/tutup kasir dan rekonsiliasi shift | NOT IMPLEMENTED | Saldo kas/jurnal tidak menggantikan shift, hitung kas fisik, otorisasi dan selisih. |
+| Retur penuh tunai | LOCAL PASS | Stok dan jurnal dikompensasi, aksi dibatasi peran. |
+| Retur per item, tukar barang dan persetujuan refund | NOT IMPLEMENTED | Retur penuh tidak memenuhi ketiga alur ini. |
+| Varian, modifier, komposit, resep/BOM | NOT IMPLEMENTED | Kategori, SKU dan satuan produk tunggal tersedia. |
+| Biaya historis | PARTIAL | Biaya tercatat pada baris transaksi; riwayat penilaian stok belum lengkap. |
+| HPP rata-rata tertimbang, konversi multi-satuan | NOT IMPLEMENTED | Kalkulator HPP dan kuantitas desimal tidak mengubah metode pembukuan persediaan. |
+| Serial/IMEI, batch dan kedaluwarsa | NOT IMPLEMENTED | Belum ada model pelacakan dan alokasi item yang dapat dijalankan. |
+| Supplier, purchase order, penerimaan barang dan retur pembelian | PARTIAL | MCP dapat membuat draf PO terbatas. Master supplier, persetujuan, penerimaan, retur dan pemutakhiran stok pembelian belum tersedia sebagai satu alur. |
+| Stok opname, gudang, transfer antar cabang | NOT IMPLEMENTED | Penyesuaian stok cabang dan templat CSV tersedia. |
+| Impor/ekspor produk, cetak label barcode | NOT IMPLEMENTED | Templat publik tidak mengimpor data dan scanner/label fisik belum diuji. |
+| Pengeluaran, utang, piutang, laba-rugi lengkap, arus kas dan rekonsiliasi pembayaran | PARTIAL | Jurnal berpasangan, persediaan, saldo kas, retur, HPP dan laba kotor tersedia. Alur input pengeluaran, buku pembantu, laporan laba-rugi dan arus kas lengkap, serta rekonsiliasi penyedia belum tersedia. |
+| Kelola pelanggan, keanggotaan, loyalitas, keanggotaan berbayar | NOT IMPLEMENTED | Tidak tersedia sebagai alur POS dengan penyimpanan dan tes. |
+| Voucher, gift card dan referral | NOT IMPLEMENTED | Belum ada aturan penukaran, saldo atau jurnal kewajiban yang diuji. |
+| Daftar harga fleksibel dan promo terjadwal | NOT IMPLEMENTED | Harga dasar, diskon per transaksi dan otorisasi manual tersedia. |
+| Komisi karyawan | NOT IMPLEMENTED | Kalkulator berdiri sendiri. Pencatatan berbasis penjualan dan penyelesaian komisi belum tersedia. |
+| Laporan konsolidasi multi-cabang | PARTIAL | Identitas cabang dan isolasi cabang ada. Operasi laporan merchant saat ini mengikat satu cabang per sesi. |
+
+## Alur per sektor
+
+| Sektor | Status | Kesenjangan operasional |
+| --- | --- | --- |
+| Restoran dan kafe | PARTIAL | Kasir tunai generik tersedia. Meja, denah, pesanan meja terbuka, split bill, KDS, pesanan pelayan, QR order, kios, printer dapur, layar antrean, modifier, dapur pusat, bahan baku, resep, batch produksi, bahan terbuang dan pengiriman memerlukan alur khusus. |
+| Ritel dan minimarket | PARTIAL | Katalog SKU/barcode dan kasir tersedia. Varian, harga grosir, batch, kedaluwarsa, serial/IMEI, timbangan, mode opname, transfer, layar pelanggan, kios mandiri dan permintaan bantuan belum divalidasi. |
+| Laundry | PARTIAL | Profil sektor tersedia. Siklus order, harga berat/satuan, label QR, foto, DP, tahapan cuci sampai kemas, jemput-antar, notifikasi, bukti selesai dan penanganan insiden belum tersedia sebagai alur. |
+| Carwash dan detailing | PARTIAL | Profil sektor dan kalkulator komisi tersedia. Profil kendaraan, pelat, antrean, bay, paket, penugasan, foto, daftar periksa, komisi tercatat dan keanggotaan belum tersedia sebagai alur. |
+| Barbershop dan salon | PARTIAL | Profil sektor tersedia. Booking, shift staf, walk-in, histori layanan, penugasan, komisi, membership, preferensi, pengingat dan no-show belum tersedia sebagai alur. |
+
+Bukti hosted historis hanya berlaku untuk suite dan deployment pada [bukti awal](EXTENDED_TEST_EVIDENCE.md). Hasil revisi keamanan dan POS tercantum di [bukti pengujian terbaru](TEST_EVIDENCE.md).

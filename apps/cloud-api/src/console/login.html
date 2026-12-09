@@ -1,0 +1,19 @@
+<form id="platform-login-form" class="space-y-3">
+  <label for="platform-email" class="block text-sm">Email staf platform</label>
+  <input id="platform-email" type="email" autocomplete="username" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+  <label for="platform-password" class="block text-sm">Kata sandi</label>
+  <input id="platform-password" type="password" autocomplete="current-password" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+  <label for="platform-mfa-code" class="block text-sm">Kode autentikator atau pemulihan</label>
+  <input id="platform-mfa-code" type="text" autocomplete="one-time-code" spellcheck="false" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+  <button type="submit" class="w-full rounded-xl bg-teal-700 py-2.5 text-sm font-semibold text-white">Masuk</button>
+  <details class="text-sm">
+    <summary class="cursor-pointer">Siapkan autentikator</summary>
+    <label for="platform-enrollment-code" class="block mt-3">Kode penyiapan dari pengelola</label>
+    <input id="platform-enrollment-code" autocomplete="off" spellcheck="false" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+    <div class="flex flex-wrap gap-2 mt-3">
+      <button id="platform-mfa-start" type="button" class="rounded border px-2 py-1">Siapkan autentikator</button>
+      <button id="platform-mfa-confirm" type="button" class="rounded border px-2 py-1">Verifikasi kode</button>
+    </div>
+  </details>
+  <pre id="platform-mfa-output" aria-live="polite" class="hidden whitespace-pre-wrap break-all rounded bg-slate-100 p-3 text-xs"></pre>
+</form>

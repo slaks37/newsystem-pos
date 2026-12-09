@@ -12,15 +12,23 @@
     "db:migrate:remote": "wrangler d1 migrations apply karsa-os-db --remote --config infrastructure/cloudflare/wrangler.jsonc",
     "deploy": "wrangler deploy --config infrastructure/cloudflare/wrangler.jsonc",
     "dev": "wrangler dev --config infrastructure/cloudflare/wrangler.jsonc --port 8797 --local --var APP_ENV:development",
-    "test:rust": "CARGO_HTTP_CAINFO=\"$SSL_CERT_FILE\" cargo test --workspace --exclude karsa-web --exclude karsa-cloud-api --exclude karsa-storage-indexeddb",
+    "test:rust": "cargo test --locked --workspace --exclude karsa-web --exclude karsa-cloud-api --exclude karsa-storage-indexeddb",
     "test:integration": "node tests/integration/phase1_multidevice.mjs",
     "test:extended": "node tests/integration/extended_ecosystem.mjs",
-    "test:e2e": "node tests/e2e/phase1_browser_e2e.mjs"
+    "test:e2e": "node tests/e2e/phase1_browser_e2e.mjs",
+    "build:sdk": "tsc -p sdk/typescript/tsconfig.json",
+    "check:contract": "openapi-typescript contracts/openapi.yaml --output sdk/typescript/src/openapi.ts --check",
+    "test:contract": "npm run check:contract && npm run build:sdk && node tests/integration/api_contract.mjs",
+    "test:p0": "bash scripts/test-p0-local.sh"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "openapi-typescript": "^7.13.0",
     "playwright-core": "^1.52.0",
     "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.3",
     "wrangler": "^4.14.0",
     "ws": "^8.18.0"
   }

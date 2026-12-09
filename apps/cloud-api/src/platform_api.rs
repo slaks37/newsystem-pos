@@ -2,10 +2,13 @@
 //! Authorized Transaction Explorer (with PII masking & audit logging), and
 //! Privacy-Preserving Market Intelligence (Product Taxonomy + Small-Cell Suppression).
 
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
+use hmac::{Hmac, Mac};
+use sha2::Sha256;
 use karsa_platform_intelligence::{
-    aggregate_market_sales, classify_product_category, generate_market_benchmark, mask_customer_note,
-    mask_email, sign_platform_token, verify_platform_token, EligibleSaleSample,
+    aggregate_market_sales, classify_product_category, generate_market_benchmark,
+    mask_email, EligibleSaleSample,
     MarketIntelligenceSummary, PlatformRole, PlatformSessionClaims, SectorBenchmarkResult,
     DEFAULT_MIN_COHORT_MERCHANTS,
 };
@@ -14,7 +17,6 @@ use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
 use worker::D1Database;
 
-use crate::crypto::{hash_password_edge, verify_password_edge};
 use crate::db::ApiFailure;
 
 fn d1_str(s: &str) -> JsValue {
@@ -30,309 +32,72 @@ fn d1_opt_str(s: Option<&str>) -> JsValue {
     }
 }
 
-// ============================================================================
-// Isolated Platform Admin / Marketing Authentication (`kpa.*` tokens)
-// ============================================================================
-
-#[derive(Deserialize)]
-pub struct PlatformBootstrapRequest {
-    pub name: String,
-    pub email: String,
-    pub password: String,
+#[derive(Deserialize, Serialize)]
+struct AccessAudit {
+    id: String,
+    actor_user_id: String,
+    actor_role: String,
+    action: String,
+    purpose: String,
+    merchant_id: Option<String>,
+    outlet_id: Option<String>,
+    entity_id: Option<String>,
+    grant_id: Option<String>,
+    exported: i64,
+    created_at: String,
 }
 
-#[derive(Deserialize)]
-pub struct PlatformLoginRequest {
-    pub email: String,
-    pub password: String,
+impl AccessAudit {
+    fn mac(&self, key: &[u8]) -> Result<String, ApiFailure> {
+        let data = serde_json::to_vec(self).map_err(|_| ApiFailure::internal("Log audit tidak valid"))?;
+        let mut signer = Hmac::<Sha256>::new_from_slice(key)
+            .map_err(|_| ApiFailure::internal("Kunci audit tidak valid"))?;
+        signer.update(b"new-system-pos/privileged-access/v1:");
+        signer.update(&data);
+        Ok(URL_SAFE_NO_PAD.encode(signer.finalize().into_bytes()))
+    }
 }
 
-#[derive(Deserialize)]
-pub struct CreatePlatformUserRequest {
-    pub name: String,
-    pub email: String,
-    pub password: String,
-    pub role: PlatformRole,
-}
-
-#[derive(Serialize)]
-pub struct PlatformAuthResponse {
-    pub token: String,
-    pub platform_user_id: String,
-    pub name: String,
-    pub email: String,
-    pub role: PlatformRole,
-    pub expires_at: String,
-}
-
-/// One-time bootstrap of the first `platform_owner` account if `platform_users` is empty.
-pub async fn bootstrap_platform_owner(
-    db: &D1Database,
-    req: PlatformBootstrapRequest,
-    secret: &[u8],
-) -> Result<PlatformAuthResponse, ApiFailure> {
-    #[derive(Deserialize)]
-    struct CountRow {
-        cnt: i64,
-    }
-    let existing = db
-        .prepare("SELECT COUNT(*) AS cnt FROM platform_users")
-        .first::<CountRow>(None)
-        .await?
-        .map(|r| r.cnt)
-        .unwrap_or(0);
-    if existing > 0 {
-        return Err(ApiFailure::conflict(
-            "Platform owner sudah dibuat; gunakan login atau akun platform_owner untuk menambah staf",
-        ));
-    }
-
-    let email = req.email.trim().to_lowercase();
-    if req.name.trim().is_empty() || !email.contains('@') {
-        return Err(ApiFailure::bad_request("Nama dan email valid wajib diisi"));
-    }
-    let pw_hash = hash_password_edge(&req.password)
-        .await
-        .map_err(ApiFailure::bad_request)?;
-    let now = Utc::now();
-    let exp = now + Duration::hours(12);
-    let uid = new_uuid_v7();
-    let sid = new_uuid_v7();
-
-    db.batch(vec![
-        db.prepare(
-            "INSERT INTO platform_users (id, name, email, password_hash, role, mfa_enrolled, active, created_at) \
-             VALUES (?1, ?2, ?3, ?4, 'platform_owner', 1, 1, ?5)",
-        )
-        .bind(&[
-            d1_str(&uid),
-            d1_str(req.name.trim()),
-            d1_str(&email),
-            d1_str(&pw_hash),
-            d1_str(&now.to_rfc3339()),
-        ])?,
-        db.prepare(
-            "INSERT INTO platform_sessions (id, platform_user_id, expires_at, created_at) VALUES (?1, ?2, ?3, ?4)",
-        )
-        .bind(&[
-            d1_str(&sid),
-            d1_str(&uid),
-            d1_str(&exp.to_rfc3339()),
-            d1_str(&now.to_rfc3339()),
-        ])?,
-    ])
-    .await?;
-
-    let claims = PlatformSessionClaims {
-        domain: "karsa_platform_admin".into(),
-        jti: sid,
-        platform_user_id: uid.clone(),
-        email: email.clone(),
-        name: req.name.trim().to_string(),
-        role: PlatformRole::PlatformOwner,
-        iat: now.timestamp(),
-        exp: exp.timestamp(),
-    };
-    let token =
-        sign_platform_token(&claims, secret).map_err(|e| ApiFailure::internal(e.to_string()))?;
-    Ok(PlatformAuthResponse {
-        token,
-        platform_user_id: uid,
-        name: req.name.trim().to_string(),
-        email,
-        role: PlatformRole::PlatformOwner,
-        expires_at: exp.to_rfc3339(),
-    })
-}
-
-pub async fn login_platform_user(
-    db: &D1Database,
-    req: PlatformLoginRequest,
-    secret: &[u8],
-) -> Result<PlatformAuthResponse, ApiFailure> {
-    #[derive(Deserialize)]
-    struct Row {
-        id: String,
-        name: String,
-        email: String,
-        password_hash: String,
-        role: String,
-        active: i64,
-    }
-    let email = req.email.trim().to_lowercase();
-    let row = db
-        .prepare("SELECT id, name, email, password_hash, role, active FROM platform_users WHERE email = ?1 LIMIT 1")
-        .bind(&[d1_str(&email)])?
-        .first::<Row>(None)
-        .await?
-        .ok_or_else(|| ApiFailure::unauthorized("Kredensial platform tidak valid"))?;
-
-    if row.active != 1 {
-        return Err(ApiFailure::forbidden("Akun platform dinonaktifkan"));
-    }
-    let ok = verify_password_edge(&req.password, &row.password_hash)
-        .await
-        .map_err(|_| ApiFailure::unauthorized("Kredensial platform tidak valid"))?;
-    if !ok {
-        return Err(ApiFailure::unauthorized("Kredensial platform tidak valid"));
-    }
-    let role = PlatformRole::parse(&row.role)
-        .ok_or_else(|| ApiFailure::internal("Unknown platform role"))?;
-
-    let now = Utc::now();
-    let exp = now + Duration::hours(12);
-    let sid = new_uuid_v7();
-    db.prepare(
-        "INSERT INTO platform_sessions (id, platform_user_id, expires_at, created_at) VALUES (?1, ?2, ?3, ?4)",
-    )
-    .bind(&[
-        d1_str(&sid),
-        d1_str(&row.id),
-        d1_str(&exp.to_rfc3339()),
-        d1_str(&now.to_rfc3339()),
-    ])?
-    .run()
-    .await?;
-
-    let claims = PlatformSessionClaims {
-        domain: "karsa_platform_admin".into(),
-        jti: sid,
-        platform_user_id: row.id.clone(),
-        email: row.email.clone(),
-        name: row.name.clone(),
-        role,
-        iat: now.timestamp(),
-        exp: exp.timestamp(),
-    };
-    let token =
-        sign_platform_token(&claims, secret).map_err(|e| ApiFailure::internal(e.to_string()))?;
-    Ok(PlatformAuthResponse {
-        token,
-        platform_user_id: row.id,
-        name: row.name,
-        email: row.email,
-        role,
-        expires_at: exp.to_rfc3339(),
-    })
-}
-
-pub async fn create_platform_user(
+async fn record_admin_data_access(
     db: &D1Database,
     actor: &PlatformSessionClaims,
-    req: CreatePlatformUserRequest,
-) -> Result<serde_json::Value, ApiFailure> {
-    if !matches!(actor.role, PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin) {
-        return Err(ApiFailure::forbidden("Hanya Platform Owner/Admin yang dapat membuat akun staf platform"));
-    }
-    let email = req.email.trim().to_lowercase();
-    let pw_hash = hash_password_edge(&req.password)
-        .await
-        .map_err(ApiFailure::bad_request)?;
-    let uid = new_uuid_v7();
-    let now = now_utc_rfc3339();
-    db.prepare(
-        "INSERT INTO platform_users (id, name, email, password_hash, role, mfa_enrolled, active, created_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, 1, 1, ?6)",
-    )
-    .bind(&[
-        d1_str(&uid),
-        d1_str(req.name.trim()),
-        d1_str(&email),
-        d1_str(&pw_hash),
-        d1_str(req.role.as_str()),
-        d1_str(&now),
-    ])?
-    .run()
-    .await
-    .map_err(|_| ApiFailure::conflict("Email staf platform sudah terdaftar"))?;
-
-    record_admin_data_access(
-        db,
-        actor,
-        "PLATFORM_USER_CREATED",
-        "Provision platform staff account",
-        None,
-        None,
-        Some(&uid),
-        None,
-        false,
-    )
-    .await;
-
-    Ok(serde_json::json!({
-        "platform_user_id": uid,
-        "name": req.name.trim(),
-        "email": email,
-        "role": req.role.as_str()
-    }))
-}
-
-pub async fn authenticate_platform(
-    db: &D1Database,
-    auth_header: Option<String>,
-    secret: &[u8],
-) -> Result<PlatformSessionClaims, ApiFailure> {
-    let raw = auth_header
-        .and_then(|h| h.strip_prefix("Bearer ").map(|s| s.trim().to_string()))
-        .ok_or_else(|| ApiFailure::unauthorized("Missing platform bearer token"))?;
-    let claims = verify_platform_token(&raw, secret, Utc::now().timestamp())
-        .map_err(|e| ApiFailure::unauthorized(e.to_string()))?;
-
-    #[derive(Deserialize)]
-    struct SessRow {
-        revoked_at: Option<String>,
-        active: i64,
-    }
-    let s = db
-        .prepare(
-            "SELECT ps.revoked_at, pu.active FROM platform_sessions ps \
-             JOIN platform_users pu ON pu.id = ps.platform_user_id \
-             WHERE ps.id = ?1 LIMIT 1",
-        )
-        .bind(&[d1_str(&claims.jti)])?
-        .first::<SessRow>(None)
-        .await?
-        .ok_or_else(|| ApiFailure::unauthorized("Sesi platform tidak ditemukan"))?;
-    if s.revoked_at.is_some() || s.active != 1 {
-        return Err(ApiFailure::unauthorized("Sesi platform dicabut atau akun tidak aktif"));
-    }
-    Ok(claims)
-}
-
-pub async fn record_admin_data_access(
-    db: &D1Database,
-    actor: &PlatformSessionClaims,
+    audit_key: &[u8],
     action: &str,
     purpose: &str,
     merchant_id: Option<&str>,
     outlet_id: Option<&str>,
     entity_id: Option<&str>,
     grant_id: Option<&str>,
-    exported: bool,
-) {
-    let lid = new_uuid_v7();
-    let now = now_utc_rfc3339();
-    if let Ok(stmt) = db
-        .prepare(
-            "INSERT INTO privileged_access_logs (id, actor_user_id, actor_role, action, purpose, merchant_id, outlet_id, entity_id, grant_id, exported, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-        )
-        .bind(&[
-            d1_str(&lid),
-            d1_str(&actor.platform_user_id),
-            d1_str(actor.role.as_str()),
-            d1_str(action),
-            d1_str(purpose),
-            d1_opt_str(merchant_id),
-            d1_opt_str(outlet_id),
-            d1_opt_str(entity_id),
-            d1_opt_str(grant_id),
-            d1_i64(if exported { 1 } else { 0 }),
-            d1_str(&now),
-        ])
-    {
-        let _ = stmt.run().await;
-    }
+) -> Result<(), ApiFailure> {
+    let entry = AccessAudit {
+        id: new_uuid_v7(), actor_user_id: actor.platform_user_id.clone(), actor_role: actor.role.as_str().to_owned(),
+        action: action.into(), purpose: purpose.into(), merchant_id: merchant_id.map(str::to_owned),
+        outlet_id: outlet_id.map(str::to_owned), entity_id: entity_id.map(str::to_owned),
+        grant_id: grant_id.map(str::to_owned), exported: 0, created_at: now_utc_rfc3339(),
+    };
+    let signature = entry.mac(audit_key)?;
+    let now = Utc::now().timestamp();
+    let saved = db.prepare("INSERT INTO privileged_access_logs
+        (id, actor_user_id, actor_role, action, purpose, merchant_id, outlet_id, entity_id, grant_id, exported, created_at, integrity_mac)
+        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11
+        WHERE EXISTS (
+            SELECT 1 FROM platform_sessions ps JOIN platform_users u ON u.id = ps.platform_user_id
+            WHERE ps.id = ?12 AND u.id = ?2 AND u.role = ?3 AND u.active = 1
+              AND ps.revoked_at IS NULL AND unixepoch(ps.expires_at) > ?13
+        ) AND (?4 NOT IN ('TRANSACTION_EXPLORER_VIEW','TRANSACTION_EXPLORER_DETAIL') OR ?3 <> 'support_agent' OR EXISTS (
+            SELECT 1 FROM support_access_grants g
+            WHERE g.id = ?9 AND g.support_user_id = ?2 AND g.merchant_id = ?6 AND g.revoked_at IS NULL
+              AND g.read_only = 1 AND unixepoch(g.expires_at) > ?13
+              AND (g.outlet_id IS NULL OR g.outlet_id = ?7)
+        )) RETURNING id")
+        .bind(&[d1_str(&entry.id), d1_str(&entry.actor_user_id), d1_str(&entry.actor_role),
+            d1_str(action), d1_str(purpose), d1_opt_str(merchant_id), d1_opt_str(outlet_id),
+            d1_opt_str(entity_id), d1_opt_str(grant_id), d1_str(&entry.created_at), d1_str(&signature),
+            d1_str(&actor.jti), d1_i64(now)])?
+        .first::<String>(Some("id")).await
+        .map_err(|_| ApiFailure::internal("Akses dibatalkan karena pencatatan audit gagal"))?;
+    saved.ok_or_else(|| ApiFailure::forbidden("Sesi atau izin akses telah berubah"))?;
+    Ok(())
 }
 
 // ============================================================================
@@ -407,6 +172,7 @@ fn default_grant_mins() -> i64 {
 pub async fn create_support_access_grant(
     db: &D1Database,
     actor: &PlatformSessionClaims,
+    audit_key: &[u8],
     req: CreateSupportGrantRequest,
 ) -> Result<serde_json::Value, ApiFailure> {
     if !actor.role.can_manage_support_grants() {
@@ -440,15 +206,15 @@ pub async fn create_support_access_grant(
     record_admin_data_access(
         db,
         actor,
+        audit_key,
         "SUPPORT_GRANT_ISSUED",
         req.purpose.trim(),
         Some(&req.merchant_id),
         req.outlet_id.as_deref(),
         Some(&gid),
         Some(&gid),
-        false,
     )
-    .await;
+    .await?;
 
     Ok(serde_json::json!({
         "grant_id": gid,
@@ -462,6 +228,7 @@ pub async fn create_support_access_grant(
 pub async fn revoke_support_access_grant(
     db: &D1Database,
     actor: &PlatformSessionClaims,
+    audit_key: &[u8],
     grant_id: &str,
 ) -> Result<(), ApiFailure> {
     if !actor.role.can_manage_support_grants() {
@@ -475,155 +242,219 @@ pub async fn revoke_support_access_grant(
     record_admin_data_access(
         db,
         actor,
+        audit_key,
         "SUPPORT_GRANT_REVOKED",
         "Revoke support session",
         None,
         None,
         Some(grant_id),
         Some(grant_id),
-        false,
     )
-    .await;
+    .await?;
     Ok(())
+}
+
+#[derive(Deserialize)]
+struct SupportScope {
+    id: String,
+    outlet_id: Option<String>,
 }
 
 async fn verify_active_support_grant(
     db: &D1Database,
     actor: &PlatformSessionClaims,
     merchant_id: &str,
-) -> Result<Option<String>, ApiFailure> {
+    outlet_id: Option<&str>,
+) -> Result<Option<SupportScope>, ApiFailure> {
     if !actor.role.can_inspect_transactions_with_grant() {
-        return Err(ApiFailure::forbidden(
-            "Peran pemasaran/riset tidak diizinkan mengakses detail transaksi merchant",
-        ));
+        return Err(ApiFailure::forbidden("Peran Anda tidak diizinkan memeriksa transaksi usaha"));
     }
     if !actor.role.requires_explicit_support_grant() {
         return Ok(None);
     }
-
-    #[derive(Deserialize)]
-    struct GrantRow {
-        id: String,
-        expires_at: String,
-    }
-    let grant = db
-        .prepare(
-            "SELECT id, expires_at FROM support_access_grants \
-             WHERE support_user_id = ?1 AND merchant_id = ?2 AND revoked_at IS NULL \
-             ORDER BY created_at DESC LIMIT 1",
-        )
-        .bind(&[d1_str(&actor.platform_user_id), d1_str(merchant_id)])?
-        .first::<GrantRow>(None)
-        .await?
-        .ok_or_else(|| {
-            ApiFailure::forbidden(
-                "Support agent memerlukan SupportAccessGrant aktif untuk memeriksa merchant ini",
-            )
-        })?;
-
-    if let Ok(exp) = DateTime::parse_from_rfc3339(&grant.expires_at) {
-        if exp.with_timezone(&Utc) <= Utc::now() {
-            return Err(ApiFailure::forbidden("SupportAccessGrant telah kedaluwarsa"));
-        }
-    }
-    Ok(Some(grant.id))
+    let grant = db.prepare("SELECT id, outlet_id FROM support_access_grants
+        WHERE support_user_id = ?1 AND merchant_id = ?2 AND revoked_at IS NULL AND read_only = 1
+          AND unixepoch(expires_at) > ?3 AND (?4 IS NULL OR outlet_id IS NULL OR outlet_id = ?4)
+        ORDER BY (outlet_id IS NOT NULL), created_at DESC LIMIT 1")
+        .bind(&[d1_str(&actor.platform_user_id), d1_str(merchant_id), d1_i64(Utc::now().timestamp()), d1_opt_str(outlet_id)])?
+        .first::<SupportScope>(None).await?
+        .ok_or_else(|| ApiFailure::forbidden("Izin dukungan aktif untuk usaha dan cabang ini diperlukan"))?;
+    Ok(Some(grant))
 }
 
-/// Authorized Transaction Explorer (Section 43.1 & 43.2) — PII-masked & audited!
+#[derive(Default)]
+pub struct TransactionFilters {
+    pub merchant_id: String,
+    pub purpose: String,
+    pub outlet_id: Option<String>,
+    pub after: Option<String>,
+    pub from: Option<String>,
+    pub to: Option<String>,
+    pub reference: Option<String>,
+    pub product_id: Option<String>,
+    pub category: Option<String>,
+    pub payment_status: Option<String>,
+    pub sync_status: Option<String>,
+    pub limit: Option<i64>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct ExplorerTransaction {
+    id: String,
+    receipt_number: String,
+    outlet_id: String,
+    device_id: String,
+    status: String,
+    payment_method: String,
+    payment_verification: String,
+    grand_total_idr: i64,
+    subtotal_idr: i64,
+    discount_idr: i64,
+    tax_idr: i64,
+    was_offline: i64,
+    reconciliation_required: i64,
+    note: Option<String>,
+    client_created_at: String,
+    accepted_at: String,
+    outlet_seq: i64,
+    cashier_email: String,
+    timeline_json: String,
+}
+
+impl ExplorerTransaction {
+    fn masked(&self) -> Result<serde_json::Value, ApiFailure> {
+        let timeline: serde_json::Value = serde_json::from_str(&self.timeline_json)
+            .map_err(|_| ApiFailure::internal("Riwayat audit transaksi tidak valid"))?;
+        Ok(serde_json::json!({
+            "id": self.id, "receipt_number": self.receipt_number, "outlet_id": self.outlet_id,
+            "device_id": self.device_id, "cashier_email_masked": mask_email(&self.cashier_email),
+            "status": self.status, "payment_method": self.payment_method,
+            "payment_verification": self.payment_verification, "grand_total_idr": self.grand_total_idr,
+            "subtotal_idr": self.subtotal_idr, "discount_idr": self.discount_idr, "tax_idr": self.tax_idr,
+            "was_offline": self.was_offline == 1, "reconciliation_required": self.reconciliation_required == 1,
+            "note_masked": self.note.as_ref().map(|_| "Catatan disembunyikan"), "client_created_at": self.client_created_at,
+            "accepted_at": self.accepted_at, "outlet_seq": self.outlet_seq, "timeline": timeline
+        }))
+    }
+}
+
+fn normalize_timestamp(value: &str) -> Result<String, ApiFailure> {
+    let dt = DateTime::parse_from_rfc3339(value)
+        .map_err(|_| ApiFailure::bad_request("Waktu harus mengikuti format RFC 3339"))?;
+    Ok(dt.with_timezone(&Utc).to_rfc3339())
+}
+
 pub async fn explore_merchant_transactions(
     db: &D1Database,
     actor: &PlatformSessionClaims,
-    merchant_id: &str,
-    purpose: &str,
+    audit_key: &[u8],
+    filters: TransactionFilters,
+    sale_id: Option<&str>,
 ) -> Result<serde_json::Value, ApiFailure> {
-    if merchant_id.trim().is_empty() {
-        return Err(ApiFailure::bad_request("Parameter merchant_id wajib diisi"));
+    let merchant_id = filters.merchant_id.trim();
+    let purpose = filters.purpose.trim();
+    if merchant_id.is_empty() || !(5..=240).contains(&purpose.chars().count()) {
+        return Err(ApiFailure::bad_request("Isi ID usaha dan alasan akses yang jelas (5–240 karakter)"));
     }
-    let grant_id = verify_active_support_grant(db, actor, merchant_id).await?;
+    let from = filters.from.as_deref().map(normalize_timestamp).transpose()?;
+    let to = filters.to.as_deref().map(normalize_timestamp).transpose()?;
+    let sync_flag = match filters.sync_status.as_deref() {
+        None => None,
+        Some("CLOUD_CONFIRMED") => Some(0),
+        Some("RECONCILIATION_REQUIRED") => Some(1),
+        _ => return Err(ApiFailure::bad_request("Status sinkronisasi tidak valid")),
+    };
+    let (cursor_time, cursor_id) = if let Some(cursor) = &filters.after {
+        let (time, id) = cursor.split_once('|').ok_or_else(|| ApiFailure::bad_request("Kursor transaksi tidak valid"))?;
+        (Some(normalize_timestamp(time)?), Some(id))
+    } else {
+        (None, None)
+    };
+    let scope = verify_active_support_grant(db, actor, merchant_id, filters.outlet_id.as_deref()).await?;
+    let outlet_id = filters.outlet_id.as_deref()
+        .or_else(|| scope.as_ref().and_then(|grant| grant.outlet_id.as_deref()));
+    let grant_id = scope.as_ref().map(|grant| grant.id.as_str());
+    let limit = if sale_id.is_some() { 1 } else { filters.limit.unwrap_or(25).clamp(1, 50) };
+    let mut rows = db.prepare("SELECT t.id, t.receipt_number, t.outlet_id, t.device_id, t.status,
+        t.payment_method, t.payment_verification, t.grand_total_idr, t.subtotal_idr, t.discount_idr,
+        t.tax_idr, t.was_offline, t.reconciliation_required, t.note, t.client_created_at, t.accepted_at,
+        t.outlet_seq, u.email AS cashier_email,
+        (SELECT json_group_array(json_object('id', a.id, 'action', a.action, 'timestamp', a.created_at,
+                                            'source', 'audit_events') ORDER BY a.created_at, a.id)
+         FROM audit_events a WHERE a.merchant_id = t.merchant_id AND a.outlet_id = t.outlet_id
+          AND a.entity_type = 'sale' AND a.entity_id = t.id) AS timeline_json
+        FROM sales_transactions t JOIN users u ON u.id = t.cashier_user_id
+        WHERE t.merchant_id = ?1 AND (?2 IS NULL OR t.outlet_id = ?2)
+          AND (?3 IS NULL OR t.id = ?3) AND (?4 IS NULL OR t.accepted_at >= ?4)
+          AND (?5 IS NULL OR t.accepted_at < ?5)
+          AND (?6 IS NULL OR (t.accepted_at, t.id) < (?6, ?7))
+          AND (?8 IS NULL OR t.id = ?8 OR t.receipt_number = ?8)
+          AND (?9 IS NULL OR t.payment_verification = ?9)
+          AND (?10 IS NULL OR t.reconciliation_required = ?10)
+          AND ((?11 IS NULL AND ?12 IS NULL) OR EXISTS (
+            SELECT 1 FROM sales_transaction_items i JOIN products p ON p.id = i.product_id
+            WHERE i.merchant_id = t.merchant_id AND i.transaction_id = t.id
+              AND (?11 IS NULL OR i.product_id = ?11) AND (?12 IS NULL OR p.category = ?12)
+          ))
+        ORDER BY t.accepted_at DESC, t.id DESC LIMIT ?13")
+        .bind(&[
+            d1_str(merchant_id), d1_opt_str(outlet_id), d1_opt_str(sale_id), d1_opt_str(from.as_deref()),
+            d1_opt_str(to.as_deref()), d1_opt_str(cursor_time.as_deref()), d1_opt_str(cursor_id),
+            d1_opt_str(filters.reference.as_deref()), d1_opt_str(filters.payment_status.as_deref()),
+            sync_flag.map(d1_i64).unwrap_or(JsValue::NULL), d1_opt_str(filters.product_id.as_deref()),
+            d1_opt_str(filters.category.as_deref()), d1_i64(limit + 1),
+        ])?.all().await?.results::<ExplorerTransaction>()?;
 
-    #[derive(Deserialize)]
-    struct TxRow {
-        id: String,
-        receipt_number: String,
-        outlet_id: String,
-        device_id: String,
-        status: String,
-        payment_method: String,
-        payment_verification: String,
-        grand_total_idr: i64,
-        was_offline: i64,
-        reconciliation_required: i64,
-        note: Option<String>,
-        client_created_at: String,
-        accepted_at: String,
-        outlet_seq: i64,
-        cashier_email: String,
+    if let Some(sale_id) = sale_id {
+        let sale = rows.first().ok_or_else(|| ApiFailure::not_found("Transaksi tidak ditemukan untuk lingkup akses ini"))?;
+        let detail = db.batch(vec![
+            db.prepare("SELECT product_id, sku, product_name, unit, quantity_milli, unit_price_idr,
+                discount_idr, line_total_idr FROM sales_transaction_items
+                WHERE merchant_id = ?1 AND transaction_id = ?2 ORDER BY id")
+                .bind(&[d1_str(merchant_id), d1_str(sale_id)])?,
+            db.prepare("SELECT id, method, verification_state, amount_idr, created_at FROM payments
+                WHERE merchant_id = ?1 AND outlet_id = ?2 AND transaction_id = ?3 ORDER BY created_at, id")
+                .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
+            db.prepare("SELECT id, movement_type, product_id, quantity_delta_milli, created_at
+                FROM inventory_movements WHERE merchant_id = ?1 AND outlet_id = ?2 AND reference_id = ?3 ORDER BY created_at, id")
+                .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
+            db.prepare("SELECT id, entry_type, reference_id, created_at FROM journal_entries
+                WHERE merchant_id = ?1 AND outlet_id = ?2 AND reference_id = ?3 ORDER BY created_at, id")
+                .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
+            db.prepare("SELECT id, severity, category, status, created_at FROM risk_incidents
+                WHERE merchant_id = ?1 AND outlet_id = ?2 AND reference_id = ?3 ORDER BY created_at, id")
+                .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
+        ]).await?;
+        let response = serde_json::json!({
+            "merchant_id": merchant_id, "support_grant_id": grant_id, "audited": true,
+            "transaction": sale.masked()?, "items": detail[0].results::<serde_json::Value>()?,
+            "payments": detail[1].results::<serde_json::Value>()?,
+            "inventory_references": detail[2].results::<serde_json::Value>()?,
+            "journal_references": detail[3].results::<serde_json::Value>()?,
+            "risk_indicators": detail[4].results::<serde_json::Value>()?,
+        });
+        record_admin_data_access(db, actor, audit_key, "TRANSACTION_EXPLORER_DETAIL", purpose, Some(merchant_id),
+            Some(&sale.outlet_id), Some(sale_id), grant_id).await?;
+        return Ok(response);
     }
-    let rows = db
-        .prepare(
-            "SELECT t.id, t.receipt_number, t.outlet_id, t.device_id, t.status, t.payment_method, \
-                    t.payment_verification, t.grand_total_idr, t.was_offline, t.reconciliation_required, \
-                    t.note, t.client_created_at, t.accepted_at, t.outlet_seq, u.email AS cashier_email \
-             FROM sales_transactions t \
-             JOIN users u ON u.id = t.cashier_user_id \
-             WHERE t.merchant_id = ?1 ORDER BY t.accepted_at DESC LIMIT 50",
-        )
-        .bind(&[d1_str(merchant_id)])?
-        .all()
-        .await?
-        .results::<TxRow>()?;
 
-    record_admin_data_access(
-        db,
-        actor,
-        "TRANSACTION_EXPLORER_VIEW",
-        if purpose.trim().is_empty() { "Operational investigation" } else { purpose.trim() },
-        Some(merchant_id),
-        None,
-        None,
-        grant_id.as_deref(),
-        false,
-    )
-    .await;
-
-    let masked: Vec<serde_json::Value> = rows
-        .into_iter()
-        .map(|r| {
-            let timeline = vec![
-                serde_json::json!({ "step": "Transaction Created (Client Device)", "timestamp": r.client_created_at, "source": "client_clock" }),
-                serde_json::json!({ "step": "Server Validation, Inventory & Financial Journal Committed", "timestamp": r.accepted_at, "source": "authoritative_cloud" }),
-                serde_json::json!({ "step": "Cloud Confirmed & Real-Time Event Published", "timestamp": r.accepted_at, "outlet_seq": r.outlet_seq, "source": "authoritative_cloud" }),
-            ];
-            serde_json::json!({
-                "id": r.id,
-                "receipt_number": r.receipt_number,
-                "outlet_id": r.outlet_id,
-                "device_id": r.device_id,
-                "cashier_email_masked": mask_email(&r.cashier_email),
-                "status": r.status,
-                "payment_method": r.payment_method,
-                "payment_verification": r.payment_verification,
-                "grand_total_idr": r.grand_total_idr,
-                "was_offline": r.was_offline == 1,
-                "reconciliation_required": r.reconciliation_required == 1,
-                "note_masked": mask_customer_note(r.note.as_deref()),
-                "timeline": timeline
-            })
-        })
-        .collect();
-
+    let more = rows.len() > limit as usize;
+    rows.truncate(limit as usize);
+    let next_cursor = rows.last().filter(|_| more).map(|row| format!("{}|{}", row.accepted_at, row.id));
+    let transactions = rows.iter().map(ExplorerTransaction::masked).collect::<Result<Vec<_>, _>>()?;
+    record_admin_data_access(db, actor, audit_key, "TRANSACTION_EXPLORER_VIEW", purpose, Some(merchant_id),
+        outlet_id, None, grant_id).await?;
     Ok(serde_json::json!({
-        "merchant_id": merchant_id,
-        "support_grant_id": grant_id,
-        "audited": true,
+        "merchant_id": merchant_id, "support_grant_id": grant_id, "audited": true,
         "offline_limitation": "Hanya menampilkan transaksi yang sudah tersinkronisasi ke cloud.",
-        "transactions": masked
+        "transactions": transactions, "next_cursor": next_cursor
     }))
 }
 
 pub async fn list_privileged_audit_logs(
     db: &D1Database,
     actor: &PlatformSessionClaims,
+    audit_key: &[u8],
 ) -> Result<serde_json::Value, ApiFailure> {
     if !matches!(
         actor.role,
@@ -631,27 +462,33 @@ pub async fn list_privileged_audit_logs(
     ) {
         return Err(ApiFailure::forbidden("Tidak memiliki akses melihat log audit privilese"));
     }
-    #[derive(Deserialize, Serialize)]
-    struct Row {
-        id: String,
-        actor_user_id: String,
-        actor_role: String,
-        action: String,
-        purpose: String,
-        merchant_id: Option<String>,
-        entity_id: Option<String>,
-        grant_id: Option<String>,
-        created_at: String,
+    #[derive(Deserialize)]
+    struct StoredAudit {
+        #[serde(flatten)]
+        entry: AccessAudit,
+        integrity_mac: Option<String>,
     }
-    let rows = db
-        .prepare(
-            "SELECT id, actor_user_id, actor_role, action, purpose, merchant_id, entity_id, grant_id, created_at \
-             FROM privileged_access_logs ORDER BY created_at DESC LIMIT 100",
-        )
-        .all()
-        .await?
-        .results::<Row>()?;
-    Ok(serde_json::json!({ "logs": rows }))
+    let rows = db.prepare("SELECT id, actor_user_id, actor_role, action, purpose, merchant_id, outlet_id,
+        entity_id, grant_id, exported, created_at, integrity_mac
+        FROM privileged_access_logs ORDER BY created_at DESC LIMIT 100")
+        .all().await?.results::<StoredAudit>()?;
+    let logs = rows.into_iter().map(|row| {
+        let state = if let Some(stored) = row.integrity_mac {
+            let expected = row.entry.mac(audit_key)?;
+            if karsa_security::constant_time_eq(expected.as_bytes(), stored.as_bytes()) {
+                "verified"
+            } else {
+                "failed"
+            }
+        } else {
+            "legacy_unsigned"
+        };
+        let mut entry = serde_json::to_value(row.entry)
+            .map_err(|_| ApiFailure::internal("Log audit tidak valid"))?;
+        entry["integrity"] = serde_json::Value::String(state.into());
+        Ok(entry)
+    }).collect::<Result<Vec<_>, ApiFailure>>()?;
+    Ok(serde_json::json!({ "logs": logs }))
 }
 
 // ============================================================================

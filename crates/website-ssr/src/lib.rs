@@ -103,16 +103,16 @@ fn render_layout(origin: &str, meta: &PageMeta<'_>, body_html: &str) -> String {
         <span class="text-base tracking-tight">New System Pos</span>
       </a>
       <nav aria-label="Navigasi Utama" class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-600">
+        <a href="/aplikasi-kasir" class="hover:text-teal-700">Produk</a>
+        <a href="/solutions" class="hover:text-teal-700">Jenis Usaha</a>
         <a href="/features" class="hover:text-teal-700">Fitur</a>
-        <a href="/solutions" class="hover:text-teal-700">Solusi Industri</a>
-        <a href="/tools" class="hover:text-teal-700">Kalkulator Gratis</a>
-        <a href="/learn" class="hover:text-teal-700">Akademi Bisnis</a>
-        <a href="/blog" class="hover:text-teal-700">Blog</a>
-        <a href="/developers" class="hover:text-teal-700">Developer &amp; MCP</a>
         <a href="/pricing" class="hover:text-teal-700">Harga</a>
+        <a href="/learn" class="hover:text-teal-700">Belajar</a>
+        <a href="/help" class="hover:text-teal-700">Bantuan</a>
       </nav>
-      <div class="flex items-center gap-2">
-        <a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 transition">Buka Business OS</a>
+      <div class="flex items-center gap-3">
+        <a href="/app/masuk" class="text-sm font-semibold text-slate-700 hover:text-teal-700">Masuk</a>
+        <a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 transition">Mulai Sekarang</a>
       </div>
     </div>
   </header>
@@ -123,7 +123,7 @@ fn render_layout(origin: &str, meta: &PageMeta<'_>, body_html: &str) -> String {
     <div class="mx-auto max-w-6xl px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-xs text-slate-600">
       <div class="space-y-2 col-span-2 md:col-span-1">
         <div class="font-bold text-slate-900 text-sm">New System Pos</div>
-        <p>Sistem Operasi Bisnis berbasis Rust untuk UMKM Indonesia. Offline-first, inventori teraudit, akuntansi double-entry, dan siap MCP AI.</p>
+        <p>Aplikasi kasir, stok dan laporan untuk usaha Indonesia. Catat penjualan tunai meski internet terputus.</p>
       </div>
       <div class="space-y-1.5">
         <div class="font-semibold text-slate-900">Produk &amp; Solusi</div>
@@ -361,6 +361,41 @@ pub fn render_homepage(
 
 pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> {
     let (title, desc, path, heading, intro, sections_html) = match slug {
+        "aplikasi-kasir" => (
+            "Aplikasi Kasir untuk Usaha Indonesia | New System POS",
+            "Catat penjualan tunai, buat struk, kelola stok barang, dan pantau HPP serta laba kotor per cabang.",
+            "/aplikasi-kasir",
+            "Aplikasi Kasir untuk Usaha Anda",
+            "Catat penjualan tunai, buat struk, dan lihat perubahan stok serta laporan usaha di tempat yang sama.",
+            r#"<div class="grid gap-4 md:grid-cols-2">
+              <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
+                <h2 class="font-bold">Mulai dari barang yang Anda jual</h2>
+                <p>Atur nama, SKU, barcode, harga dan stok awal. Saat kasir membuat transaksi, stok berkurang dan transaksi masuk jurnal setelah tersinkronisasi.</p>
+              </section>
+              <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
+                <h2 class="font-bold">Pantau penjualan dan laba kotor</h2>
+                <p>Lihat penjualan, retur tunai, HPP dan laba kotor per cabang dari transaksi yang sudah masuk ke cloud.</p>
+              </section>
+            </div>
+            <p><a class="font-semibold text-teal-700 underline" href="/kasir-tanpa-internet">Pelajari cara kerja kasir tanpa internet</a></p>"#,
+        ),
+        "kasir-tanpa-internet" => (
+            "Kasir Tanpa Internet untuk Penjualan Tunai | New System POS",
+            "Pelajari cara menyiapkan kasir offline, menyimpan struk dan menyinkronkan antrean saat internet kembali.",
+            "/kasir-tanpa-internet",
+            "Catat Penjualan Tunai Saat Internet Terputus",
+            "Buka kasir saat tersambung untuk menyimpan katalog di perangkat. Saat internet mati, kasir bisa melanjutkan penjualan tunai di perangkat yang sudah disiapkan.",
+            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
+              <h2 class="font-bold">Dari transaksi lokal hingga laporan</h2>
+              <ol class="list-decimal pl-5 space-y-2">
+                <li>Masuk dan buka katalog sebelum mulai melayani pembeli.</li>
+                <li>Selama offline, struk dan antrean transaksi tersimpan di browser perangkat tersebut.</li>
+                <li>Saat koneksi kembali, kasir mengirim antrean ke cloud. Laporan dan stok perangkat lain menyusul setelah sinkronisasi.</li>
+              </ol>
+              <p>Jika dua perangkat menjual stok yang sama saat terputus, periksa hasil rekonsiliasi setelah perangkat kembali online.</p>
+            </div>
+            <p><a class="font-semibold text-teal-700 underline" href="/app">Mulai siapkan kasir Anda</a></p>"#,
+        ),
         "features" => (
             "Fitur New System Pos — POS Offline, Inventori, Akuntansi Double-Entry & MCP",
             "Pelajari fitur inti New System Pos: kasir offline-first IndexedDB, sinkronisasi WebSocket real-time, buku mutasi stok, jurnal keuangan seimbang, dan remote MCP Server.",
@@ -371,7 +406,7 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">POS Offline-First yang Tangguh</h2><p class="text-sm text-slate-600">Transaksi tunai tersimpan lokal di IndexedDB sebelum struk tampil, bertahan saat browser dimuat ulang, dan tersinkronisasi tepat satu kali (idempoten) ketika internet kembali.</p></div>
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">Sinkronisasi Multi-Perangkat Real-Time</h2><p class="text-sm text-slate-600">Didukung Cloudflare Durable Objects dengan WebSocket Hibernation dan cursor-based recovery agar stok antar kasir selalu konsisten.</p></div>
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">Buku Mutasi Stok &amp; HPP Historis</h2><p class="text-sm text-slate-600">Tidak ada perubahan stok tanpa catatan mutasi. Biaya modal (HPP) disnapshot pada saat penjualan agar laba historis tetap akurat.</p></div>
-              <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">Personal Merchant MCP (Connect Your AI)</h2><p class="text-sm text-slate-600">Hubungkan asisten AI eksternal yang mendukung MCP secara aman dengan OAuth 2.1 PKCE, scope baca-saja minimum, dan pencabutan akses instan.</p></div>
+              <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">Personal Merchant MCP (Connect Your AI)</h2><p class="text-sm text-slate-600">Koneksi AI tersedia untuk pengujian teknis. Dukungan untuk aplikasi AI pihak ketiga masih dalam pengujian.</p></div>
             </div>"#,
         ),
         "solutions" => (
@@ -379,12 +414,12 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             "Temukan konfigurasi New System Pos untuk restoran, kafe, minimarket, laundry, carwash, dan barbershop di Indonesia.",
             "/solutions",
             "Solusi Spesifik Sektor Usaha di Atas Satu Mesin Inti",
-            "Pilih sektor usaha saat onboarding dan New System Pos otomatis menyesuaikan satuan, istilah, serta alur kerja operasional Anda.",
+            "Pilih jenis usaha saat mendaftar untuk menyesuaikan istilah dan satuan. Kelima jenis usaha memakai kasir tunai, pencatatan stok dan laporan inti.",
             r#"<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <a href="/solutions/restoran" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Restoran &amp; Kafe</h2><p class="text-sm text-slate-600 mt-1">Menu, HPP porsi, kasir offline cepat, dan laporan laba kotor harian.</p></a>
-              <a href="/solutions/minimarket" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Minimarket &amp; Ritel</h2><p class="text-sm text-slate-600 mt-1">Pencarian SKU/barcode cepat, buku mutasi stok, dan kontrol selisih opname.</p></a>
+              <a href="/solutions/minimarket" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Minimarket &amp; Ritel</h2><p class="text-sm text-slate-600 mt-1">Cari SKU atau barcode, catat penjualan dan periksa mutasi stok.</p></a>
               <a href="/solutions/laundry" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Laundry</h2><p class="text-sm text-slate-600 mt-1">Perhitungan berat desimal (milli-kg) presisi tanpa galat pembulatan.</p></a>
-              <a href="/solutions/carwash" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Carwash &amp; Detailing</h2><p class="text-sm text-slate-600 mt-1">Paket cuci, tracking layanan, serta transparansi komisi tim.</p></a>
+              <a href="/solutions/carwash" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Carwash &amp; Detailing</h2><p class="text-sm text-slate-600 mt-1">Catat penjualan jasa cuci dan gunakan kalkulator komisi terpisah.</p></a>
               <a href="/solutions/barbershop" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Barbershop &amp; Salon</h2><p class="text-sm text-slate-600 mt-1">Katalog sesi perawatan, kontrol diskon berizin, dan laporan margin jasa.</p></a>
             </div>"#,
         ),
@@ -452,26 +487,41 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
               <div class="rounded-2xl border border-slate-200 bg-white p-5 flex items-center justify-between gap-4"><div><h2 class="font-bold text-sm text-slate-900">Template Arus Kas Bulanan UMKM</h2><p class="text-xs text-slate-600 mt-0.5">Pemisahan kas masuk operasional, beban tetap, dan saldo kas.</p></div><a href="/api/v1/public/templates/cash-flow" class="rounded-lg border border-teal-600 px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50">Unduh CSV</a></div>
             </div>"#,
         ),
-        "developers" | "integrations" => (
-            "Portal Developer, REST API & Remote MCP Server | New System Pos",
-            "Dokumentasi REST API v1, OAuth 2.1 PKCE, Remote MCP Server Streamable HTTP, daftar tool merchant, dan standar keamanan integrasi New System Pos.",
+        "developers" => (
+            "Dokumentasi Pengembang New System POS | API dan SDK",
+            "Kontrak REST v1, SDK Rust dan TypeScript, izin aplikasi per cabang, serta panduan event webhook.",
             "/developers",
-            "Developer & Integration Center",
-            "Hubungkan klien AI atau sistem eksternal secara aman melalui REST API berversi dan Remote MCP Server (Streamable HTTP JSON-RPC 2.0).",
+            "Dokumentasi Pengembang",
+            "Gunakan kontrak REST v1 untuk membaca penjualan, katalog, stok dan jurnal sesuai izin cabang.",
             r#"<div class="space-y-4">
-              <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
-                <h2 class="font-bold text-slate-900">Remote MCP Server (OAuth 2.1 + PKCE S256)</h2>
-                <ul class="list-disc pl-5 text-sm text-slate-600 space-y-1">
-                  <li>Protected Resource Metadata: <code class="bg-slate-100 px-1.5 py-0.5 rounded">GET /.well-known/oauth-protected-resource</code></li>
-                  <li>Authorization Server Metadata: <code class="bg-slate-100 px-1.5 py-0.5 rounded">GET /.well-known/oauth-authorization-server</code></li>
-                  <li>Streamable HTTP MCP Endpoint: <code class="bg-slate-100 px-1.5 py-0.5 rounded">POST /mcp</code> (JSON-RPC 2.0: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>)</li>
-                  <li>Prinsip Keamanan: Token akses disimpan ter-hash SHA-256, otorisasi persimpangan <em>Role × Scope</em>, tidak ada eksekusi SQL mentah, dan tool penulisan terbatas pada draf (seperti <code>draft_purchase_order</code>).</li>
-                </ul>
-              </div>
-              <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
-                <h2 class="font-bold text-slate-900">REST API v1 &amp; OpenAPI</h2>
-                <p class="text-sm text-slate-600">Spesifikasi OpenAPI JSON tersedia langsung di <a href="/api/v1/openapi.json" class="text-teal-700 underline">/api/v1/openapi.json</a>. Seluruh endpoint terautentikasi mengembalikan header <code>Cache-Control: no-store, private</code>.</p>
-              </div>
+              <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
+                <h2 class="font-bold">Kontrak REST dan SDK</h2>
+                <p>Kontrak mendefinisikan data Rupiah dan kuantitas, parameter, bentuk kesalahan serta batas penggunaan. SDK Rust dan TypeScript tersedia di repositori proyek.</p>
+                <a href="/api/v1/openapi.json" class="text-teal-700 underline">Buka kontrak OpenAPI</a>
+              </section>
+              <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2">
+                <h2 class="font-bold">Otorisasi aplikasi dan webhook</h2>
+                <p>Pengelola memilih aplikasi dan izin per cabang. Webhook mengirim pengenal event dari transaksi yang sudah tersimpan ke tujuan yang disetujui.</p>
+                <a href="/integrations" class="text-teal-700 underline">Lihat pilihan integrasi</a>
+              </section>
+            </div>"#,
+        ),
+        "integrations" => (
+            "Integrasi New System POS | Izin Aplikasi dan Webhook",
+            "Pelajari bagaimana aplikasi terdaftar dapat membaca data cabang dengan persetujuan pengelola dan menerima event POS.",
+            "/integrations",
+            "Hubungkan Aplikasi yang Dipakai Usaha Anda",
+            "Setujui izin per cabang untuk aplikasi yang memakai API New System POS. Pilih data sesuai kebutuhan, seperti daftar produk atau transaksi penjualan.",
+            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+               <section class="space-y-2">
+                 <h2 class="font-bold">Pilih akses aplikasi per cabang</h2>
+                 <p>Periksa nama aplikasi, cabang, alamat kembali dan izin sebelum mengizinkan akses. Pengelola dapat mencabut koneksi.</p>
+               </section>
+               <section class="space-y-2">
+                 <h2 class="font-bold">Terima pemberitahuan transaksi dan stok</h2>
+                 <p>Webhook untuk tujuan yang disetujui menyediakan event penjualan tunai, retur tunai, produk baru dan penyesuaian stok. Aktivasi pengiriman memerlukan konfigurasi operator.</p>
+               </section>
+               <p><a href="/developers" class="text-teal-700 underline">Buka dokumentasi pengembang</a></p>
             </div>"#,
         ),
         "privacy" | "data-usage" => (
@@ -1004,6 +1054,8 @@ pub fn render_sitemap_xml(
     let base = origin.trim_end_matches('/');
     let static_paths = [
         "/",
+        "/aplikasi-kasir",
+        "/kasir-tanpa-internet",
         "/features",
         "/solutions",
         "/solutions/restoran",
@@ -1022,6 +1074,8 @@ pub fn render_sitemap_xml(
         "/tools/kalkulator-restock",
         "/templates",
         "/developers",
+        "/integrations",
+        "/help",
         "/privacy",
         "/security",
         "/terms",

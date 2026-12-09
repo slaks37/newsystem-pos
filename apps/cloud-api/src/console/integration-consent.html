@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Izin aplikasi integrasi | New System POS</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <main class="mx-auto max-w-lg space-y-5 px-5 py-12">
+    <h1 class="text-3xl font-bold">Izin aplikasi integrasi</h1>
+    <p id="instructions">Masuk sebagai pengelola usaha untuk memeriksa aplikasi dan izin yang diminta.</p>
+    <form id="sign-in" class="space-y-3 rounded-xl border bg-white p-5">
+      <label for="email" class="block">Email</label>
+      <input id="email" class="w-full rounded border px-3 py-2" type="email" autocomplete="username" required>
+      <label for="password" class="block">Kata sandi</label>
+      <input id="password" class="w-full rounded border px-3 py-2" type="password" autocomplete="current-password" required>
+      <button id="sign-in-button" class="rounded bg-teal-700 px-4 py-2 text-white">Masuk dan periksa izin</button>
+    </form>
+    <section id="review" class="hidden space-y-3 rounded-xl border bg-white p-5">
+      <h2 id="app-name" class="text-xl font-semibold"></h2>
+      <p id="outlet"></p>
+      <p id="callback" class="break-all text-sm"></p>
+      <h3 class="font-semibold">Izin yang diminta</h3>
+      <ul id="scopes" class="list-disc space-y-1 pl-5 text-sm"></ul>
+      <div class="flex flex-wrap gap-2">
+        <button id="approve" class="rounded bg-teal-700 px-4 py-2 text-white">Izinkan aplikasi</button>
+        <button id="deny" class="rounded border px-4 py-2">Tolak</button>
+      </div>
+    </section>
+    <p id="consent-error" role="alert" class="hidden text-sm text-rose-700"></p>
+  </main>
+  <script>
+  /* INTEGRATION_CONSENT */
+  </script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+use newsystem_pos_sdk::{ClientOptions, Error, PosClient};
+
+#[tokio::test]
+async fn merchant_contract() {
+    let options = ClientOptions::from_env();
+    if options.access_token.is_none() || std::env::var_os("KARSA_TEST_SALE_ID").is_none() {
+        eprintln!("Run tests/integration/api_contract.mjs to exercise the real Worker fixture.");
+        return;
+    }
+    let id = std::env::var("KARSA_TEST_SALE_ID").unwrap();
+    let client = PosClient::new(options).unwrap();
+    let products = client.list_products().await.unwrap();
+    let product = products.data.products.first().unwrap();
+    assert!(products.request_id.is_some());
+    assert_eq!(
+        client
+            .get_product_stock(&product.id)
+            .await
+            .unwrap()
+            .data
+            .stock_milli,
+        3000
+    );
+    assert_eq!(
+        client
+            .get_inventory_summary()
+            .await
+            .unwrap()
+            .data
+            .counts
+            .active_products,
+        1
+    );
+    assert!(!client
+        .get_stock_movements()
+        .await
+        .unwrap()
+        .data
+        .movements
+        .is_empty());
+    let sale = client.get_transaction_details(&id).await.unwrap().data;
+    assert_eq!(sale.grand_total_idr, 25_000);
+    assert_eq!(sale.items[0].quantity_milli, 1000);
+    let first = client.list_transactions(None, Some(1)).await.unwrap().data;
+    let second = client
+        .list_transactions(first.next_before_seq, Some(1))
+        .await
+        .unwrap()
+        .data;
+    assert_ne!(first.sales[0].id, second.sales[0].id);
+    assert_eq!(second.next_before_seq, None);
+    assert_eq!(
+        client
+            .get_profit_summary()
+            .await
+            .unwrap()
+            .data
+            .gross_profit_idr,
+        30_000
+    );
+    assert!(!client
+        .list_financial_journals()
+        .await
+        .unwrap()
+        .data
+        .journals
+        .is_empty());
+    assert!(matches!(
+        client.get_transaction_details("missing").await,
+        Err(Error::Http { status: 404, .. })
+    ));
+}

@@ -241,6 +241,7 @@ fn flush_outbox(state: AppState) {
 
         state.sync_mode.set(SyncOperatingMode::Syncing);
         let mut any_network_err = false;
+        let mut capacity_limited = false;
         let mut synced_count = 0usize;
 
         for mut rec in pending {
@@ -249,13 +250,12 @@ fn flush_outbox(state: AppState) {
 
             match api::push_cash_sale(&auth.token, &rec.command).await {
                 Ok(resp) => {
-                    // Durably acknowledge before deleting from local outbox!
-                    let _ = store.put_transaction(&resp.transaction).await;
-                    let _ = store.delete_outbox(&rec.id).await;
-                    let now = now_utc_rfc3339();
-                    let _ = store.save_cursor(resp.outlet_seq, &now).await;
-                    state.last_outlet_seq.set(resp.outlet_seq);
-                    state.last_sync_at.set(Some(now));
+                    // A later pull/catalog refresh advances the outlet cursor. A sale
+                    // response alone does not establish that earlier events were applied.
+                    if let Err(error) = store.acknowledge_sale(&resp.transaction).await {
+                        state.notify(format!("Struk belum tersimpan di perangkat: {error}"), true);
+                        break;
+                    }
                     // Update open receipt modal if showing this transaction
                     if let Some(open) = state.receipt_modal.get_untracked() {
                         if open.id == resp.transaction.id {
@@ -273,6 +273,7 @@ fn flush_outbox(state: AppState) {
                     break;
                 }
                 Err(other) => {
+                    capacity_limited = matches!(&other, api::ApiError::Server { status: 429 | 503, .. });
                     let _ = rec.transition_to(OfflineTxState::PendingCloudSync, now_utc_rfc3339());
                     rec.retry_count += 1;
                     rec.last_error = Some(other.display_message());
@@ -281,6 +282,9 @@ fn flush_outbox(state: AppState) {
                         format!("Sinkronisasi gagal: {}", other.display_message()),
                         true,
                     );
+                    if capacity_limited {
+                        break;
+                    }
                 }
             }
         }
@@ -296,6 +300,8 @@ fn flush_outbox(state: AppState) {
 
         if any_network_err {
             state.sync_mode.set(SyncOperatingMode::Offline);
+        } else if capacity_limited {
+            state.sync_mode.set(SyncOperatingMode::CapacityLimited);
         } else {
             state.sync_mode.set(SyncOperatingMode::CloudConnected);
             if synced_count > 0 {
@@ -539,7 +545,9 @@ fn ToastBanner() -> impl IntoView {
 #[component]
 fn AuthScreen() -> impl IntoView {
     let state = expect_context::<AppState>();
-    let mode_register = RwSignal::new(true);
+    let open_login = web_sys::window().and_then(|window| window.location().pathname().ok())
+        .is_some_and(|path| path.trim_end_matches('/') == "/app/masuk");
+    let mode_register = RwSignal::new(!open_login);
     let busy = RwSignal::new(false);
     let error_msg = RwSignal::new(Option::<String>::None);
 
@@ -1186,12 +1194,11 @@ fn CashierView() -> impl IntoView {
             };
 
             // MANDATORY DURABILITY RULE: Persist to IndexedDB BEFORE acknowledging local completion!
-            if let Err(e) = store.put_outbox(&outbox_record).await {
+            if let Err(e) = store.record_local_sale(&outbox_record).await {
                 checkout_busy.set(false);
                 state.notify(format!("Gagal menyimpan transaksi ke lokal: {e}"), true);
                 return;
             }
-            let _ = store.put_transaction(&local_receipt).await;
 
             // Update local product stock estimates immediately in IndexedDB & UI
             let mut prods = store.list_products().await.unwrap_or_default();

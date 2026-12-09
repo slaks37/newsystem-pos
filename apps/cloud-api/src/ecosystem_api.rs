@@ -12,6 +12,7 @@ use karsa_ecosystem::{
     WorkflowDefinitionSpec,
 };
 use karsa_platform_intelligence::{PlatformRole, PlatformSessionClaims};
+use karsa_security::SessionClaims;
 use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use karsa_website_ssr::{
     render_academy_index, render_article_detail, render_blog_index, render_calculator_page,
@@ -21,7 +22,7 @@ use karsa_website_ssr::{
 };
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
-use worker::{D1Database, Headers, Response};
+use worker::{D1Database, Env, Headers, Request, Response};
 
 use crate::db::ApiFailure;
 
@@ -122,36 +123,10 @@ pub fn get_public_csv_template(slug: &str) -> Option<(&'static str, &'static str
     }
 }
 
-pub fn openapi_spec(origin: &str) -> serde_json::Value {
-    let base = origin.trim_end_matches('/');
-    serde_json::json!({
-        "openapi": "3.1.0",
-        "info": {
-            "title": "New System Pos API",
-            "version": "0.2.0",
-            "description": "Rust-first Business OS, Content Studio, Business Academy, Platform Control Center, and Remote MCP API."
-        },
-        "servers": [{ "url": base }],
-        "paths": {
-            "/api/v1/health": { "get": { "summary": "Service and D1 health probe" } },
-            "/api/v1/auth/register": { "post": { "summary": "Register merchant organization and initial outlet" } },
-            "/api/v1/auth/login": { "post": { "summary": "Authenticate merchant user and register device" } },
-            "/api/v1/catalog/products": { "get": { "summary": "List outlet catalog" }, "post": { "summary": "Create product with atomic opening stock & journal" } },
-            "/api/v1/sync/push": { "post": { "summary": "Idempotent cash sale commit (atomic D1 batch + DO broadcast)" } },
-            "/api/v1/sync/pull": { "get": { "summary": "Cursor-based missed-event sync feed" } },
-            "/api/v1/reports/summary": { "get": { "summary": "Reconciled financial & inventory ledger report" } },
-            "/api/v1/public/tools/{tool}": { "post": { "summary": "Public deterministic business calculators (hpp, margin, bep, reorder, commission)" } },
-            "/api/v1/content": { "get": { "summary": "List CMS content items (Marketing auth)" }, "post": { "summary": "Create content draft" } },
-            "/api/v1/learning/courses": { "get": { "summary": "List Business Academy courses" }, "post": { "summary": "Create course" } },
-            "/api/v1/marketing/workflows": { "get": { "summary": "List marketing automation workflows" }, "post": { "summary": "Create validated workflow" } },
-            "/api/v1/mcp/oauth/authorize": { "post": { "summary": "Authorize personal merchant AI MCP client (PKCE S256)" } },
-            "/api/v1/mcp/oauth/token": { "post": { "summary": "Exchange OAuth PKCE code for scoped MCP token" } },
-            "/mcp": { "post": { "summary": "Remote MCP Streamable HTTP JSON-RPC 2.0 endpoint" } },
-            "/api/v1/platform/overview": { "get": { "summary": "Platform overview separating merchant GMV from platform revenue" } },
-            "/api/v1/platform/transactions": { "get": { "summary": "Audited, support-grant-gated Transaction Explorer" } },
-            "/api/v1/platform/intelligence/trends": { "get": { "summary": "Privacy-preserving Market Intelligence with small-cell suppression" } }
-        }
-    })
+pub fn openapi_spec() -> Result<serde_json::Value, ApiFailure> {
+    // JSON syntax is a subset of YAML 1.2. The same checked-in contract is served and generates SDK types.
+    serde_json::from_str(include_str!("../../../contracts/openapi.yaml"))
+        .map_err(|_| ApiFailure::internal("Kontrak API tidak tersedia"))
 }
 
 // ============================================================================
@@ -564,6 +539,9 @@ pub async fn create_learning_course(
     if !mrole.can_create_draft() {
         return Err(ApiFailure::forbidden("Tidak memiliki izin membuat kursus"));
     }
+    if req.published && !mrole.can_publish_content() {
+        return Err(ApiFailure::forbidden("Anda tidak memiliki izin menerbitkan materi belajar"));
+    }
     let slug = normalize_slug(&req.slug).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
     let id = new_uuid_v7();
     let now = now_utc_rfc3339();
@@ -631,8 +609,15 @@ pub async fn create_learning_lesson(
     if !mrole.can_create_draft() {
         return Err(ApiFailure::forbidden("Tidak memiliki izin membuat pelajaran"));
     }
+    if req.published && !mrole.can_publish_content() {
+        return Err(ApiFailure::forbidden("Anda tidak memiliki izin menerbitkan materi belajar"));
+    }
     let slug = normalize_slug(&req.slug).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
-    let access = if req.access_level == "MEMBER" { "MEMBER" } else { "PUBLIC" };
+    let access = match req.access_level.as_str() {
+        "PUBLIC" => "PUBLIC",
+        "MEMBER" => "MEMBER",
+        _ => return Err(ApiFailure::bad_request("Tingkat akses pelajaran tidak valid")),
+    };
     let id = new_uuid_v7();
     let now = now_utc_rfc3339();
     let quiz_json = serde_json::to_string(&req.quiz).unwrap_or_else(|_| "[]".into());
@@ -671,13 +656,52 @@ pub async fn create_learning_lesson(
 }
 
 #[derive(Deserialize)]
+pub struct CourseEntitlementRequest {
+    pub course_id: String,
+    pub merchant_id: String,
+    pub enabled: bool,
+}
+
+pub async fn set_course_entitlement(
+    db: &D1Database,
+    actor: &PlatformSessionClaims,
+    request: CourseEntitlementRequest,
+) -> Result<serde_json::Value, ApiFailure> {
+    if !matches!(actor.role, PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin) {
+        return Err(ApiFailure::forbidden("Anda tidak memiliki izin mengatur akses kursus"));
+    }
+    let now = now_utc_rfc3339();
+    let id = db.prepare("INSERT INTO academy_course_entitlements
+        (course_id, merchant_id, granted_by, granted_at, revoked_at)
+        SELECT c.id, m.id, ?3, ?4, ?5 FROM academy_courses c, merchants m WHERE c.id = ?1 AND m.id = ?2
+        ON CONFLICT(course_id, merchant_id) DO UPDATE SET granted_by = excluded.granted_by,
+        granted_at = excluded.granted_at, revoked_at = excluded.revoked_at
+        RETURNING course_id")
+        .bind(&[d1_str(&request.course_id), d1_str(&request.merchant_id), d1_str(&actor.platform_user_id),
+            d1_str(&now), d1_opt_str((!request.enabled).then_some(now.as_str()))])?
+        .first::<String>(Some("course_id"))
+        .await?;
+    id.ok_or_else(|| ApiFailure::not_found("Kursus atau usaha tidak ditemukan"))?;
+    Ok(serde_json::json!({"course_id": request.course_id, "merchant_id": request.merchant_id, "enabled": request.enabled}))
+}
+
+async fn verify_course_entitlement(db: &D1Database, course_id: &str, merchant_id: &str) -> Result<(), ApiFailure> {
+    let active = db.prepare("SELECT merchant_id FROM academy_course_entitlements
+        WHERE course_id = ?1 AND merchant_id = ?2 AND revoked_at IS NULL")
+        .bind(&[d1_str(course_id), d1_str(merchant_id)])?
+        .first::<String>(Some("merchant_id")).await?;
+    active.ok_or_else(|| ApiFailure::forbidden("Usaha Anda belum memiliki akses ke kursus ini"))?;
+    Ok(())
+}
+
+#[derive(Deserialize)]
 pub struct SubmitQuizRequest {
     pub answers: Vec<usize>,
 }
 
 pub async fn submit_lesson_quiz(
     db: &D1Database,
-    learner_id: &str,
+    learner: &SessionClaims,
     lesson_id: &str,
     req: SubmitQuizRequest,
 ) -> Result<serde_json::Value, ApiFailure> {
@@ -686,14 +710,21 @@ pub async fn submit_lesson_quiz(
         course_id: String,
         quiz_json: String,
         passing_score_pct: i64,
+        access_level: String,
     }
     let row = db
-        .prepare("SELECT course_id, quiz_json, passing_score_pct FROM academy_lessons WHERE id = ?1 AND published = 1 LIMIT 1")
+        .prepare("SELECT l.course_id, l.quiz_json, l.passing_score_pct, l.access_level
+             FROM academy_lessons l JOIN academy_courses c ON c.id = l.course_id
+             WHERE l.id = ?1 AND l.published = 1 AND c.published = 1 LIMIT 1")
         .bind(&[d1_str(lesson_id)])?
         .first::<LessonQuizRow>(None)
         .await?
         .ok_or_else(|| ApiFailure::not_found("Pelajaran tidak ditemukan"))?;
 
+    if row.access_level != "PUBLIC" {
+        verify_course_entitlement(db, &row.course_id, &learner.merchant_id).await?;
+    }
+    let learner_id = &learner.user_id;
     let questions: Vec<QuizQuestionSpec> = serde_json::from_str(&row.quiz_json)
         .map_err(|e| ApiFailure::internal(e.to_string()))?;
     let graded = grade_quiz_submission(&questions, &req.answers, row.passing_score_pct as u32)
@@ -1095,7 +1126,8 @@ pub async fn serve_public_website(
     db: &D1Database,
     origin: &str,
     path: &str,
-    has_auth_header: bool,
+    req: &Request,
+    env: &Env,
 ) -> worker::Result<Response> {
     // 1. Check CMS-managed 301/302 redirects first
     #[derive(Deserialize)]
@@ -1244,28 +1276,36 @@ pub async fn serve_public_website(
             let rest = p.trim_start_matches("/learn/");
             let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
             if segs.len() == 2 {
+                #[derive(Deserialize)]
+                struct LessonPage {
+                    course_id: String,
+                    #[serde(flatten)]
+                    lesson: PublicLessonView,
+                }
                 let found = db
                     .prepare(
-                        "SELECT c.slug AS course_slug, c.title AS course_title, l.slug, l.title, l.summary, l.body_markdown, l.access_level, COALESCE(l.published_at, l.updated_at) AS published_at \
+                        "SELECT c.id AS course_id, c.slug AS course_slug, c.title AS course_title, l.slug, l.title, l.summary, l.body_markdown, l.access_level, COALESCE(l.published_at, l.updated_at) AS published_at \
                          FROM academy_lessons l JOIN academy_courses c ON c.id = l.course_id \
                          WHERE c.slug = ?1 AND l.slug = ?2 AND c.published = 1 AND l.published = 1 LIMIT 1",
                     )
                     .bind(&[d1_str(segs[0]), d1_str(segs[1])])?
-                    .first::<PublicLessonView>(None)
-                    .await
-                    .ok()
-                    .flatten();
+                    .first::<LessonPage>(None)
+                    .await?;
                 match found {
-                    Some(lesson) if lesson.access_level == "MEMBER" && !has_auth_header => {
-                        html_response(
-                            401,
-                            render_not_found(origin, "Pelajaran ini khusus member terautentikasi — silakan masuk di /app"),
-                            "no-store",
-                        )
+                    Some(page) if page.lesson.access_level != "PUBLIC" => {
+                        let access = async {
+                            let claims = crate::authenticate_merchant(req, env, db, false).await?;
+                            verify_course_entitlement(db, &page.course_id, &claims.merchant_id).await
+                        }.await;
+                        let mut response = match access {
+                            Ok(()) => html_response(200, render_lesson_page(origin, &page.lesson), "private, no-store")?,
+                            Err(error) => html_response(error.status, render_not_found(origin, "Materi khusus anggota dengan akses kursus"), "private, no-store")?,
+                        };
+                        response.headers_mut().set("Vary", "Authorization")?;
+                        response.headers_mut().set("X-Robots-Tag", "noindex, nofollow")?;
+                        Ok(response)
                     }
-                    Some(lesson) => {
-                        html_response(200, render_lesson_page(origin, &lesson), "public, max-age=120")
-                    }
+                    Some(page) => html_response(200, render_lesson_page(origin, &page.lesson), "no-store"),
                     None => html_response(404, render_not_found(origin, path), "no-store"),
                 }
             } else {

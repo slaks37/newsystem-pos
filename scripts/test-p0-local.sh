@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+PORT="${KARSA_TEST_PORT:-8799}"
+TEST_DIR="$(mktemp -d "${TMPDIR:-/tmp}/newsystem-pos-p0.XXXXXXXX")"
+WORKER_PID=""
+cleanup() {
+  if [[ -n "$WORKER_PID" ]]; then
+    kill "$WORKER_PID" >/dev/null 2>&1 || true
+    wait "$WORKER_PID" >/dev/null 2>&1 || true
+  fi
+  rm -rf -- "$TEST_DIR"
+}
+trap cleanup EXIT
+umask 077
+
+export KARSA_LOCAL_D1="$TEST_DIR/state"
+export KARSA_BASE_URL="http://127.0.0.1:$PORT"
+export KARSA_TEST_WEBHOOK_PORT="$((PORT+1))"
+KARSA_TEST_BOOTSTRAP_SECRET="$(openssl rand -hex 32)"
+export KARSA_TEST_BOOTSTRAP_SECRET
+{
+  printf 'PLATFORM_BOOTSTRAP_SECRET=%s\n' "$KARSA_TEST_BOOTSTRAP_SECRET"
+  printf 'PLATFORM_MFA_SECRET='
+  openssl rand -hex 32
+  printf 'WEBHOOK_ENCRYPTION_SECRET='
+  openssl rand -hex 32
+  printf 'WEBHOOK_ALLOWED_ORIGINS=http://127.0.0.1:%s\n' "$KARSA_TEST_WEBHOOK_PORT"
+} > "$TEST_DIR/worker.env"
+
+if curl -fsS --connect-timeout 1 "$KARSA_BASE_URL/api/v1/health" >/dev/null 2>&1; then
+  echo "Port $PORT already serves a Worker. Use a different KARSA_TEST_PORT." >&2
+  exit 1
+fi
+
+CI=true ./node_modules/.bin/wrangler d1 migrations apply karsa-os-db --local \
+  --config infrastructure/cloudflare/wrangler.jsonc --persist-to "$KARSA_LOCAL_D1"
+CI=true ./node_modules/.bin/wrangler dev --local --test-scheduled --config infrastructure/cloudflare/wrangler.jsonc \
+  --port "$PORT" --var APP_ENV:development --persist-to "$KARSA_LOCAL_D1" \
+  --env-file "$TEST_DIR/worker.env" > "$TEST_DIR/wrangler.log" 2>&1 &
+WORKER_PID=$!
+for _ in {1..40}; do
+  if curl -fsS --connect-timeout 1 "$KARSA_BASE_URL/api/v1/health" >/dev/null 2>&1; then break; fi
+  if ! kill -0 "$WORKER_PID" 2>/dev/null; then tail -20 "$TEST_DIR/wrangler.log"; exit 1; fi
+  sleep 0.5
+done
+curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
+
+node tests/integration/migration_upgrade.mjs
+npm run test:integration
+npm run test:extended
+npm run test:e2e
+node tests/integration/pos_concurrency.mjs
+npm run test:contract
+node tests/integration/webhooks.mjs
+
+# Stop the runtime before copying its disposable SQLite state.
+kill "$WORKER_PID"
+wait "$WORKER_PID" 2>/dev/null || true
+WORKER_PID=""
+cp -R "$KARSA_LOCAL_D1" "$TEST_DIR/restored"
+export KARSA_LOCAL_D1="$TEST_DIR/restored"
+node --input-type=module - "$TEST_DIR/no-broadcast.json" <<'NODE'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const directory = 'infrastructure/cloudflare';
+const config = JSON.parse(readFileSync(resolve(directory, 'wrangler.jsonc'), 'utf8'));
+config.main = resolve(directory, config.main);
+config.assets.directory = resolve(directory, config.assets.directory);
+for (const database of config.d1_databases) {
+  database.migrations_dir = resolve(directory, database.migrations_dir);
+}
+delete config.routes;
+delete config.durable_objects;
+delete config.migrations;
+delete config.$schema;
+writeFileSync(process.argv[2], JSON.stringify(config));
+NODE
+CI=true ./node_modules/.bin/wrangler dev --local --config "$TEST_DIR/no-broadcast.json" \
+  --port "$PORT" --var APP_ENV:development --persist-to "$KARSA_LOCAL_D1" \
+  --env-file "$TEST_DIR/worker.env" > "$TEST_DIR/restore.log" 2>&1 &
+WORKER_PID=$!
+for _ in {1..40}; do
+  if curl -fsS --connect-timeout 1 "$KARSA_BASE_URL/api/v1/health" >/dev/null 2>&1; then break; fi
+  if ! kill -0 "$WORKER_PID" 2>/dev/null; then tail -20 "$TEST_DIR/restore.log"; exit 1; fi
+  sleep 0.5
+done
+curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
+node tests/integration/broadcast_recovery.mjs

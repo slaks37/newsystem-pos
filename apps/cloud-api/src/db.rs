@@ -179,6 +179,8 @@ struct SeqRow {
 #[derive(Deserialize)]
 struct IdemRow {
     response_json: String,
+    #[serde(default)]
+    command_type: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -202,6 +204,7 @@ struct UserAuthRow {
 struct SessionCheckRow {
     revoked_at: Option<String>,
     user_active: i64,
+    role: String,
     device_revoked_at: Option<String>,
 }
 
@@ -726,23 +729,28 @@ pub async fn verify_active_session(
 ) -> Result<(), ApiFailure> {
     let row = db
         .prepare(
-            "SELECT s.revoked_at, u.active AS user_active, d.revoked_at AS device_revoked_at \
+            "SELECT s.revoked_at, u.active AS user_active, u.role, d.revoked_at AS device_revoked_at \
              FROM sessions s \
-             JOIN users u ON u.id = s.user_id \
-             JOIN devices d ON d.id = s.device_id \
-             WHERE s.id = ?1 AND s.merchant_id = ?2 AND s.outlet_id = ?3 LIMIT 1",
+             JOIN users u ON u.id = s.user_id AND u.merchant_id = s.merchant_id AND u.outlet_id = s.outlet_id \
+             JOIN devices d ON d.id = s.device_id AND d.merchant_id = s.merchant_id AND d.outlet_id = s.outlet_id \
+             WHERE s.id = ?1 AND s.merchant_id = ?2 AND s.outlet_id = ?3 \
+               AND s.user_id = ?4 AND s.device_id = ?5 AND unixepoch(s.expires_at) > ?6 LIMIT 1",
         )
         .bind(&[
             d1_str(&claims.jti),
             d1_str(&claims.merchant_id),
             d1_str(&claims.outlet_id),
+            d1_str(&claims.user_id),
+            d1_str(&claims.device_id),
+            d1_i64(chrono::Utc::now().timestamp())?,
         ])?
         .first::<SessionCheckRow>(None)
         .await?
-        .ok_or_else(|| ApiFailure::unauthorized("Session not found"))?;
+        .ok_or_else(|| ApiFailure::unauthorized("Sesi tidak ditemukan atau kedaluwarsa"))?;
 
-    if row.revoked_at.is_some() || row.device_revoked_at.is_some() || row.user_active != 1 {
-        return Err(ApiFailure::unauthorized("Session or device has been revoked"));
+    if row.revoked_at.is_some() || row.device_revoked_at.is_some() || row.user_active != 1
+        || row.role != claims.role.as_str() {
+        return Err(ApiFailure::unauthorized("Sesi, perangkat, atau peran sudah tidak berlaku"));
     }
     Ok(())
 }
@@ -788,6 +796,47 @@ pub async fn list_catalog(
         server_time: now_utc_rfc3339(),
         products: rows.into_iter().map(Into::into).collect(),
     })
+}
+
+pub async fn get_product_stock(
+    db: &D1Database,
+    claims: &SessionClaims,
+    product_id: &str,
+) -> Result<ProductStockSnapshot, ApiFailure> {
+    db.prepare("SELECT p.id AS product_id, COALESCE(b.quantity_milli, 0) AS stock_milli
+        FROM products p LEFT JOIN inventory_balances b
+          ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id
+        WHERE p.merchant_id = ?1 AND p.outlet_id = ?2 AND p.id = ?3")
+        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id), d1_str(product_id)])?
+        .first::<StockQueryRow>(None).await?
+        .map(|row| ProductStockSnapshot {
+            product_id: row.product_id, stock_milli: row.stock_milli, reconciliation_required: row.stock_milli < 0,
+        })
+        .ok_or_else(|| ApiFailure::not_found("Produk tidak ditemukan di cabang ini"))
+}
+
+#[derive(Deserialize)]
+struct StockQueryRow {
+    product_id: String,
+    stock_milli: i64,
+}
+
+pub async fn get_inventory_summary(
+    db: &D1Database,
+    claims: &SessionClaims,
+) -> Result<serde_json::Value, ApiFailure> {
+    #[derive(Deserialize, serde::Serialize)]
+    struct Counts { active_products: i64, low_stock_products: i64, negative_stock_products: i64 }
+    let counts = db.prepare("SELECT COUNT(*) AS active_products,
+            COALESCE(SUM(CASE WHEN COALESCE(b.quantity_milli, 0) <= p.min_stock_milli THEN 1 ELSE 0 END), 0) AS low_stock_products,
+            COALESCE(SUM(CASE WHEN b.quantity_milli < 0 THEN 1 ELSE 0 END), 0) AS negative_stock_products
+        FROM products p LEFT JOIN inventory_balances b
+          ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id
+        WHERE p.merchant_id = ?1 AND p.outlet_id = ?2 AND p.active = 1")
+        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
+        .first::<Counts>(None).await?.ok_or_else(|| ApiFailure::internal("Ringkasan stok tidak tersedia"))?;
+    Ok(serde_json::json!({"merchant_id": claims.merchant_id, "outlet_id": claims.outlet_id,
+        "generated_at": now_utc_rfc3339(), "counts": counts}))
 }
 
 pub async fn create_product(
@@ -1018,7 +1067,7 @@ pub async fn create_product(
             Ok(_) => return Ok((dto, Some(envelope), false)),
             Err(err) => {
                 let msg = err.to_string();
-                if msg.contains("event_outbox") && attempt < 2 {
+                if is_sequence_conflict(&msg) && attempt < 2 {
                     continue;
                 }
                 if msg.contains("products.merchant_id") || msg.contains("UNIQUE constraint failed: products") {
@@ -1056,45 +1105,6 @@ pub async fn adjust_stock(
         return Ok((snap, None, true));
     }
 
-    let prod = db
-        .prepare(
-            "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.unit, \
-                    p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
-                    p.min_stock_milli, p.active, p.version, p.updated_at \
-             FROM products p \
-             LEFT JOIN inventory_balances b \
-               ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \
-             WHERE p.id = ?1 AND p.merchant_id = ?2 AND p.outlet_id = ?3 LIMIT 1",
-        )
-        .bind(&[
-            d1_str(&req.product_id),
-            d1_str(&claims.merchant_id),
-            d1_str(&claims.outlet_id),
-        ])?
-        .first::<ProductDbRow>(None)
-        .await?
-        .ok_or_else(|| ApiFailure::not_found("Product not found"))?;
-
-    let unit_cost = req.unit_cost_idr.unwrap_or(prod.cost_idr);
-    if unit_cost < 0 {
-        return Err(ApiFailure::bad_request("unit_cost_idr cannot be negative"));
-    }
-
-    let mov_type = if req.delta_milli > 0 {
-        MovementType::AdjustmentIn
-    } else {
-        MovementType::AdjustmentOut
-    };
-    let mov = ValidatedMovement::new(
-        &prod.id,
-        mov_type,
-        req.delta_milli,
-        MoneyIdr(unit_cost),
-        &req.idempotency_key,
-        Some(req.reason.trim().to_string()),
-    )
-    .map_err(|e| ApiFailure::bad_request(e.to_string()))?;
-
     let now = now_utc_rfc3339();
     let mov_id = new_uuid_v7();
     let event_id = new_uuid_v7();
@@ -1111,6 +1121,45 @@ pub async fn adjust_stock(
             .map(|r| r.last_seq)
             .unwrap_or(0);
         let next_seq = last_seq + 1;
+        let prod = db
+            .prepare(
+                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.unit, \
+                        p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
+                        p.min_stock_milli, p.active, p.version, p.updated_at \
+                 FROM products p \
+                 LEFT JOIN inventory_balances b \
+                   ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \
+                 WHERE p.id = ?1 AND p.merchant_id = ?2 AND p.outlet_id = ?3 LIMIT 1",
+            )
+            .bind(&[
+                d1_str(&req.product_id),
+                d1_str(&claims.merchant_id),
+                d1_str(&claims.outlet_id),
+            ])?
+            .first::<ProductDbRow>(None)
+            .await?
+            .ok_or_else(|| ApiFailure::not_found("Product not found"))?;
+
+        let unit_cost = req.unit_cost_idr.unwrap_or(prod.cost_idr);
+        if unit_cost < 0 {
+            return Err(ApiFailure::bad_request("unit_cost_idr cannot be negative"));
+        }
+
+        let mov_type = if req.delta_milli > 0 {
+            MovementType::AdjustmentIn
+        } else {
+            MovementType::AdjustmentOut
+        };
+        let mov = ValidatedMovement::new(
+            &prod.id,
+            mov_type,
+            req.delta_milli,
+            MoneyIdr(unit_cost),
+            &req.idempotency_key,
+            Some(req.reason.trim().to_string()),
+        )
+        .map_err(|e| ApiFailure::bad_request(e.to_string()))?;
+
         let new_stock = prod.stock_milli + req.delta_milli;
         let snap = ProductStockSnapshot {
             product_id: prod.id.clone(),
@@ -1257,7 +1306,7 @@ pub async fn adjust_stock(
 
         match db.batch(stmts).await {
             Ok(_) => return Ok((snap, Some(envelope), false)),
-            Err(err) if err.to_string().contains("event_outbox") && attempt < 2 => continue,
+            Err(err) if is_sequence_conflict(&err.to_string()) && attempt < 2 => continue,
             Err(err) => return Err(ApiFailure::from(err)),
         }
     }
@@ -1269,62 +1318,53 @@ pub async fn adjust_stock(
 // Authoritative Atomic Cash Sale Commit (Sync Push) & Refund Reversal
 // ============================================================================
 
+fn is_sequence_conflict(message: &str) -> bool {
+    message.contains("outlet_sequence_conflict")
+        || message.contains("UNIQUE constraint failed: event_outbox.merchant_id")
+}
+
+async fn replay_cash_sale(
+    db: &D1Database,
+    claims: &SessionClaims,
+    command: &PushCashSaleCommand,
+) -> Result<Option<PushSaleResponse>, ApiFailure> {
+    let existing = db.prepare("SELECT response_json, command_type FROM idempotency_keys
+        WHERE merchant_id = ?1 AND idempotency_key = ?2")
+        .bind(&[d1_str(&claims.merchant_id), d1_str(&command.idempotency_key)])?
+        .first::<IdemRow>(None).await?;
+    let Some(existing) = existing else { return Ok(None); };
+    let conflict = || ApiFailure::conflict("Kunci idempotensi sudah digunakan untuk transaksi lain");
+    if existing.command_type.as_deref() != Some("CASH_SALE") {
+        return Err(conflict());
+    }
+    let mut response: PushSaleResponse = serde_json::from_str(&existing.response_json)
+        .map_err(|_| ApiFailure::internal("Data transaksi tersimpan tidak valid"))?;
+    if response.transaction.id != command.transaction_id
+        || response.transaction.outlet_id != claims.outlet_id
+    {
+        return Err(conflict());
+    }
+    response.deduplicated = true;
+    Ok(Some(response))
+}
+
 pub async fn push_cash_sale(
     db: &D1Database,
     claims: &SessionClaims,
     cmd: PushCashSaleCommand,
 ) -> Result<(PushSaleResponse, Option<SyncEventEnvelope>), ApiFailure> {
-    // 1. Idempotency check BEFORE any write
-    if let Some(existing) = db
-        .prepare(
-            "SELECT response_json FROM idempotency_keys WHERE merchant_id = ?1 AND idempotency_key = ?2 LIMIT 1",
-        )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&cmd.idempotency_key)])?
-        .first::<IdemRow>(None)
-        .await?
-    {
-        let mut resp: PushSaleResponse = serde_json::from_str(&existing.response_json)
-            .map_err(|e| ApiFailure::internal(e.to_string()))?;
-        resp.deduplicated = true;
-        return Ok((resp, None));
+    if cmd.idempotency_key.trim().is_empty() || cmd.idempotency_key.len() > 512 {
+        return Err(ApiFailure::bad_request("Kunci idempotensi transaksi tidak valid"));
     }
 
-    // 2. Load merchant outlet products & current stock balances scoped strictly by claims
-    let product_rows = db
-        .prepare(
-            "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.unit, \
-                    p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
-                    p.min_stock_milli, p.active, p.version, p.updated_at \
-             FROM products p \
-             LEFT JOIN inventory_balances b \
-               ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \
-             WHERE p.merchant_id = ?1 AND p.outlet_id = ?2",
-        )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
-        .all()
-        .await?
-        .results::<ProductDbRow>()?;
+    let product_ids = serde_json::to_string(&cmd.items.iter().map(|item| item.product_id.as_str()).collect::<Vec<_>>())
+        .map_err(|_| ApiFailure::bad_request("Daftar produk transaksi tidak valid"))?;
 
-    let product_map: HashMap<String, ProductDbRow> = product_rows
-        .into_iter()
-        .map(|p| (p.id.clone(), p))
-        .collect();
-
-    // 3. Server-side authoritative pricing, HPP snapshot, tax & RBAC validation
-    let quote = price_cash_sale(&cmd, claims.role, |pid| {
-        product_map.get(pid).map(|p| CatalogItemSnapshot {
-            id: p.id.clone(),
-            sku: p.sku.clone(),
-            name: p.name.clone(),
-            unit: p.unit.clone(),
-            price_idr: MoneyIdr(p.price_idr),
-            cost_idr: MoneyIdr(p.cost_idr),
-            active: p.active == 1,
-        })
-    })?;
-
-    // 4. Retry loop for monotonic `outlet_seq` allocation under concurrent multi-device writes
+    // Retry loop for monotonic `outlet_seq` allocation under concurrent multi-device writes
     for attempt in 0..3 {
+        if let Some(response) = replay_cash_sale(db, claims, &cmd).await? {
+            return Ok((response, None));
+        }
         let policy_row = db
             .prepare(
                 "SELECT m.negative_stock_policy, o.receipt_counter, COALESCE(s.last_seq, 0) AS last_seq \
@@ -1344,6 +1384,41 @@ pub async fn push_cash_sale(
             _ => NegativeStockPolicy::AllowWithReconciliation,
         };
 
+        // 2. Load merchant outlet products & current stock balances scoped strictly by claims
+        let product_rows = db
+            .prepare(
+                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.unit, \
+                        p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
+                        p.min_stock_milli, p.active, p.version, p.updated_at \
+                 FROM products p \
+                 LEFT JOIN inventory_balances b \
+                   ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \
+                 WHERE p.merchant_id = ?1 AND p.outlet_id = ?2 \
+                   AND p.id IN (SELECT value FROM json_each(?3))",
+            )
+            .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id), d1_str(&product_ids)])?
+            .all()
+            .await?
+            .results::<ProductDbRow>()?;
+
+        let product_map: HashMap<String, ProductDbRow> = product_rows
+            .into_iter()
+            .map(|p| (p.id.clone(), p))
+            .collect();
+
+        // 3. Server-side authoritative pricing, HPP snapshot, tax & RBAC validation
+        let quote = price_cash_sale(&cmd, claims.role, |pid| {
+            product_map.get(pid).map(|p| CatalogItemSnapshot {
+                id: p.id.clone(),
+                sku: p.sku.clone(),
+                name: p.name.clone(),
+                unit: p.unit.clone(),
+                price_idr: MoneyIdr(p.price_idr),
+                cost_idr: MoneyIdr(p.cost_idr),
+                active: p.active == 1,
+            })
+        })?;
+
         // Evaluate inventory deductions per product (accumulating duplicate SKUs in same cart)
         let mut running_stock: HashMap<String, i64> = product_map
             .iter()
@@ -1355,14 +1430,21 @@ pub async fn push_cash_sale(
 
         for item in &quote.items {
             let cur = *running_stock.get(&item.product_id).unwrap_or(&0);
-            let outcome = evaluate_stock_deduction(
+            let outcome = match evaluate_stock_deduction(
                 &item.product_id,
                 cur,
                 item.quantity_milli,
                 cmd.was_offline,
                 stock_policy,
-            )
-            .map_err(|e| ApiFailure::conflict(e.to_string()))?;
+            ) {
+                Ok(outcome) => outcome,
+                Err(error) => {
+                    if let Some(response) = replay_cash_sale(db, claims, &cmd).await? {
+                        return Ok((response, None));
+                    }
+                    return Err(ApiFailure::conflict(error.to_string()));
+                }
+            };
 
             running_stock.insert(item.product_id.clone(), outcome.new_balance_milli.0);
             if outcome.reconciliation_required {
@@ -1694,23 +1776,17 @@ pub async fn push_cash_sale(
             Ok(_) => return Ok((response, Some(envelope))),
             Err(err) => {
                 let msg = err.to_string();
-                if msg.contains("idempotency_keys") || msg.contains("sales_transactions.merchant_id") {
-                    if let Some(existing) = db
-                        .prepare(
-                            "SELECT response_json FROM idempotency_keys WHERE merchant_id = ?1 AND idempotency_key = ?2 LIMIT 1",
-                        )
-                        .bind(&[d1_str(&claims.merchant_id), d1_str(&cmd.idempotency_key)])?
-                        .first::<IdemRow>(None)
-                        .await?
-                    {
-                        let mut resp: PushSaleResponse = serde_json::from_str(&existing.response_json)
-                            .map_err(|e| ApiFailure::internal(e.to_string()))?;
-                        resp.deduplicated = true;
-                        return Ok((resp, None));
-                    }
+                if msg.contains("insufficient_authoritative_stock") {
+                    return Err(ApiFailure::conflict("Stok tidak mencukupi saat transaksi disimpan"));
                 }
-                if msg.contains("event_outbox") && attempt < 2 {
-                    continue;
+                if msg.contains("UNIQUE constraint failed") || is_sequence_conflict(&msg) {
+                    if let Some(response) = replay_cash_sale(db, claims, &cmd).await? {
+                        return Ok((response, None));
+                    }
+                    if is_sequence_conflict(&msg) && attempt < 2 {
+                        continue;
+                    }
+                    return Err(ApiFailure::conflict("Transaksi sudah digunakan atau outlet sedang memproses transaksi lain. Ulangi dengan kunci yang sama."));
                 }
                 return Err(ApiFailure::from(err));
             }
@@ -1732,83 +1808,6 @@ pub async fn refund_sale(
         ));
     }
 
-    if let Some(existing) = db
-        .prepare(
-            "SELECT response_json FROM idempotency_keys WHERE merchant_id = ?1 AND idempotency_key = ?2 LIMIT 1",
-        )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&req.idempotency_key)])?
-        .first::<IdemRow>(None)
-        .await?
-    {
-        let mut resp: RefundSaleResponse = serde_json::from_str(&existing.response_json)
-            .map_err(|e| ApiFailure::internal(e.to_string()))?;
-        resp.deduplicated = true;
-        return Ok((resp, None));
-    }
-
-    #[derive(Deserialize)]
-    struct SaleHeadRow {
-        id: String,
-        receipt_number: String,
-        status: String,
-        subtotal_idr: i64,
-        discount_idr: i64,
-        tax_idr: i64,
-        grand_total_idr: i64,
-        total_cogs_idr: i64,
-    }
-    let sale = db
-        .prepare(
-            "SELECT id, receipt_number, status, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr \
-             FROM sales_transactions WHERE id = ?1 AND merchant_id = ?2 AND outlet_id = ?3 LIMIT 1",
-        )
-        .bind(&[
-            d1_str(sale_id),
-            d1_str(&claims.merchant_id),
-            d1_str(&claims.outlet_id),
-        ])?
-        .first::<SaleHeadRow>(None)
-        .await?
-        .ok_or_else(|| ApiFailure::not_found("Sale transaction not found"))?;
-
-    if sale.status == "REFUNDED" {
-        return Err(ApiFailure::conflict("Transaksi sudah pernah direfund"));
-    }
-
-    #[derive(Deserialize)]
-    struct SaleItemRow {
-        product_id: String,
-        quantity_milli: i64,
-        unit_cost_idr: i64,
-        current_stock_milli: i64,
-    }
-    let items = db
-        .prepare(
-            "SELECT i.product_id, i.quantity_milli, i.unit_cost_idr, COALESCE(b.quantity_milli, 0) AS current_stock_milli \
-             FROM sales_transaction_items i \
-             LEFT JOIN inventory_balances b \
-               ON b.merchant_id = i.merchant_id AND b.outlet_id = ?3 AND b.product_id = i.product_id \
-             WHERE i.transaction_id = ?1 AND i.merchant_id = ?2",
-        )
-        .bind(&[
-            d1_str(sale_id),
-            d1_str(&claims.merchant_id),
-            d1_str(&claims.outlet_id),
-        ])?
-        .all()
-        .await?
-        .results::<SaleItemRow>()?;
-
-    let net_revenue = MoneyIdr(sale.subtotal_idr - sale.discount_idr);
-    let journal = build_cash_refund_journal(
-        &sale.id,
-        &sale.receipt_number,
-        net_revenue,
-        MoneyIdr(sale.tax_idr),
-        MoneyIdr(sale.total_cogs_idr),
-    )
-    .map_err(|e| ApiFailure::internal(e.to_string()))?;
-
     let now = now_utc_rfc3339();
     let journal_id = new_uuid_v7();
     let event_id = new_uuid_v7();
@@ -1825,6 +1824,92 @@ pub async fn refund_sale(
             .map(|r| r.last_seq)
             .unwrap_or(0);
         let next_seq = last_seq + 1;
+
+        if let Some(existing) = db
+            .prepare(
+                "SELECT response_json, command_type FROM idempotency_keys WHERE merchant_id = ?1 AND idempotency_key = ?2 LIMIT 1",
+            )
+            .bind(&[d1_str(&claims.merchant_id), d1_str(&req.idempotency_key)])?
+            .first::<IdemRow>(None)
+            .await?
+        {
+            if existing.command_type.as_deref() != Some("REFUND_SALE") {
+                return Err(ApiFailure::conflict("Kunci idempotensi sudah digunakan untuk operasi lain"));
+            }
+            let mut resp: RefundSaleResponse = serde_json::from_str(&existing.response_json)
+                .map_err(|e| ApiFailure::internal(e.to_string()))?;
+            let in_scope = db.prepare("SELECT id FROM sales_transactions WHERE id = ?1 AND merchant_id = ?2 AND outlet_id = ?3")
+                .bind(&[d1_str(sale_id), d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
+                .first::<String>(Some("id")).await?;
+            if resp.original_transaction_id != sale_id || in_scope.is_none() {
+                return Err(ApiFailure::conflict("Kunci idempotensi sudah digunakan untuk transaksi lain"));
+            }
+            resp.deduplicated = true;
+            return Ok((resp, None));
+        }
+
+        #[derive(Deserialize)]
+        struct SaleHeadRow {
+            id: String,
+            receipt_number: String,
+            status: String,
+            subtotal_idr: i64,
+            discount_idr: i64,
+            tax_idr: i64,
+            grand_total_idr: i64,
+            total_cogs_idr: i64,
+        }
+        let sale = db
+            .prepare(
+                "SELECT id, receipt_number, status, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr \
+                 FROM sales_transactions WHERE id = ?1 AND merchant_id = ?2 AND outlet_id = ?3 LIMIT 1",
+            )
+            .bind(&[
+                d1_str(sale_id),
+                d1_str(&claims.merchant_id),
+                d1_str(&claims.outlet_id),
+            ])?
+            .first::<SaleHeadRow>(None)
+            .await?
+            .ok_or_else(|| ApiFailure::not_found("Sale transaction not found"))?;
+
+        if sale.status == "REFUNDED" {
+            return Err(ApiFailure::conflict("Transaksi sudah pernah direfund"));
+        }
+
+        #[derive(Deserialize)]
+        struct SaleItemRow {
+            product_id: String,
+            quantity_milli: i64,
+            unit_cost_idr: i64,
+            current_stock_milli: i64,
+        }
+        let items = db
+            .prepare(
+                "SELECT i.product_id, i.quantity_milli, i.unit_cost_idr, COALESCE(b.quantity_milli, 0) AS current_stock_milli \
+                 FROM sales_transaction_items i \
+                 LEFT JOIN inventory_balances b \
+                   ON b.merchant_id = i.merchant_id AND b.outlet_id = ?3 AND b.product_id = i.product_id \
+                 WHERE i.transaction_id = ?1 AND i.merchant_id = ?2",
+            )
+            .bind(&[
+                d1_str(sale_id),
+                d1_str(&claims.merchant_id),
+                d1_str(&claims.outlet_id),
+            ])?
+            .all()
+            .await?
+            .results::<SaleItemRow>()?;
+
+        let net_revenue = MoneyIdr(sale.subtotal_idr - sale.discount_idr);
+        let journal = build_cash_refund_journal(
+            &sale.id,
+            &sale.receipt_number,
+            net_revenue,
+            MoneyIdr(sale.tax_idr),
+            MoneyIdr(sale.total_cogs_idr),
+        )
+        .map_err(|e| ApiFailure::internal(e.to_string()))?;
 
         let mut restored_map: HashMap<String, i64> = HashMap::new();
         for it in &items {
@@ -1990,7 +2075,7 @@ pub async fn refund_sale(
 
         match db.batch(stmts).await {
             Ok(_) => return Ok((response, Some(envelope))),
-            Err(err) if err.to_string().contains("event_outbox") && attempt < 2 => continue,
+            Err(err) if is_sequence_conflict(&err.to_string()) && attempt < 2 => continue,
             Err(err) => return Err(ApiFailure::from(err)),
         }
     }
@@ -2071,6 +2156,9 @@ pub async fn pull_sync_events(
 pub async fn list_sales(
     db: &D1Database,
     claims: &SessionClaims,
+    before_seq: Option<i64>,
+    limit: i64,
+    sale_id: Option<&str>,
 ) -> Result<Vec<SaleTransactionDto>, ApiFailure> {
     #[derive(Deserialize)]
     struct SaleRow {
@@ -2105,13 +2193,21 @@ pub async fn list_sales(
                     client_created_at, accepted_at \
              FROM sales_transactions \
              WHERE merchant_id = ?1 AND outlet_id = ?2 \
-             ORDER BY outlet_seq DESC LIMIT 100",
+               AND (?3 IS NULL OR outlet_seq < ?3) AND (?4 IS NULL OR id = ?4) \
+             ORDER BY outlet_seq DESC LIMIT ?5",
         )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
+        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id),
+            before_seq.map(d1_i64).transpose()?.unwrap_or(JsValue::NULL),
+            d1_opt_str(sale_id), d1_i64(limit)?])?
         .all()
         .await?
         .results::<SaleRow>()?;
 
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids = serde_json::to_string(&rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>())
+        .map_err(|_| ApiFailure::internal("Tidak dapat memuat baris transaksi"))?;
     #[derive(Deserialize)]
     struct ItemRow {
         transaction_id: String,
@@ -2132,9 +2228,10 @@ pub async fn list_sales(
                     i.unit_price_idr, i.unit_cost_idr, i.discount_idr, i.line_total_idr, i.line_cogs_idr \
              FROM sales_transaction_items i \
              JOIN sales_transactions t ON t.id = i.transaction_id \
-             WHERE t.merchant_id = ?1 AND t.outlet_id = ?2",
+             WHERE i.merchant_id = ?1 AND t.merchant_id = ?1 AND t.outlet_id = ?2 \
+               AND i.transaction_id IN (SELECT value FROM json_each(?3)) ORDER BY i.id",
         )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
+        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id), d1_str(&ids)])?
         .all()
         .await?
         .results::<ItemRow>()?;

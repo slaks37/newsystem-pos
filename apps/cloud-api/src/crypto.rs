@@ -88,3 +88,38 @@ pub async fn verify_password_edge(password: &str, stored: &str) -> Result<bool, 
     let actual = derive_pbkdf2_sha256(password, &salt, iterations).await?;
     Ok(constant_time_eq(&actual, &expected))
 }
+
+/// Encrypt/decrypt a short secret using a dedicated key and account-bound associated data.
+pub async fn encrypt_or_decrypt_secret(
+    encrypt: bool,
+    key: &[u8],
+    iv: &[u8],
+    account: &str,
+    data: &[u8],
+) -> Result<Vec<u8>, String> {
+    let crypto = get_subtle_crypto()?;
+    let usage = if encrypt { "encrypt" } else { "decrypt" };
+    let usages = Array::of1(&JsValue::from_str(usage));
+    let key_material = Uint8Array::from(key);
+    let imported = crypto
+        .import_key_with_str("raw", &key_material, "AES-GCM", false, &usages)
+        .map_err(|_| "Kunci MFA tidak tersedia")?;
+    let key: web_sys::CryptoKey = JsFuture::from(imported)
+        .await
+        .map_err(|_| "Kunci MFA tidak tersedia")?
+        .dyn_into()
+        .map_err(|_| "Kunci MFA tidak valid")?;
+    let iv = Uint8Array::from(iv);
+    let aad = Uint8Array::from(account.as_bytes());
+    let params = web_sys::AesGcmParams::new("AES-GCM", &iv);
+    params.set_additional_data(&aad);
+    let data = Uint8Array::from(data);
+    let result = if encrypt {
+        crypto.encrypt_with_object_and_buffer_source(&params, &key, &data)
+    } else {
+        crypto.decrypt_with_object_and_buffer_source(&params, &key, &data)
+    };
+    let promise = result.map_err(|_| "Operasi rahasia MFA gagal")?;
+    let result = JsFuture::from(promise).await.map_err(|_| "Operasi rahasia MFA gagal")?;
+    Ok(Uint8Array::new(&result).to_vec())
+}

@@ -1,0 +1,4977 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "New System POS Merchant API",
+    "version": "1.0.0",
+    "description": "Kontrak REST merchant dan integrasi. Data kegiatan terkait usaha dan cabang yang terikat pada kredensial. Tanggal/waktu API menggunakan RFC 3339. Tampilan dapat memakai zona IANA cabang, dengan Asia/Jakarta sebagai nilai awal. Perubahan yang kompatibel ditambahkan ke /api/v1. Penghapusan atau perubahan yang merusak klien memerlukan versi mayor baru dan pengumuman di changelog. REST merchant, protokol sinkronisasi WebSocket, MCP, dan API internal platform memiliki otorisasi terpisah."
+  },
+  "servers": [
+    {
+      "url": "https://pos.newsystem.space"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Periksa layanan dan D1",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "operationId": "getApiContract",
+        "summary": "Ambil kontrak versi ini",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "registerMerchant",
+        "summary": "Daftarkan usaha dan cabang awal",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthContextDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterMerchantRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "loginMerchant",
+        "summary": "Masuk ke aplikasi usaha",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthContextDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "getMerchantSession",
+        "summary": "Baca lingkup sesi usaha",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/devices/pair": {
+      "post": {
+        "operationId": "pairStaffDevice",
+        "summary": "Daftarkan staf dan perangkat",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthContextDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaffDeviceRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/merchants/data-preferences": {
+      "put": {
+        "operationId": "updateMerchantDataPreferences",
+        "summary": "Perbarui persetujuan analitik dan AI",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPreferencesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataPreferencesRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/benchmark": {
+      "get": {
+        "operationId": "getSectorBenchmark",
+        "summary": "Baca tolok ukur agregat sektor",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorBenchmarkResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/products": {
+      "get": {
+        "operationId": "listProducts",
+        "summary": "Daftar produk aktif pada satu cabang",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "products:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        }
+      },
+      "post": {
+        "operationId": "createProduct",
+        "summary": "Buat barang dengan stok awal",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "products:write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "200": {
+            "description": "Permintaan sebelumnya dikembalikan tanpa penulisan ulang",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateProductResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductRequest"
+              },
+              "example": {
+                "idempotency_key": "product-example-01",
+                "sku": "KOPI-01",
+                "name": "Kopi susu",
+                "category": "Minuman",
+                "unit": "gelas",
+                "price_idr": 25000,
+                "cost_idr": 10000,
+                "opening_stock_milli": 10000,
+                "min_stock_milli": 2000
+              }
+            }
+          }
+        },
+        "x-idempotency-key": {
+          "location": "body",
+          "name": "idempotency_key",
+          "scope": "merchant",
+          "replay": "Gunakan kunci yang sama untuk pengulangan operasi yang sama."
+        }
+      }
+    },
+    "/api/v1/inventory/adjust": {
+      "post": {
+        "operationId": "adjustStock",
+        "summary": "Catat penyesuaian stok",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockAdjustmentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustmentRequest"
+              }
+            }
+          }
+        },
+        "x-idempotency-key": {
+          "location": "body",
+          "name": "idempotency_key",
+          "scope": "merchant",
+          "replay": "Gunakan kunci yang sama untuk pengulangan operasi yang sama."
+        }
+      }
+    },
+    "/api/v1/inventory/ledger": {
+      "get": {
+        "operationId": "getStockMovements",
+        "summary": "Ambil sampai 100 mutasi stok terakhir",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "inventory:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryLedger"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        }
+      }
+    },
+    "/api/v1/inventory/summary": {
+      "get": {
+        "operationId": "getInventorySummary",
+        "summary": "Ringkas stok aktif, menipis dan negatif",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "inventory:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventorySummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        }
+      }
+    },
+    "/api/v1/inventory/products/{product_id}": {
+      "get": {
+        "operationId": "getProductStock",
+        "summary": "Ambil saldo stok barang di cabang",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "inventory:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductStockSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "description": "ID barang",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/sync/push": {
+      "post": {
+        "operationId": "commitCashSale",
+        "summary": "Simpan transaksi tunai",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSaleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "200": {
+            "description": "Permintaan sebelumnya dikembalikan tanpa penulisan ulang",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSaleResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Gunakan ID transaksi dan kunci idempotensi yang sama saat retry. Transaksi offline memakai kebijakan stok usaha yang berlaku.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushCashSaleCommand"
+              }
+            }
+          }
+        },
+        "x-idempotency-key": {
+          "location": "body",
+          "name": "idempotency_key",
+          "scope": "merchant",
+          "replay": "Gunakan kunci yang sama untuk pengulangan operasi yang sama."
+        }
+      }
+    },
+    "/api/v1/sync/pull": {
+      "get": {
+        "operationId": "pullSyncEvents",
+        "summary": "Baca event outlet yang sudah tercatat permanen",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPullResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after_seq",
+            "required": false,
+            "description": "Urutan terakhir yang diterima klien (eksklusif).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Batas jumlah event dalam satu respons.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 250,
+              "default": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/sales": {
+      "get": {
+        "operationId": "listTransactions",
+        "summary": "Daftar transaksi cabang yang sudah tersimpan di cloud",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "sales:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before_seq",
+            "required": false,
+            "description": "Gunakan next_before_seq dari halaman sebelumnya. Urutan menurun dan kursor eksklusif.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Jumlah transaksi per halaman.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/sales/{sale_id}": {
+      "get": {
+        "operationId": "getTransactionDetails",
+        "summary": "Baca transaksi dan barang pada struk di cabang",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "sales:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleTransactionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sale_id",
+            "required": true,
+            "description": "ID transaksi",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/sales/{sale_id}/refund": {
+      "post": {
+        "operationId": "refundSale",
+        "summary": "Retur penuh transaksi tunai",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundSaleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sale_id",
+            "required": true,
+            "description": "ID transaksi",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundSaleRequest"
+              }
+            }
+          }
+        },
+        "x-idempotency-key": {
+          "location": "body",
+          "name": "idempotency_key",
+          "scope": "merchant",
+          "replay": "Gunakan kunci yang sama untuk pengulangan operasi yang sama."
+        }
+      }
+    },
+    "/api/v1/reports/summary": {
+      "get": {
+        "operationId": "getSalesSummary",
+        "summary": "Ringkasan penjualan dan laba tercatat untuk cabang",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "reports:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialReportSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "description": "Periode mencakup seluruh transaksi terkonfirmasi yang tersedia dalam cabang. Transaksi offline yang belum dikirim belum masuk perhitungan."
+      }
+    },
+    "/api/v1/finance/journals": {
+      "get": {
+        "operationId": "listFinancialJournals",
+        "summary": "Ambil jurnal terbaru di cabang",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "finance:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialJournals"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        }
+      }
+    },
+    "/api/v1/learning/lessons/{lesson_id}/quiz": {
+      "post": {
+        "operationId": "submitLessonQuiz",
+        "summary": "Kirim jawaban kuis",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "description": "ID pelajaran terbit",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizSubmission"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/apps": {
+      "get": {
+        "operationId": "listIntegrationApps",
+        "summary": "Lihat sampai 100 aplikasi untuk cabang",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationApps"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerIntegrationApp",
+        "summary": "Daftarkan aplikasi untuk cabang",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationApp"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIntegrationApp"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/apps/{app_id}/revoke": {
+      "post": {
+        "operationId": "revokeIntegrationApp",
+        "summary": "Cabut aplikasi dan semua aksesnya",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revoked"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "description": "ID aplikasi",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/integrations/oauth/authorize": {
+      "post": {
+        "operationId": "authorizeIntegration",
+        "summary": "Setujui izin melalui sesi pengelola usaha",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationAuthorizationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "description": "Endpoint persetujuan berbasis sesi aplikasi. Backend menolak callback, aplikasi, atau izin di luar pendaftaran. Klien memverifikasi state.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationAuthorizationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/oauth/token": {
+      "post": {
+        "operationId": "exchangeIntegrationToken",
+        "summary": "Tukar kode PKCE atau putar token penyegaran",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan atau grant tidak valid",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthError"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationTokenRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/connections": {
+      "get": {
+        "operationId": "listIntegrationConnections",
+        "summary": "Riwayat koneksi cabang sampai 100 koneksi terbaru",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationConnections"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/connections/{connection_id}/revoke": {
+      "post": {
+        "operationId": "revokeIntegrationConnection",
+        "summary": "Putuskan satu koneksi aplikasi",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revoked"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "description": "ID koneksi",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/public/tools/{tool}": {
+      "post": {
+        "operationId": "runBusinessCalculator",
+        "summary": "Jalankan kalkulator deterministik",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProductCostResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProfitMarginResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BreakEvenResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReorderPointResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CommissionResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "description": "Jenis kalkulator",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hpp",
+                "margin",
+                "bep",
+                "reorder",
+                "commission"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProductCostInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ProfitMarginInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BreakEvenInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReorderPointInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommissionInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "description": "hpp → ProductCost, margin → ProfitMargin, bep → BreakEven, reorder → ReorderPoint, commission → Commission."
+      }
+    },
+    "/api/v1/public/templates/{slug}": {
+      "get": {
+        "operationId": "downloadBusinessTemplate",
+        "summary": "Unduh templat CSV usaha",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "description": "Jenis templat",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "daily-sales",
+                "stock-opname",
+                "product-hpp",
+                "cash-flow"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/integrations/apps/{app_id}": {
+      "get": {
+        "operationId": "getIntegrationApp",
+        "summary": "Baca aplikasi aktif untuk persetujuan pengelola",
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "description": "ID aplikasi",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "description": "ID korelasi yang dibuat server.",
+                "schema": {
+                  "type": "string",
+                  "default": "Asia/Jakarta"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationApp"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks": {
+      "post": {
+        "operationId": "registerWebhook",
+        "summary": "Daftarkan penerima webhook",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookRegistered"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookRegistration"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{webhook_id}/verify": {
+      "post": {
+        "operationId": "verifyWebhook",
+        "summary": "Verifikasi penerima webhook",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookVerified"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "webhook_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/{webhook_id}/rotate": {
+      "post": {
+        "operationId": "rotateWebhookSecret",
+        "summary": "Ganti kunci tanda tangan webhook",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookRotated"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "webhook_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/{webhook_id}/disable": {
+      "post": {
+        "operationId": "disableWebhook",
+        "summary": "Hentikan pengiriman webhook",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDisabled"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "webhook_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/{webhook_id}/history": {
+      "get": {
+        "operationId": "getWebhookHistory",
+        "summary": "Baca riwayat webhook cabang",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "webhook_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/{webhook_id}/deliveries/{delivery_id}/retry": {
+      "post": {
+        "operationId": "retryWebhookDelivery",
+        "summary": "Antrekan kembali pengiriman gagal permanen",
+        "security": [
+          {
+            "merchantSession": []
+          },
+          {
+            "integrationOAuth": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookRetryQueued"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "x-integration-rate-limit": {
+          "perMinute": 30,
+          "perUtcDay": 500,
+          "key": "connection"
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "webhook_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "delivery_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MoneyIdr": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991,
+        "description": "Rupiah utuh dan bertanda. Jumlah dan saldo menggunakan bilangan bulat."
+      },
+      "QuantityMilli": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991,
+        "description": "Seribu sama dengan satu unit. Contoh 250 berarti 0,25 kg jika satuannya kg."
+      },
+      "RegisterMerchantRequest": {
+        "type": "object",
+        "required": [
+          "merchant_name",
+          "outlet_name",
+          "sector",
+          "owner_name",
+          "email",
+          "password",
+          "device_name"
+        ],
+        "properties": {
+          "merchant_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "sector": {
+            "$ref": "#/components/schemas/SectorCode"
+          },
+          "owner_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "email": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "password": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "device_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "timezone": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "device_name"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "password": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "device_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "CreateStaffDeviceRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password",
+          "role",
+          "device_name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "email": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "password": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "device_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "AuthContextDto": {
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at",
+          "offline_valid_until",
+          "merchant_id",
+          "merchant_name",
+          "outlet_id",
+          "outlet_name",
+          "sector",
+          "currency",
+          "timezone",
+          "user_id",
+          "user_name",
+          "role",
+          "device_id",
+          "device_name",
+          "latest_outlet_seq"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offline_valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "merchant_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "sector": {
+            "$ref": "#/components/schemas/SectorCode"
+          },
+          "currency": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "timezone": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "user_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "user_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "device_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "device_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "latest_outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ProductDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "merchant_id",
+          "outlet_id",
+          "sku",
+          "barcode",
+          "name",
+          "category",
+          "unit",
+          "price_idr",
+          "cost_idr",
+          "stock_milli",
+          "min_stock_milli",
+          "active",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "sku": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "category": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "unit": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "price_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "stock_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "min_stock_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateProductRequest": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "sku",
+          "name",
+          "category",
+          "unit",
+          "price_idr",
+          "cost_idr",
+          "opening_stock_milli",
+          "min_stock_milli"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "sku": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "category": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "unit": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "price_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "opening_stock_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "min_stock_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          }
+        }
+      },
+      "StockAdjustmentRequest": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "product_id",
+          "delta_milli",
+          "reason"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "product_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "delta_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "reason": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "unit_cost_idr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyIdr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "CatalogResponse": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "outlet_id",
+          "latest_outlet_seq",
+          "server_time",
+          "products"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "latest_outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDto"
+            }
+          }
+        }
+      },
+      "SaleLineInputDto": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "quantity_milli"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "quantity_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "discount_idr": {
+            "$ref": "#/components/schemas/MoneyIdr",
+            "default": 0
+          },
+          "custom_unit_price_idr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyIdr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PushCashSaleCommand": {
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "idempotency_key",
+          "client_created_at",
+          "was_offline",
+          "items",
+          "order_discount_idr",
+          "tax_bps",
+          "cash_tendered_idr"
+        ],
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "client_created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "was_offline": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleLineInputDto"
+            }
+          },
+          "order_discount_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "tax_bps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cash_tendered_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SaleItemReceiptDto": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "sku",
+          "name",
+          "unit",
+          "quantity_milli",
+          "unit_price_idr",
+          "unit_cost_idr",
+          "discount_idr",
+          "line_total_idr",
+          "line_cogs_idr"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "sku": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "unit": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "quantity_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "unit_price_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "unit_cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "discount_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "line_total_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "line_cogs_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          }
+        }
+      },
+      "SaleTransactionDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "receipt_number",
+          "merchant_id",
+          "outlet_id",
+          "device_id",
+          "cashier_user_id",
+          "idempotency_key",
+          "status",
+          "sync_state",
+          "payment_method",
+          "payment_verification",
+          "subtotal_idr",
+          "discount_idr",
+          "tax_idr",
+          "grand_total_idr",
+          "total_cogs_idr",
+          "gross_profit_idr",
+          "cash_tendered_idr",
+          "change_idr",
+          "was_offline",
+          "reconciliation_required",
+          "note",
+          "client_created_at",
+          "accepted_at",
+          "outlet_seq",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "receipt_number": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "device_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "cashier_user_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "status": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "sync_state": {
+            "$ref": "#/components/schemas/OfflineTxState"
+          },
+          "payment_method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "payment_verification": {
+            "$ref": "#/components/schemas/PaymentVerificationState"
+          },
+          "subtotal_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "discount_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "tax_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "grand_total_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "total_cogs_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "gross_profit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "cash_tendered_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "change_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "was_offline": {
+            "type": "boolean"
+          },
+          "reconciliation_required": {
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "client_created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleItemReceiptDto"
+            }
+          }
+        }
+      },
+      "PushSaleResponse": {
+        "type": "object",
+        "required": [
+          "deduplicated",
+          "transaction",
+          "updated_stock",
+          "journal_entry_id",
+          "outlet_seq"
+        ],
+        "properties": {
+          "deduplicated": {
+            "type": "boolean"
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/SaleTransactionDto"
+          },
+          "updated_stock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductStockSnapshot"
+            }
+          },
+          "journal_entry_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ProductStockSnapshot": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "stock_milli",
+          "reconciliation_required"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "stock_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "reconciliation_required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RefundSaleRequest": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "reason"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "reason": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "RefundSaleResponse": {
+        "type": "object",
+        "required": [
+          "deduplicated",
+          "original_transaction_id",
+          "refund_journal_entry_id",
+          "refunded_amount_idr",
+          "restored_stock",
+          "outlet_seq"
+        ],
+        "properties": {
+          "deduplicated": {
+            "type": "boolean"
+          },
+          "original_transaction_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "refund_journal_entry_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "refunded_amount_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "restored_stock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductStockSnapshot"
+            }
+          },
+          "outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SyncEventEnvelope": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "outlet_seq",
+          "merchant_id",
+          "outlet_id",
+          "device_id",
+          "actor_id",
+          "event_type",
+          "schema_version",
+          "entity_id",
+          "entity_version",
+          "client_timestamp",
+          "accepted_at",
+          "idempotency_key",
+          "payload"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "device_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "actor_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "event_type": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "schema_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "entity_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "entity_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "client_timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "payload": {}
+        }
+      },
+      "SyncPullResponse": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "outlet_id",
+          "after_seq",
+          "latest_outlet_seq",
+          "events"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "after_seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "latest_outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncEventEnvelope"
+            }
+          }
+        }
+      },
+      "AccountBalanceDto": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "category",
+          "debit_total_idr",
+          "credit_total_idr",
+          "net_balance_idr"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "category": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "debit_total_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "credit_total_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "net_balance_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          }
+        }
+      },
+      "FinancialReportSummaryDto": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "outlet_id",
+          "generated_at",
+          "latest_outlet_seq",
+          "sales_count",
+          "refunded_count",
+          "gross_sales_idr",
+          "returns_idr",
+          "net_revenue_idr",
+          "total_cogs_idr",
+          "gross_profit_idr",
+          "tax_collected_idr",
+          "cash_balance_idr",
+          "inventory_value_idr",
+          "trial_balance_debit_idr",
+          "trial_balance_credit_idr",
+          "trial_balance_balanced",
+          "inventory_ledger_reconciled",
+          "inventory_discrepancy_count",
+          "pending_reconciliation_sales",
+          "accounts"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latest_outlet_seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sales_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refunded_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "gross_sales_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "returns_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "net_revenue_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "total_cogs_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "gross_profit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "tax_collected_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "cash_balance_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "inventory_value_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "trial_balance_debit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "trial_balance_credit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "trial_balance_balanced": {
+            "type": "boolean"
+          },
+          "inventory_ledger_reconciled": {
+            "type": "boolean"
+          },
+          "inventory_discrepancy_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending_reconciliation_sales": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountBalanceDto"
+            }
+          }
+        }
+      },
+      "InventoryMovementDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "sku",
+          "product_name",
+          "movement_type",
+          "quantity_delta_milli",
+          "unit_cost_idr",
+          "reference_id",
+          "note",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "product_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "sku": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "product_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "movement_type": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "quantity_delta_milli": {
+            "$ref": "#/components/schemas/QuantityMilli"
+          },
+          "unit_cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "reference_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "JournalLineDto": {
+        "type": "object",
+        "required": [
+          "account_code",
+          "account_name",
+          "debit_idr",
+          "credit_idr"
+        ],
+        "properties": {
+          "account_code": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "account_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "debit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "credit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          }
+        }
+      },
+      "JournalEntryDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "entry_type",
+          "reference_id",
+          "description",
+          "total_debit_idr",
+          "total_credit_idr",
+          "created_at",
+          "lines"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "entry_type": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "reference_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "description": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "total_debit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "total_credit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JournalLineDto"
+            }
+          }
+        }
+      },
+      "ApiErrorBody": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "message": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "details": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ProductCostInput": {
+        "type": "object",
+        "required": [
+          "material_cost_idr",
+          "packaging_cost_idr",
+          "direct_labor_idr",
+          "overhead_idr",
+          "yield_units",
+          "target_margin_pct"
+        ],
+        "properties": {
+          "material_cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "packaging_cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "direct_labor_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "overhead_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "yield_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "target_margin_pct": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ProductCostResult": {
+        "type": "object",
+        "required": [
+          "total_batch_cost_idr",
+          "hpp_per_unit_idr",
+          "recommended_selling_price_idr",
+          "gross_profit_per_unit_idr",
+          "target_margin_pct",
+          "disclaimer"
+        ],
+        "properties": {
+          "total_batch_cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "hpp_per_unit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "recommended_selling_price_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "gross_profit_per_unit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "target_margin_pct": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "disclaimer": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "ProfitMarginInput": {
+        "type": "object",
+        "required": [
+          "selling_price_idr",
+          "cost_idr"
+        ],
+        "properties": {
+          "selling_price_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          }
+        }
+      },
+      "ProfitMarginResult": {
+        "type": "object",
+        "required": [
+          "gross_profit_idr",
+          "margin_bps",
+          "markup_bps",
+          "margin_display",
+          "markup_display",
+          "health_note"
+        ],
+        "properties": {
+          "gross_profit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "margin_bps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "markup_bps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "margin_display": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "markup_display": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "health_note": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "BreakEvenInput": {
+        "type": "object",
+        "required": [
+          "monthly_fixed_cost_idr",
+          "selling_price_per_unit_idr",
+          "variable_cost_per_unit_idr"
+        ],
+        "properties": {
+          "monthly_fixed_cost_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "selling_price_per_unit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "variable_cost_per_unit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          }
+        }
+      },
+      "BreakEvenResult": {
+        "type": "object",
+        "required": [
+          "contribution_margin_per_unit_idr",
+          "break_even_units",
+          "break_even_revenue_idr",
+          "daily_units_target_30d",
+          "summary_id"
+        ],
+        "properties": {
+          "contribution_margin_per_unit_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "break_even_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "break_even_revenue_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "daily_units_target_30d": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "summary_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "ReorderPointInput": {
+        "type": "object",
+        "required": [
+          "avg_daily_sales_units",
+          "max_daily_sales_units",
+          "avg_lead_time_days",
+          "max_lead_time_days",
+          "current_stock_units"
+        ],
+        "properties": {
+          "avg_daily_sales_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "max_daily_sales_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avg_lead_time_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "max_lead_time_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current_stock_units": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ReorderPointResult": {
+        "type": "object",
+        "required": [
+          "safety_stock_units",
+          "reorder_point_units",
+          "estimated_days_until_stockout",
+          "recommended_order_qty_units",
+          "action_required"
+        ],
+        "properties": {
+          "safety_stock_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reorder_point_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimated_days_until_stockout": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recommended_order_qty_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action_required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommissionInput": {
+        "type": "object",
+        "required": [
+          "gross_sales_idr",
+          "commission_bps",
+          "fixed_bonus_idr"
+        ],
+        "properties": {
+          "gross_sales_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "commission_bps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fixed_bonus_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          }
+        }
+      },
+      "CommissionResult": {
+        "type": "object",
+        "required": [
+          "percentage_commission_idr",
+          "total_commission_idr"
+        ],
+        "properties": {
+          "percentage_commission_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "total_commission_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          }
+        }
+      },
+      "SectorBenchmarkResult": {
+        "type": "object",
+        "required": [
+          "sector",
+          "available",
+          "suppression_reason",
+          "cohort_merchant_count",
+          "benchmark_avg_revenue_idr",
+          "benchmark_avg_margin_bps",
+          "merchant_revenue_idr",
+          "merchant_margin_bps"
+        ],
+        "properties": {
+          "sector": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "suppression_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cohort_merchant_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "benchmark_avg_revenue_idr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyIdr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "benchmark_avg_margin_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merchant_revenue_idr": {
+            "$ref": "#/components/schemas/MoneyIdr"
+          },
+          "merchant_margin_bps": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SectorCode": {
+        "type": "string",
+        "enum": [
+          "food_beverage",
+          "retail",
+          "laundry",
+          "carwash",
+          "salon"
+        ]
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "admin",
+          "finance",
+          "outlet_manager",
+          "supervisor",
+          "cashier",
+          "warehouse",
+          "kitchen",
+          "service_staff"
+        ]
+      },
+      "OfflineTxState": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "LOCALLY_COMMITTED",
+          "HUB_CONFIRMED",
+          "PENDING_CLOUD_SYNC",
+          "SYNCING",
+          "CLOUD_CONFIRMED",
+          "RECONCILIATION_REQUIRED"
+        ]
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "enum": [
+          "CASH",
+          "QRIS_DYNAMIC",
+          "QRIS_STATIC_MANUAL",
+          "BANK_TRANSFER",
+          "CARD",
+          "E_WALLET",
+          "CREDIT"
+        ]
+      },
+      "PaymentVerificationState": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "PAID_VERIFIED",
+          "MANUALLY_CONFIRMED",
+          "FAILED",
+          "EXPIRED",
+          "REFUNDED",
+          "RECONCILED"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "server_time",
+          "d1_connected"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "new-system-pos"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "d1_connected": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MerchantSession": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "outlet_id",
+          "user_id",
+          "device_id",
+          "role",
+          "server_time"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "user_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "device_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StockAdjustmentResponse": {
+        "type": "object",
+        "required": [
+          "deduplicated",
+          "stock",
+          "outlet_seq"
+        ],
+        "properties": {
+          "deduplicated": {
+            "type": "boolean"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/ProductStockSnapshot"
+          },
+          "outlet_seq": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "CreateProductResponse": {
+        "type": "object",
+        "required": [
+          "deduplicated",
+          "product",
+          "outlet_seq"
+        ],
+        "properties": {
+          "deduplicated": {
+            "type": "boolean"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductDto"
+          },
+          "outlet_seq": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SalesPage": {
+        "type": "object",
+        "required": [
+          "sales",
+          "next_before_seq"
+        ],
+        "properties": {
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleTransactionDto"
+            }
+          },
+          "next_before_seq": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "InventoryLedger": {
+        "type": "object",
+        "required": [
+          "movements"
+        ],
+        "properties": {
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InventoryMovementDto"
+            }
+          }
+        }
+      },
+      "FinancialJournals": {
+        "type": "object",
+        "required": [
+          "journals"
+        ],
+        "properties": {
+          "journals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JournalEntryDto"
+            }
+          }
+        }
+      },
+      "InventorySummary": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "outlet_id",
+          "generated_at",
+          "counts"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "outlet_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "active_products",
+              "low_stock_products",
+              "negative_stock_products"
+            ],
+            "properties": {
+              "active_products": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "low_stock_products": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "negative_stock_products": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "DataPreferencesRequest": {
+        "type": "object",
+        "required": [
+          "analytics_opt_in"
+        ],
+        "properties": {
+          "analytics_opt_in": {
+            "type": "boolean"
+          },
+          "ai_assistant_opt_in": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "DataPreferencesResponse": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "analytics_opt_in",
+          "ai_assistant_opt_in",
+          "updated_at"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "analytics_opt_in": {
+            "type": "boolean"
+          },
+          "ai_assistant_opt_in": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "QuizSubmission": {
+        "type": "object",
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "QuizResult": {
+        "type": "object",
+        "required": [
+          "lesson_id",
+          "learner_id",
+          "total_questions",
+          "correct_answers",
+          "score_pct",
+          "passed",
+          "progress_persisted"
+        ],
+        "properties": {
+          "lesson_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "learner_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "total_questions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correct_answers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "score_pct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "progress_persisted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RedirectUri": {
+        "type": "string",
+        "format": "uri",
+        "pattern": "^https://"
+      },
+      "ScopeList": {
+        "type": "string",
+        "description": "Daftar izin dipisahkan spasi. Izin yang didukung adalah sales:read, products:read, products:write, inventory:read, finance:read, reports:read dan webhooks:manage."
+      },
+      "RegisterIntegrationApp": {
+        "type": "object",
+        "required": [
+          "display_name",
+          "redirect_uri",
+          "scope"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "redirect_uri": {
+            "$ref": "#/components/schemas/RedirectUri"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeList"
+          }
+        }
+      },
+      "IntegrationApp": {
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "redirect_uri",
+          "allowed_scopes",
+          "created_at",
+          "revoked_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "display_name": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "redirect_uri": {
+            "$ref": "#/components/schemas/RedirectUri"
+          },
+          "allowed_scopes": {
+            "$ref": "#/components/schemas/ScopeList"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IntegrationApps": {
+        "type": "object",
+        "required": [
+          "apps"
+        ],
+        "properties": {
+          "apps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationApp"
+            }
+          }
+        }
+      },
+      "IntegrationConnection": {
+        "type": "object",
+        "required": [
+          "id",
+          "app_id",
+          "scopes",
+          "connected_at",
+          "revoked_at",
+          "last_used_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "app_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "scopes": {
+            "$ref": "#/components/schemas/ScopeList"
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IntegrationConnections": {
+        "type": "object",
+        "required": [
+          "connections"
+        ],
+        "properties": {
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationConnection"
+            }
+          }
+        }
+      },
+      "IntegrationAuthorizationRequest": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "redirect_uri",
+          "response_type",
+          "code_challenge",
+          "code_challenge_method",
+          "scope",
+          "state"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "redirect_uri": {
+            "$ref": "#/components/schemas/RedirectUri"
+          },
+          "response_type": {
+            "type": "string",
+            "enum": [
+              "code"
+            ]
+          },
+          "code_challenge": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "code_challenge_method": {
+            "type": "string",
+            "enum": [
+              "S256"
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeList"
+          },
+          "state": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 256
+          }
+        }
+      },
+      "IntegrationAuthorizationResult": {
+        "type": "object",
+        "required": [
+          "code",
+          "state",
+          "redirect_uri",
+          "scope",
+          "expires_in"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "state": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "redirect_uri": {
+            "$ref": "#/components/schemas/RedirectUri"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeList"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "IntegrationTokenRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "grant_type",
+              "client_id",
+              "redirect_uri",
+              "code",
+              "code_verifier"
+            ],
+            "properties": {
+              "grant_type": {
+                "type": "string",
+                "enum": [
+                  "authorization_code"
+                ]
+              },
+              "client_id": {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              "redirect_uri": {
+                "$ref": "#/components/schemas/RedirectUri"
+              },
+              "code": {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              "code_verifier": {
+                "type": "string",
+                "minLength": 43,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "grant_type",
+              "client_id",
+              "refresh_token"
+            ],
+            "properties": {
+              "grant_type": {
+                "type": "string",
+                "enum": [
+                  "refresh_token"
+                ]
+              },
+              "client_id": {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              },
+              "refresh_token": {
+                "type": "string",
+                "default": "Asia/Jakarta"
+              }
+            }
+          }
+        ]
+      },
+      "IntegrationTokenResponse": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "refresh_token",
+          "scope",
+          "token_type",
+          "expires_in"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "refresh_token": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeList"
+          },
+          "token_type": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "OAuthError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "invalid_grant",
+              "invalid_request"
+            ]
+          },
+          "error_description": {
+            "type": "string",
+            "default": "Asia/Jakarta"
+          }
+        }
+      },
+      "Revoked": {
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "properties": {
+          "revoked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WebhookRegistration": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "transaction.completed",
+                "transaction.refunded",
+                "product.created",
+                "inventory.updated"
+              ]
+            }
+          }
+        },
+        "required": [
+          "url",
+          "events"
+        ]
+      },
+      "WebhookRegistered": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "signing_secret": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "signing_secret",
+          "verified"
+        ]
+      },
+      "WebhookVerified": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "verified"
+        ]
+      },
+      "WebhookRotated": {
+        "type": "object",
+        "properties": {
+          "signing_secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "signing_secret"
+        ]
+      },
+      "WebhookDisabled": {
+        "type": "object",
+        "properties": {
+          "disabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disabled"
+        ]
+      },
+      "WebhookRetryQueued": {
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "boolean"
+          },
+          "delivery_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "queued",
+          "delivery_id"
+        ]
+      },
+      "WebhookHistory": {
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "events": {
+                "type": "string"
+              },
+              "merchant_id": {
+                "type": "string"
+              },
+              "outlet_id": {
+                "type": "string"
+              },
+              "cursor_seq": {
+                "type": "integer"
+              },
+              "verified_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "disabled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "url",
+              "events",
+              "merchant_id",
+              "outlet_id",
+              "cursor_seq",
+              "verified_at",
+              "disabled_at"
+            ]
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "event_id": {
+                  "type": "string"
+                },
+                "event_type": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "sending",
+                    "delivered",
+                    "dead"
+                  ]
+                },
+                "attempts": {
+                  "type": "integer"
+                },
+                "due_at": {
+                  "type": "integer"
+                },
+                "last_http_status": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "event_id",
+                "event_type",
+                "status",
+                "attempts",
+                "due_at",
+                "last_http_status",
+                "updated_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "subscription",
+          "deliveries"
+        ]
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Masukan tidak valid",
+        "headers": {
+          "X-Request-ID": {
+            "description": "ID korelasi yang dibuat server.",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Jakarta"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Kredensial tidak valid atau kedaluwarsa",
+        "headers": {
+          "X-Request-ID": {
+            "description": "ID korelasi yang dibuat server.",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Jakarta"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Operasi di luar izin atau lingkup",
+        "headers": {
+          "X-Request-ID": {
+            "description": "ID korelasi yang dibuat server.",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Jakarta"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Sumber daya tidak ditemukan",
+        "headers": {
+          "X-Request-ID": {
+            "description": "ID korelasi yang dibuat server.",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Jakarta"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Benturan data. Periksa transaksi atau kunci idempotensi sebelum mencoba ulang.",
+        "headers": {
+          "X-Request-ID": {
+            "description": "ID korelasi yang dibuat server.",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Jakarta"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "Error429": {
+        "description": "Batas penggunaan tercapai",
+        "headers": {
+          "X-Request-ID": {
+            "description": "ID korelasi yang dibuat server.",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Jakarta"
+            }
+          },
+          "Retry-After": {
+            "description": "Detik sebelum mencoba kembali.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Operasi gagal di server",
+        "headers": {
+          "X-Request-ID": {
+            "description": "ID korelasi yang dibuat server.",
+            "schema": {
+              "type": "string",
+              "default": "Asia/Jakarta"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "merchantSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token sesi pengguna usaha dari /api/v1/auth/login. Peran dan cabang diperiksa pada setiap permintaan."
+      },
+      "integrationOAuth": {
+        "type": "oauth2",
+        "description": "Persetujuan pengelola di browser, pertukaran kode PKCE S256 dan refresh token per koneksi.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "/integrations/authorize",
+            "tokenUrl": "/api/v1/integrations/oauth/token",
+            "refreshUrl": "/api/v1/integrations/oauth/token",
+            "scopes": {
+              "sales:read": "Baca transaksi terkonfirmasi",
+              "products:read": "Baca katalog cabang",
+              "products:write": "Buat produk di cabang",
+              "inventory:read": "Baca persediaan cabang",
+              "finance:read": "Baca jurnal cabang",
+              "reports:read": "Baca ringkasan usaha per cabang",
+              "webhooks:manage": "Kelola webhook per cabang"
+            }
+          }
+        }
+      }
+    }
+  }
+}

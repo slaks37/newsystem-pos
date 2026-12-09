@@ -131,7 +131,19 @@ async function main() {
 
     // 7. Reconnect Device A -> automatic exactly-once sync -> Device B receives Stok: 7 -> Reports reconcile!
     console.log("  [7/7] Reconnecting Device A -> auto-sync -> Device B & Owner Reports reconcile...");
+    let quotaHit = false;
+    await pageA.route('**/api/v1/sync/push', (route) => {
+      quotaHit = true;
+      return route.fulfill({ status: 429, contentType: 'application/json',
+        body: JSON.stringify({ code: 'DAILY_QUOTA', message: 'Batas layanan sementara tercapai' }) });
+    });
     await ctxA.setOffline(false);
+    await pageA.evaluate(() => window.dispatchEvent(new Event("online")));
+    await pageA.getByText(/Batas layanan sementara tercapai/).first().waitFor();
+    await pageA.getByText("Kapasitas Terbatas", { exact: true }).first().waitFor();
+    assert.ok(quotaHit);
+    assert.equal(await pageA.locator('[data-testid="outbox-pending-badge"]').count(), 1);
+    await pageA.unroute('**/api/v1/sync/push');
     await pageA.evaluate(() => window.dispatchEvent(new Event("online")));
 
     // Wait for outbox badge to disappear (0 pending)
@@ -165,7 +177,7 @@ async function main() {
     console.log("\nALL 7/7 DUAL-DEVICE CHROME E2E SCENARIOS PASSED!\n");
     console.log(`  Verified Revenue: Rp75.000 | COGS: Rp30.000 | Gross Profit: Rp45.000`);
     console.log(`  Verified Trial Balance: SEIMBANG | Inventory Ledger: TERREKONSILIASI`);
-    console.log(`  Verified Offline Survival Across Reload + Real-Time Device B Sync: PASS\n`);
+    console.log(`  Verified Offline Reload, Simulated Quota Recovery and Real-Time Device B Sync: PASS\n`);
   } finally {
     await browser.close();
   }

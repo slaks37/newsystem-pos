@@ -16,3 +16,5 @@
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+/sdk/typescript/dist
+.dev.vars.*

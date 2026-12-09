@@ -1,5 +1,8 @@
 # KarsaOS — Cloudflare Free Tier Limits & Capacity Model
 
+Model berikut berasal dari perencanaan awal. Ukuran bundle terbaru dan skenario lokal ada di [bukti P0](TEST_EVIDENCE.md). Proyeksi jumlah kasir dan biaya di bawah bukan hasil pengukuran hosted. Hitung ulang dengan data nyata dan batas resmi sebelum keputusan kapasitas. [Batas Workers](https://developers.cloudflare.com/workers/platform/limits/), [batas D1](https://developers.cloudflare.com/d1/platform/limits/)
+
+
 Verified against official Cloudflare Workers / D1 / Durable Objects / R2 documentation (checked 2026-12-09). Quotas are stored in a configurable model (`infrastructure/cloudflare/capacity-model.json`), never hardcoded in business logic.
 
 ## 1. Verified Cloudflare Free Plan Allowances

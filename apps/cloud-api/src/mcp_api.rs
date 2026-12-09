@@ -595,8 +595,7 @@ async fn execute_merchant_tool(
         }
         "list_transactions" => {
             let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(20).min(50) as usize;
-            let mut sales = db::list_sales(db, claims).await?;
-            sales.truncate(limit);
+            let sales = db::list_sales(db, claims, None, limit as i64, None).await?;
             let latest_seq = sales.first().map(|s| s.outlet_seq).unwrap_or(0);
             Ok(McpAnalyticalEnvelope::new(
                 &claims.merchant_id,
@@ -613,10 +612,8 @@ async fn execute_merchant_tool(
                 .get("transaction_id")
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| ApiFailure::bad_request("transaction_id is required"))?;
-            let sales = db::list_sales(db, claims).await?;
-            let found = sales
-                .into_iter()
-                .find(|s| s.id == tx_id)
+            let found = db::list_sales(db, claims, None, 1, Some(tx_id)).await?
+                .pop()
                 .ok_or_else(|| ApiFailure::not_found("Transaction not found in authorized outlet"))?;
             let seq = found.outlet_seq;
             Ok(McpAnalyticalEnvelope::new(

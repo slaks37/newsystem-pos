@@ -4,7 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-export CARGO_HTTP_CAINFO="${SSL_CERT_FILE:-}"
+if [ -n "${SSL_CERT_FILE:-}" ]; then
+  export CARGO_HTTP_CAINFO="$SSL_CERT_FILE"
+fi
 PROFILE="${KARSA_BUILD_PROFILE:-release}"
 
 echo "[karsa-web] Building Leptos CSR WASM ($PROFILE)..."
