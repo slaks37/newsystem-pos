@@ -1,0 +1,124 @@
+use karsa_shared_types::{BankTender, MoneyIdr};
+
+use leptos::prelude::*;
+
+use super::browser_is_online;
+
+#[derive(Clone, Copy)]
+pub(super) struct BankCheckout {
+    pub enabled: RwSignal<bool>,
+    pub confirmed: RwSignal<bool>,
+    amount: RwSignal<String>,
+    reference: RwSignal<String>,
+}
+
+impl BankCheckout {
+    pub(super) fn new() -> Self {
+        Self {
+            enabled: RwSignal::new(false),
+            confirmed: RwSignal::new(false),
+            amount: RwSignal::new(String::new()),
+            reference: RwSignal::new(String::new()),
+        }
+    }
+
+    fn parse_amount(raw: &str) -> Option<i64> {
+        raw.trim().parse().ok()
+    }
+
+    pub(super) fn cash_due(self, total: i64) -> i64 {
+        if self.enabled.get() {
+            if let Some(amount) = self
+                .amount
+                .with(|raw| Self::parse_amount(raw))
+                .filter(|bank| (1..total).contains(bank))
+            {
+                return total - amount;
+            }
+        }
+        total
+    }
+
+    pub(super) fn clear(self) {
+        self.enabled.set(false);
+        self.confirmed.set(false);
+        self.amount.set(String::new());
+        self.reference.set(String::new());
+    }
+
+    pub(super) fn selection(self, total: i64) -> Result<Option<BankTender>, &'static str> {
+        if !self.enabled.get_untracked() {
+            return Ok(None);
+        }
+        if !browser_is_online() {
+            return Err("Sambungkan perangkat untuk mencatat transfer bank.");
+        }
+        if !self.confirmed.get_untracked() {
+            return Err("Konfirmasikan penerimaan transfer bank sebelum menyimpan.");
+        }
+        let Some(amount_idr) = self
+            .amount
+            .with_untracked(|raw| Self::parse_amount(raw))
+            .filter(|bank| (1..total).contains(bank))
+        else {
+            return Err("Isi porsi transfer yang positif dan lebih kecil dari total.");
+        };
+        let reference = self.reference.get_untracked().trim().to_owned();
+        if reference.is_empty() || reference.len() > 100 || reference.chars().any(char::is_control)
+        {
+            return Err("Isi referensi transfer bank yang valid.");
+        }
+        Ok(Some(BankTender {
+            amount_idr,
+            reference,
+        }))
+    }
+}
+
+#[component]
+pub(super) fn BankTenderFields(
+    bank: BankCheckout,
+    busy: RwSignal<bool>,
+    offline: Signal<bool>,
+    cash_due: Memo<i64>,
+) -> impl IntoView {
+    const FIELD: &str = "min-w-0 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs";
+    view! {
+        <fieldset class="space-y-2 rounded-lg bg-slate-50 p-2" disabled=move || busy.get()>
+            <label class="flex items-center gap-2 text-xs font-medium">
+                <input type="checkbox" data-testid="pos-bank-enabled"
+                    prop:checked=move || bank.enabled.get()
+                    disabled=move || offline.get() && !bank.enabled.get()
+                    on:change=move |event| {
+                        if event_target_checked(&event) { bank.enabled.set(true); } else { bank.clear(); }
+                    } />
+                "Gabungkan dengan transfer bank"
+            </label>
+            {move || bank.enabled.get().then(|| view! {
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="grid gap-1 text-xs">"Nominal transfer (Rp)"
+                        <input class=FIELD inputmode="numeric" maxlength="16" prop:value=move || bank.amount.get() on:input=move |event| {
+                            bank.amount.set(event_target_value(&event));
+                            bank.confirmed.set(false);
+                        } />
+                    </label>
+                    <label class="grid gap-1 text-xs">"Referensi transfer masuk"
+                        <input class=FIELD maxlength="100" prop:value=move || bank.reference.get() on:input=move |event| {
+                            bank.reference.set(event_target_value(&event));
+                            bank.confirmed.set(false);
+                        } />
+                    </label>
+                </div>
+                <label class="flex items-center gap-2 text-xs">
+                    <input type="checkbox" data-testid="pos-bank-confirmed" prop:checked=move || bank.confirmed.get()
+                        disabled=move || offline.get()
+                        on:change=move |event| bank.confirmed.set(event_target_checked(&event)) />
+                    "Dana transfer sudah diterima"
+                </label>
+                <p class="text-xs font-semibold" data-testid="pos-cash-due">
+                    "Porsi tunai " {move || MoneyIdr(cash_due.get()).format_idr()}
+                </p>
+            })}
+        </fieldset>
+    }
+}

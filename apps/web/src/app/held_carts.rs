@@ -18,15 +18,22 @@ pub(super) struct HeldCarts {
     saved: RwSignal<Vec<HeldCart>>,
     busy: RwSignal<bool>,
     cash_input: RwSignal<String>,
+    bank_confirmed: RwSignal<bool>,
 }
 
 impl HeldCarts {
-    pub(super) fn new(state: AppState, busy: RwSignal<bool>, cash_input: RwSignal<String>) -> Self {
+    pub(super) fn new(
+        state: AppState,
+        busy: RwSignal<bool>,
+        cash_input: RwSignal<String>,
+        bank_confirmed: RwSignal<bool>,
+    ) -> Self {
         Self {
             state,
             saved: RwSignal::new(Vec::new()),
             busy,
             cash_input,
+            bank_confirmed,
         }
     }
 
@@ -59,6 +66,13 @@ impl HeldCarts {
     }
 
     fn hold(self, label: String) {
+        if self.bank_confirmed.get_untracked() {
+            self.state.notify(
+                "Selesaikan pencatatan transfer sebelum menahan keranjang.",
+                true,
+            );
+            return;
+        }
         if self.busy.get_untracked() {
             return;
         }
@@ -223,6 +237,9 @@ pub(super) fn HeldCartsView(workspace: HeldCarts) -> impl IntoView {
                     "Sedang dilanjutkan · " {if cart.label.is_empty() { "Keranjang tersimpan".into() } else { cart.label }}
                 </p>
             })}
+            {move || workspace.bank_confirmed.get().then(|| view! { <p class="text-xs text-slate-600">
+                "Selesaikan pencatatan transfer sebelum menahan keranjang."
+            </p> })}
             <form class="flex flex-wrap items-end gap-2" on:submit=move |event| {
                 event.prevent_default();
                 workspace.hold(label.get_untracked());
@@ -233,7 +250,7 @@ pub(super) fn HeldCartsView(workspace: HeldCarts) -> impl IntoView {
                         on:input=move |event| label.set(event_target_value(&event)) />
                 </label>
                 <button type="submit" class=BUTTON data-testid="btn-hold-cart"
-                    disabled=move || workspace.busy.get() || workspace.state.cart.with(Vec::is_empty)>
+                    disabled=move || workspace.busy.get() || workspace.bank_confirmed.get() || workspace.state.cart.with(Vec::is_empty)>
                     {move || if workspace.state.resumed_cart.with(Option::is_some) { "Simpan kembali" } else { "Tahan keranjang" }}
                 </button>
             </form>

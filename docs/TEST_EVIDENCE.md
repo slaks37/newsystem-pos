@@ -1,5 +1,9 @@
 # Bukti penerimaan New System POS
 
+## Pembayaran gabungan 0.11.0
+
+Suite memeriksa kas dan transfer di satu struk, petugas yang diizinkan, referensi unik, dua permintaan serentak, kembalian per porsi tunai dan refund berpasangan. Pengujian mencocokkan saldo stok, kas shift dan dua akun jurnal. Status transfer dicatat sebagai `MANUALLY_CONFIRMED`. Fixture memakai uang uji. Hasil sandbox dicatat setelah verifikasi SHA.
+
 ## Keranjang tertahan 0.10.0
 
 Chrome menguji penyimpanan tanpa jaringan, reload, pemulihan PPN, simpan ulang, checkout serentak pada dua tab, sinkronisasi dan isolasi setelah ganti akun. P0 juga menguji antrean lama melalui pembaruan Service Worker v3 ke v5. Fixture D1 mencocokkan satu penjualan, pembayaran, mutasi stok, jurnal dan audit untuk ID keranjang yang sama. OpenAPI 1.7 mempertahankan 69 operasi dan kompatibilitas payload tanpa atribut `held_cart_id`. Suite P0 lokal lulus 23 pemeriksaan.

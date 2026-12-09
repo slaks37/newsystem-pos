@@ -151,6 +151,16 @@ export class PosClient {
     return this.request('POST', '/api/v1/inventory/stocktakes' + suffix, JSON.stringify(input), true);
   }
 
+  commitCashSale(input: Schemas['PushCashSaleCommand']): Promise<ApiResponse<Schemas['PushSaleResponse']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A sale idempotency key is required.');
+    return this.request('POST', '/api/v1/sync/push', JSON.stringify(input), true);
+  }
+
+  refundSale(id: string, input: Schemas['RefundSaleRequest']): Promise<ApiResponse<Schemas['RefundSaleResponse']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A refund idempotency key is required.');
+    return this.request('POST', '/api/v1/sales/' + pathSegment(id) + '/refund', JSON.stringify(input), true);
+  }
+
   listSupplierPayables(before?: string): Promise<ApiResponse<Schemas['SupplierPayablePage']>> {
     return this.request('GET', '/api/v1/finance/supplier-payables' + cursorQuery(before));
   }

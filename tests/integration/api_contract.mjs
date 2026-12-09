@@ -224,6 +224,19 @@ await request('POST', payablesRoute + '/{id}/payments/{payment_id}/reverse', {
   body: { idempotency_key: randomUUID(), reason: 'Bukti kontrak pembalik pembayaran' },
 });
 
+const mixedSaleId = randomUUID();
+await request('POST', '/api/v1/sync/push', { token, status: 201, body: {
+  transaction_id: mixedSaleId, idempotency_key: randomUUID(), client_created_at: new Date().toISOString(),
+  was_offline: false, items: [{ product_id: product.product.id, quantity_milli: 1000 }],
+  order_discount_idr: 0, tax_bps: 0, cash_tendered_idr: 22000,
+  bank_tender: { amount_idr: 3000, reference: 'CONTRACT-IN' },
+} });
+await request('POST', '/api/v1/sales/{sale_id}/refund', {
+  token, parameters: { sale_id: mixedSaleId }, body: {
+    idempotency_key: randomUUID(), reason: 'Bukti pembalik kontrak', bank_refund_reference: 'CONTRACT-OUT',
+  },
+});
+
 let attempts = 0;
 const retryClient = new PosClient({
   baseUrl: base.origin,

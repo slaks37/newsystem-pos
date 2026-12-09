@@ -240,3 +240,19 @@ async fn supplier_payable_contract() {
         1
     );
 }
+
+#[tokio::test]
+async fn split_payment_contract() {
+    let Ok(id) = std::env::var("KARSA_TEST_SPLIT_ID") else {
+        return;
+    };
+    let client = fixture_client(ClientOptions::from_env());
+    let sale = client.get_transaction_details(&id).await.unwrap().data;
+    assert_eq!(sale.payment_method, newsystem_pos_sdk::PaymentMethod::Split);
+    assert_eq!(
+        sale.payment_verification,
+        newsystem_pos_sdk::PaymentVerificationState::Refunded
+    );
+    assert_eq!(sale.bank_tender.unwrap().amount_idr, 6000);
+    assert_eq!(sale.bank_refund_reference.as_deref(), Some("OUT-QA-9001"));
+}

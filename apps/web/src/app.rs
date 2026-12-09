@@ -2,6 +2,7 @@
 //! Implements local-first Cashier POS, IndexedDB durable outbox & restart recovery,
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
+mod bank_tender;
 mod expenses;
 mod held_carts;
 mod payables;
@@ -9,6 +10,7 @@ mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
+use bank_tender::{BankCheckout, BankTenderFields};
 use expenses::ExpensesView;
 use held_carts::{HeldCarts, HeldCartsView};
 use payables::SupplierPayablesView;
@@ -1135,11 +1137,16 @@ fn CashierView() -> impl IntoView {
     let apply_ppn = state.cart_apply_ppn;
     let cash_input = RwSignal::new(String::new());
     let checkout_busy = RwSignal::new(false);
+    let bank = BankCheckout::new();
+    let can_record_bank = state
+        .auth
+        .get_untracked()
+        .is_some_and(|auth| auth.role.has_permission(Permission::ManualBankPayment));
     let can_sell = state
         .auth
         .get_untracked()
         .is_some_and(|auth| auth.role.has_permission(Permission::SalesCreate));
-    let held = HeldCarts::new(state, checkout_busy, cash_input);
+    let held = HeldCarts::new(state, checkout_busy, cash_input, bank.confirmed);
     if can_sell {
         Effect::new(move |_| held.reload());
     }
@@ -1178,6 +1185,14 @@ fn CashierView() -> impl IntoView {
         (sub, tax, grand, tax_bps)
     });
 
+    let cash_due = Memo::new(move |_| bank.cash_due(cart_totals.get().2 .0));
+    let offline = Signal::derive(move || state.sync_mode.get() == SyncOperatingMode::Offline);
+    Effect::new(move |_| {
+        if state.cart.with(Vec::is_empty) {
+            bank.clear();
+        }
+    });
+
     let add_to_cart = move |p: ProductDto| {
         if checkout_busy.get_untracked() {
             return;
@@ -1204,17 +1219,26 @@ fn CashierView() -> impl IntoView {
             return;
         }
         let (_, _, grand, tax_bps) = cart_totals.get_untracked();
+        let bank_tender = match bank.selection(grand.0) {
+            Ok(selection) => selection,
+            Err(message) => {
+                state.notify(message, true);
+                return;
+            }
+        };
+        let required_cash =
+            MoneyIdr(grand.0 - bank_tender.as_ref().map_or(0, |tender| tender.amount_idr));
         let tendered: i64 = cash_input
             .get_untracked()
             .trim()
             .replace('.', "")
             .parse()
-            .unwrap_or(grand.0);
-        if tendered < grand.0 {
+            .unwrap_or(required_cash.0);
+        if tendered < required_cash.0 {
             state.notify(
                 format!(
                     "Uang tunai kurang: perlu {}, diterima {}",
-                    grand.format_idr(),
+                    required_cash.format_idr(),
                     MoneyIdr(tendered).format_idr()
                 ),
                 true,
@@ -1241,6 +1265,7 @@ fn CashierView() -> impl IntoView {
             order_discount_idr: 0,
             tax_bps,
             cash_tendered_idr: tendered,
+            bank_tender,
             note: None,
         };
 
@@ -1285,8 +1310,18 @@ fn CashierView() -> impl IntoView {
                 held_cart_id: cmd.held_cart_id.clone(),
                 status: "COMPLETED".into(),
                 sync_state: OfflineTxState::PendingCloudSync,
-                payment_method: PaymentMethod::Cash,
-                payment_verification: PaymentVerificationState::PaidVerified,
+                payment_method: if quote.bank_tender.is_some() {
+                    PaymentMethod::Split
+                } else {
+                    PaymentMethod::Cash
+                },
+                payment_verification: if quote.bank_tender.is_some() {
+                    PaymentVerificationState::ManuallyConfirmed
+                } else {
+                    PaymentVerificationState::PaidVerified
+                },
+                bank_tender: quote.bank_tender.clone(),
+                bank_refund_reference: None,
                 subtotal_idr: quote.subtotal_idr.0,
                 discount_idr: quote.discount_idr.0,
                 tax_idr: quote.tax_idr.0,
@@ -1465,7 +1500,7 @@ fn CashierView() -> impl IntoView {
                         <button
                             type="button"
                             class="text-xs text-slate-500 hover:text-rose-600"
-                            disabled=move || checkout_busy.get()
+                            disabled=move || checkout_busy.get() || bank.confirmed.get()
                             on:click=move |_| {
                                 state.cart.set(Vec::new());
                                 cash_input.set(String::new());
@@ -1579,12 +1614,14 @@ fn CashierView() -> impl IntoView {
                         </div>
                     </div>
 
+                    {can_record_bank.then(|| view! { <BankTenderFields bank=bank busy=checkout_busy offline=offline cash_due=cash_due /> })}
                     <div class="space-y-2">
-                        <label class="block text-xs font-semibold text-slate-700">"Uang Tunai Diterima (Rp)"</label>
+                        <label for="cash-tendered" class="block text-xs font-semibold text-slate-700">"Uang Tunai Diterima (Rp)"</label>
                         <input
                             type="number"
                             min="0"
-                            step="500"
+                            step="1"
+                            id="cash-tendered"
                             data-testid="input-cash-tendered"
                             placeholder="Kosongkan untuk uang pas"
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-teal-600 focus:outline-none"
@@ -1595,7 +1632,7 @@ fn CashierView() -> impl IntoView {
                             <button
                                 type="button"
                                 class="rounded-lg border border-slate-200 py-1.5 font-medium hover:bg-slate-50"
-                                on:click=move |_| cash_input.set(cart_totals.get_untracked().2.0.to_string())
+                                on:click=move |_| cash_input.set(cash_due.get_untracked().to_string())
                             >"Pas"</button>
                             <button
                                 type="button"
@@ -1624,6 +1661,8 @@ fn CashierView() -> impl IntoView {
                     >
                         {move || if checkout_busy.get() {
                             "Menyimpan Transaksi..."
+                        } else if bank.enabled.get() {
+                            "Catat Tunai & Transfer"
                         } else if state.sync_mode.get() == SyncOperatingMode::Offline {
                             "Bayar Tunai (Simpan Offline)"
                         } else {
@@ -1914,6 +1953,10 @@ fn TransactionsView() -> impl IntoView {
         .map(|a| a.role.has_permission(Permission::SalesRefund))
         .unwrap_or(false);
 
+    let can_record_bank_refund = state
+        .auth
+        .get_untracked()
+        .is_some_and(|auth| auth.role.has_permission(Permission::ManualBankPayment));
     view! {
         <div class="space-y-6">
             // Durable Offline Outbox Section
@@ -1990,7 +2033,10 @@ fn TransactionsView() -> impl IntoView {
                                     let tx_id_refund = t.id.clone();
                                     let is_confirmed = t.sync_state == OfflineTxState::CloudConfirmed
                                         || t.sync_state == OfflineTxState::ReconciliationRequired;
-                                    let can_refund_this = can_refund && is_confirmed && t.status == "COMPLETED";
+                                    let bank_payment_amount = t.bank_tender.as_ref().map(|tender| tender.amount_idr);
+                                    let can_refund_this = can_refund && is_confirmed && t.status == "COMPLETED"
+                                        && (bank_payment_amount.is_none() || can_record_bank_refund);
+                                    let cash_refund_amount = t.grand_total_idr - bank_payment_amount.unwrap_or_default();
                                     view! {
                                         <tr>
                                             <td class="px-4 py-2.5 font-mono text-xs font-semibold text-slate-900">
@@ -2025,9 +2071,20 @@ fn TransactionsView() -> impl IntoView {
                                                         class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                                                         on:click=move |_| {
                                                             let Some(auth) = state.auth.get_untracked() else { return; };
+                                                            let bank_refund_reference = if let Some(amount) = bank_payment_amount {
+                                                                let request = format!("Setelah mengembalikan {} tunai dan {} melalui bank, masukkan referensi transfer pengembalian.",
+                                                                    MoneyIdr(cash_refund_amount).format_idr(), MoneyIdr(amount).format_idr());
+                                                                let Some(reference) = web_sys::window().and_then(|window| window.prompt_with_message(&request).ok().flatten()) else { return; };
+                                                                if reference.trim().is_empty() {
+                                                                    state.notify("Isi referensi transfer pengembalian.",true);
+                                                                    return;
+                                                                }
+                                                                Some(reference)
+                                                            } else { None };
                                                             let req = RefundSaleRequest {
                                                                 idempotency_key: new_uuid_v7(),
                                                                 reason: "Refund resmi melalui New System Pos".into(),
+                                                                bank_refund_reference,
                                                             };
                                                             let sid = tx_id_refund.clone();
                                                             spawn_local(async move {
@@ -2040,7 +2097,7 @@ fn TransactionsView() -> impl IntoView {
                                                                 }
                                                             });
                                                         }
-                                                    >"Refund"</button>
+                                                    >{if bank_payment_amount.is_some() { "Catat refund gabungan" } else { "Refund" }}</button>
                                                 })}
                                             </td>
                                         </tr>
@@ -2551,6 +2608,16 @@ fn ReceiptModal() -> impl IntoView {
                                     <span>"TOTAL"</span>
                                     <span>{MoneyIdr(tx.grand_total_idr).format_idr()}</span>
                                 </div>
+                                {tx.bank_tender.clone().map(|tender| view! {
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between"><span>"Transfer bank (manual)"</span>
+                                            <span>{MoneyIdr(tender.amount_idr).format_idr()}</span></div>
+                                        <div class="text-[11px] text-slate-600 break-words">{tender.reference}</div>
+                                    </div>
+                                })}
+                                {tx.bank_refund_reference.clone().map(|reference| view! {
+                                    <p class="text-[11px] text-slate-600 break-words">"Referensi refund " {reference}</p>
+                                })}
                                 <div class="flex justify-between">
                                     <span>"Tunai"</span>
                                     <span>{MoneyIdr(tx.cash_tendered_idr).format_idr()}</span>
@@ -2562,7 +2629,13 @@ fn ReceiptModal() -> impl IntoView {
                             </div>
 
                             <div class="border-t border-dashed border-slate-300 pt-2 text-center text-[11px] space-y-1">
-                                <div class="font-semibold text-emerald-700">"Pembayaran Tunai: LUNAS"</div>
+                                <div class="font-semibold text-emerald-700">
+                                    {match tx.payment_verification {
+                                        PaymentVerificationState::Refunded => "Dana telah dikembalikan",
+                                        PaymentVerificationState::ManuallyConfirmed => "Tunai dan transfer tercatat",
+                                        _ => "Pembayaran Tunai: LUNAS",
+                                    }}
+                                </div>
                                 <div class="text-slate-500" data-testid="receipt-sync-status">{format!("Status Sync: {sync_label}")}</div>
                             </div>
                         </div>

@@ -30,6 +30,8 @@ const checks = {
   'supplier-payments-browser': ['node', 'tests/e2e/supplier_payments.mjs'],
   'held-carts': ['node', 'tests/integration/held_carts.mjs'],
   'held-carts-browser': ['node', 'tests/e2e/held_carts.mjs'],
+  'split-payments': ['node', 'tests/integration/split_payments.mjs'],
+  'split-payments-browser': ['node', 'tests/e2e/split_payments.mjs'],
   ...(environment === 'staging' ? { 'hosted-webhooks': ['node', 'tests/integration/hosted_webhooks.mjs'] } :
     { 'legacy-auth': ['node', 'tests/integration/hosted_legacy.mjs'] }),
 };

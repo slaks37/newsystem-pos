@@ -10,7 +10,7 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | --- | --- | --- |
 | Kasir tunai, barcode katalog, struk, pajak penjualan | STAGING PASS | Desktop Chrome, Cloudflare D1, perangkat kedua, struk dan jurnal. Pengaturan pajak per cabang dan biaya layanan masih PARTIAL. |
 | QRIS dinamis terverifikasi | BLOCKED | Perlu merchant sandbox, kredensial, tanda tangan callback, pengecekan status serta rekonsiliasi penyedia pembayaran. Tidak ada bukti dana masuk. |
-| Pembayaran terpisah, pembayaran sebagian dan uang muka | NOT IMPLEMENTED | Checkout yang diuji memakai satu pembayaran tunai. |
+| Pembayaran terpisah, pembayaran sebagian dan uang muka | PARTIAL | 0.11.0 mencatat tunai dan transfer manual sebagai dua pembayaran. Saldo sebagian, uang muka dan gateway digital belum menjadi bagian alur ini. |
 | Tahan dan lanjutkan transaksi | PARTIAL | 0.10.0 menyimpan draf pada browser dan identitas kasir yang sama. Keranjang lintas perangkat masih terbuka. |
 | Buka/tutup kasir dan rekonsiliasi shift | STAGING PASS | Saldo awal, pergerakan kas, kas fisik, persetujuan independen, laporan dan audit teruji di Chrome dan Cloudflare D1 sandbox. |
 | Retur penuh tunai | LOCAL PASS | Stok dan jurnal dikompensasi, aksi dibatasi peran. |

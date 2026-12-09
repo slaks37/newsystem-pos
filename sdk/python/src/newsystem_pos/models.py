@@ -116,6 +116,7 @@ PushCashSaleCommand = TypedDict('PushCashSaleCommand', {
     'note': NotRequired[Union[str, None]],
     'cashier_shift_id': NotRequired[str],
     'held_cart_id': NotRequired[Union[str, None]],
+    'bank_tender': NotRequired[Union['BankTender', None]],
 })
 
 SaleItemReceiptDto = TypedDict('SaleItemReceiptDto', {
@@ -159,6 +160,8 @@ SaleTransactionDto = TypedDict('SaleTransactionDto', {
     'outlet_seq': int,
     'items': list['SaleItemReceiptDto'],
     'held_cart_id': NotRequired[Union[str, None]],
+    'bank_tender': NotRequired[Union['BankTender', None]],
+    'bank_refund_reference': NotRequired[Union[str, None]],
 })
 
 PushSaleResponse = TypedDict('PushSaleResponse', {
@@ -178,6 +181,7 @@ ProductStockSnapshot = TypedDict('ProductStockSnapshot', {
 RefundSaleRequest = TypedDict('RefundSaleRequest', {
     'idempotency_key': str,
     'reason': str,
+    'bank_refund_reference': NotRequired[Union[str, None]],
 })
 
 RefundSaleResponse = TypedDict('RefundSaleResponse', {
@@ -187,6 +191,7 @@ RefundSaleResponse = TypedDict('RefundSaleResponse', {
     'refunded_amount_idr': 'MoneyIdr',
     'restored_stock': list['ProductStockSnapshot'],
     'outlet_seq': int,
+    'bank_refund_reference': NotRequired[Union[str, None]],
 })
 
 SyncEventEnvelope = TypedDict('SyncEventEnvelope', {
@@ -374,7 +379,7 @@ Role = Literal['owner', 'admin', 'finance', 'outlet_manager', 'supervisor', 'cas
 
 OfflineTxState = Literal['DRAFT', 'LOCALLY_COMMITTED', 'HUB_CONFIRMED', 'PENDING_CLOUD_SYNC', 'SYNCING', 'CLOUD_CONFIRMED', 'RECONCILIATION_REQUIRED']
 
-PaymentMethod = Literal['CASH', 'QRIS_DYNAMIC', 'QRIS_STATIC_MANUAL', 'BANK_TRANSFER', 'CARD', 'E_WALLET', 'CREDIT']
+PaymentMethod = Literal['CASH', 'SPLIT', 'QRIS_DYNAMIC', 'QRIS_STATIC_MANUAL', 'BANK_TRANSFER', 'CARD', 'E_WALLET', 'CREDIT']
 
 PaymentVerificationState = Literal['PENDING', 'PAID_VERIFIED', 'MANUALLY_CONFIRMED', 'FAILED', 'EXPIRED', 'REFUNDED', 'RECONCILED']
 
@@ -889,4 +894,9 @@ RecordSupplierPayment = TypedDict('RecordSupplierPayment', {
 ReverseSupplierPayment = TypedDict('ReverseSupplierPayment', {
     'idempotency_key': str,
     'reason': str,
+})
+
+BankTender = TypedDict('BankTender', {
+    'amount_idr': int,
+    'reference': str,
 })

@@ -217,10 +217,34 @@ pub fn build_cash_sale_journal(
     tax: MoneyIdr,
     total_cogs: MoneyIdr,
 ) -> Result<BalancedJournal, FinanceError> {
-    let cash_received = net_revenue.checked_add(tax)?;
-    let mut lines = Vec::with_capacity(5);
+    build_sale_journal(
+        transaction_id,
+        receipt_number,
+        net_revenue,
+        tax,
+        total_cogs,
+        MoneyIdr::ZERO,
+    )
+}
+
+pub fn build_sale_journal(
+    transaction_id: &str,
+    receipt_number: &str,
+    net_revenue: MoneyIdr,
+    tax: MoneyIdr,
+    total_cogs: MoneyIdr,
+    bank_portion: MoneyIdr,
+) -> Result<BalancedJournal, FinanceError> {
+    let cash_received = net_revenue.checked_add(tax)?.checked_sub(bank_portion)?;
+    let mut lines = Vec::with_capacity(6);
     if cash_received.0 > 0 {
         lines.push(JournalLineSpec::debit(accounts::CASH_OUTLET, cash_received));
+    }
+    if bank_portion.0 > 0 {
+        lines.push(JournalLineSpec::debit(
+            accounts::BANK_SETTLEMENT,
+            bank_portion,
+        ));
     }
     if net_revenue.0 > 0 {
         lines.push(JournalLineSpec::credit(
@@ -239,9 +263,17 @@ pub fn build_cash_sale_journal(
         ));
     }
     BalancedJournal::build(
-        "CASH_SALE",
+        if bank_portion.0 > 0 {
+            "SPLIT_SALE"
+        } else {
+            "CASH_SALE"
+        },
         transaction_id,
-        format!("Penjualan Tunai {receipt_number}"),
+        if bank_portion.0 > 0 {
+            format!("Penjualan Tunai dan Transfer {receipt_number}")
+        } else {
+            format!("Penjualan Tunai {receipt_number}")
+        },
         lines,
     )
 }
@@ -255,8 +287,26 @@ pub fn build_cash_refund_journal(
     tax: MoneyIdr,
     total_cogs: MoneyIdr,
 ) -> Result<BalancedJournal, FinanceError> {
-    let cash_returned = net_revenue.checked_add(tax)?;
-    let mut lines = Vec::with_capacity(5);
+    build_refund_journal(
+        transaction_id,
+        receipt_number,
+        net_revenue,
+        tax,
+        total_cogs,
+        MoneyIdr::ZERO,
+    )
+}
+
+pub fn build_refund_journal(
+    transaction_id: &str,
+    receipt_number: &str,
+    net_revenue: MoneyIdr,
+    tax: MoneyIdr,
+    total_cogs: MoneyIdr,
+    bank_portion: MoneyIdr,
+) -> Result<BalancedJournal, FinanceError> {
+    let cash_returned = net_revenue.checked_add(tax)?.checked_sub(bank_portion)?;
+    let mut lines = Vec::with_capacity(6);
     if net_revenue.0 > 0 {
         lines.push(JournalLineSpec::debit(accounts::SALES_RETURNS, net_revenue));
     }
@@ -269,6 +319,12 @@ pub fn build_cash_refund_journal(
             cash_returned,
         ));
     }
+    if bank_portion.0 > 0 {
+        lines.push(JournalLineSpec::credit(
+            accounts::BANK_SETTLEMENT,
+            bank_portion,
+        ));
+    }
     if total_cogs.0 > 0 {
         lines.push(JournalLineSpec::debit(
             accounts::INVENTORY_ASSET,
@@ -277,9 +333,17 @@ pub fn build_cash_refund_journal(
         lines.push(JournalLineSpec::credit(accounts::COGS_HPP, total_cogs));
     }
     BalancedJournal::build(
-        "CASH_REFUND",
+        if bank_portion.0 > 0 {
+            "SPLIT_REFUND"
+        } else {
+            "CASH_REFUND"
+        },
         transaction_id,
-        format!("Retur & Pengembalian Dana {receipt_number}"),
+        if bank_portion.0 > 0 {
+            format!("Retur Tunai dan Transfer {receipt_number}")
+        } else {
+            format!("Retur & Pengembalian Dana {receipt_number}")
+        },
         lines,
     )
 }

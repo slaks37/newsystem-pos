@@ -237,7 +237,7 @@ export interface paths {
         put?: never;
         /**
          * Simpan transaksi tunai
-         * @description Gunakan ID transaksi dan kunci idempotensi yang sama saat retry. Transaksi offline memakai kebijakan stok usaha yang berlaku.
+         * @description Catat penjualan tunai atau gabungan tunai dan transfer bank yang sudah diterima. Transfer memerlukan izin kasir dan dicatat sebagai MANUALLY_CONFIRMED.
          */
         post: operations["commitCashSale"];
         delete?: never;
@@ -306,7 +306,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Retur penuh transaksi tunai */
+        /**
+         * Retur penuh transaksi tunai
+         * @description Refund penuh dengan jurnal kompensasi. Untuk pembayaran gabungan, sertakan referensi transfer refund yang sudah dilakukan.
+         */
         post: operations["refundSale"];
         delete?: never;
         options?: never;
@@ -1269,6 +1272,7 @@ export interface components {
              * @description Siapkan hanya saat melanjutkan keranjang lokal. Nilai sama dengan transaction_id dan idempotency_key.
              */
             held_cart_id?: string | null;
+            bank_tender?: components["schemas"]["BankTender"] | null;
         };
         SaleItemReceiptDto: {
             /** @default Asia/Jakarta */
@@ -1329,6 +1333,9 @@ export interface components {
              * @description ID asal keranjang tertahan bila transaksi berasal dari fitur tersebut.
              */
             held_cart_id?: string | null;
+            bank_tender?: components["schemas"]["BankTender"] | null;
+            /** @description Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan. */
+            bank_refund_reference?: string | null;
         };
         PushSaleResponse: {
             deduplicated: boolean;
@@ -1350,6 +1357,8 @@ export interface components {
             idempotency_key: string;
             /** @default Asia/Jakarta */
             reason: string;
+            /** @description Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan. */
+            bank_refund_reference?: string | null;
         };
         RefundSaleResponse: {
             deduplicated: boolean;
@@ -1361,6 +1370,8 @@ export interface components {
             restored_stock: components["schemas"]["ProductStockSnapshot"][];
             /** Format: int64 */
             outlet_seq: number;
+            /** @description Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan. */
+            bank_refund_reference?: string | null;
         };
         SyncEventEnvelope: {
             /** @default Asia/Jakarta */
@@ -1597,7 +1608,7 @@ export interface components {
         /** @enum {string} */
         OfflineTxState: "DRAFT" | "LOCALLY_COMMITTED" | "HUB_CONFIRMED" | "PENDING_CLOUD_SYNC" | "SYNCING" | "CLOUD_CONFIRMED" | "RECONCILIATION_REQUIRED";
         /** @enum {string} */
-        PaymentMethod: "CASH" | "QRIS_DYNAMIC" | "QRIS_STATIC_MANUAL" | "BANK_TRANSFER" | "CARD" | "E_WALLET" | "CREDIT";
+        PaymentMethod: "CASH" | "SPLIT" | "QRIS_DYNAMIC" | "QRIS_STATIC_MANUAL" | "BANK_TRANSFER" | "CARD" | "E_WALLET" | "CREDIT";
         /** @enum {string} */
         PaymentVerificationState: "PENDING" | "PAID_VERIFIED" | "MANUALLY_CONFIRMED" | "FAILED" | "EXPIRED" | "REFUNDED" | "RECONCILED";
         Health: {
@@ -2155,6 +2166,11 @@ export interface components {
             /** Format: uuid */
             idempotency_key: string;
             reason: string;
+        };
+        /** @description Bukti transfer bank yang dicatat oleh kasir berwenang. Porsi transfer lebih kecil dari total. */
+        BankTender: {
+            amount_idr: number;
+            reference: string;
         };
     };
     responses: {

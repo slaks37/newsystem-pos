@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] — Kandidat pembayaran gabungan
+
+- Catat pembayaran tunai dan transfer bank yang sudah diterima pada satu struk, dengan referensi transfer unik per cabang.
+- Hitung kembalian dan kas shift dari porsi tunai. Pisahkan jurnal kas dan bank. Pengembalian penuh membutuhkan bukti transfer pengembalian untuk porsi bank.
+- Tambah izin pencatatan bank, audit, penjaga refund D1, OpenAPI 1.8 dan tipe Rust, TypeScript serta Python.
+
 ## [0.10.0] — Kandidat keranjang tertahan
 
 - Tahan, perbarui, lanjutkan, atau batalkan keranjang dari browser kasir, termasuk saat offline dan setelah reload.

@@ -60,6 +60,8 @@ pub struct PricedSaleQuote {
     pub total_cogs_idr: MoneyIdr,
     pub gross_profit_idr: MoneyIdr,
     pub cash_tendered_idr: MoneyIdr,
+    pub cash_received_idr: MoneyIdr,
+    pub bank_tender: Option<karsa_shared_types::BankTender>,
     pub change_idr: MoneyIdr,
 }
 
@@ -230,14 +232,31 @@ where
     let grand_total = net_revenue.checked_add(tax)?;
     let gross_profit = net_revenue.checked_sub(total_cogs)?;
 
+    let bank_tender = if let Some(mut tender) = cmd.bank_tender.clone() {
+        if !actor_role.has_permission(Permission::ManualBankPayment) {
+            return Err(DomainError::Forbidden(
+                "Pencatatan transfer memerlukan kasir berwenang".into(),
+            ));
+        }
+        if cmd.was_offline || tender.amount_idr <= 0 || tender.amount_idr >= grand_total.0 {
+            return Err(DomainError::Validation("Pembayaran gabungan memerlukan koneksi dan porsi tunai serta transfer yang positif".into()));
+        }
+        tender.reference = expense_text(&tender.reference, "Referensi transfer bank", 100)?;
+        Some(tender)
+    } else {
+        None
+    };
+    let cash_received = grand_total.checked_sub(MoneyIdr(
+        bank_tender.as_ref().map_or(0, |tender| tender.amount_idr),
+    ))?;
     let cash_tendered = MoneyIdr::non_negative(cmd.cash_tendered_idr)?;
-    if cash_tendered < grand_total {
+    if cash_tendered < cash_received {
         return Err(DomainError::InsufficientCash {
-            required: grand_total.0,
+            required: cash_received.0,
             tendered: cash_tendered.0,
         });
     }
-    let change = cash_tendered.checked_sub(grand_total)?;
+    let change = cash_tendered.checked_sub(cash_received)?;
 
     Ok(PricedSaleQuote {
         items: priced_items,
@@ -248,6 +267,8 @@ where
         total_cogs_idr: total_cogs,
         gross_profit_idr: gross_profit,
         cash_tendered_idr: cash_tendered,
+        cash_received_idr: cash_received,
+        bank_tender,
         change_idr: change,
     })
 }
@@ -338,6 +359,7 @@ mod tests {
             order_discount_idr: 0,
             tax_bps: 1_100, // 11% PPN
             cash_tendered_idr: 50_000,
+            bank_tender: None,
             note: None,
         };
         let quote = price_cash_sale(&cmd, Role::Cashier, sample_catalog).unwrap();
@@ -367,6 +389,7 @@ mod tests {
             order_discount_idr: 0,
             tax_bps: 0,
             cash_tendered_idr: 50_000,
+            bank_tender: None,
             note: None,
         };
         let err = price_cash_sale(&base_cmd, Role::Cashier, sample_catalog).unwrap_err();
