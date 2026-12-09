@@ -3,7 +3,7 @@
 | Prioritas | Cakupan dan status |
 | --- | --- |
 | P0 fondasi | CI PR, hardening keamanan dan integrasi, staging, sandbox, migrasi/restore QA dan tes hosted sudah dikerjakan. Review, persetujuan produksi, retensi eksternal dan verifikasi pada head terkini ada di [pelacak](MASTER_IMPLEMENTATION_TRACKER.md). |
-| P0 operasional | Shift kasir lulus sandbox dan stok opname lulus lokal. Berikutnya payment engine dan dynamic QRIS terverifikasi; varian, BOM, PO/penerimaan dan costing; biaya operasional, utang/piutang, cash flow, laporan konsolidasi. Penerimaan provider pembayaran menunggu merchant sandbox resmi. |
+| P0 operasional | Shift kasir dan stok opname lulus sandbox. Berikutnya payment engine dan dynamic QRIS terverifikasi; varian, BOM, PO/penerimaan dan costing; biaya operasional, utang/piutang, cash flow, laporan konsolidasi. Penerimaan provider pembayaran menunggu merchant sandbox resmi. |
 | P1 | Selesaikan alur lima sektor, Python/PHP dan SDK Studio, Developer Portal, MCP independen, editorial/marketing automation, administrasi dan SEO Center. |
 | P2 | Aplikasi native, hardware, Local Hub, AI dan market intelligence, kemampuan integrasi lanjutan, uji kapasitas dan batas Cloudflare Free. |
 

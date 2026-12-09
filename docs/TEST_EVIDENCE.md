@@ -6,6 +6,8 @@ Suite stok opname menguji saldo pembuka dua produk, simpan parsial dan revisi, p
 
 OpenAPI 1.2 mendefinisikan 50 operasi. SDK Rust dan TypeScript membaca laporan yang sama. Verifikasi lokal mencakup migrasi 0007 pada fixture lama serta suite POS, pembayaran tunai, shift, OAuth, webhook dan pemulihan D1.
 
+Sandbox menjalankan Worker `3e21ed12-58bb-4fa9-8f73-0ac5926a59fd` dari SHA `d7207d2c0bb10042f0e2cca0841979d344222981`, aplikasi `0.5.0`, setelah migrasi `0007_stocktake.sql`. Tes stok opname dan Chrome seluler lulus di Cloudflare. Snapshot transaksi, pembayaran, jurnal, persediaan dan event legacy tetap cocok sesudah migrasi.
+
 ## Shift kasir 0.4.0
 
 D1 lokal menerapkan 0006 pada skema baru dan fixture lama. Uji shift memverifikasi retry buka, setoran dan tutup, penarikan melebihi saldo, persetujuan antarpengguna, penutupan bersamaan dengan penjualan, refund pada shift kasir yang mengembalikan kas, dan registrasi transaksi offline lama. Perhitungan kas yang dibekukan saat penutupan tetap stabil ketika penjualan offline yang sudah tersimpan masuk belakangan. Setor dan tarik memindahkan uang antara laci dan kas cadangan dengan jumlah yang sama. Jurnal usaha, saldo persediaan dan log audit direkonsiliasi.

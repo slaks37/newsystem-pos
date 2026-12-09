@@ -20,7 +20,7 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | HPP rata-rata tertimbang, konversi multi-satuan | NOT IMPLEMENTED | Kalkulator HPP dan kuantitas desimal tidak mengubah metode pembukuan persediaan. |
 | Serial/IMEI, batch dan kedaluwarsa | NOT IMPLEMENTED | Belum ada model pelacakan dan alokasi item yang dapat dijalankan. |
 | Supplier, purchase order, penerimaan barang dan retur pembelian | PARTIAL | MCP dapat membuat draf PO terbatas. Master supplier, persetujuan, penerimaan, retur dan pemutakhiran stok pembelian belum tersedia sebagai satu alur. |
-| Stok opname cabang | LOCAL PASS | Saldo awal, draf hitung fisik, simpan parsial, posting idempoten dengan jurnal dan audit, serta proteksi konflik stok. |
+| Stok opname cabang | STAGING PASS | Saldo awal, draf hitung fisik, simpan parsial, posting idempoten dengan jurnal dan audit, serta proteksi konflik stok. |
 | Gudang dan transfer antar cabang | NOT IMPLEMENTED | Saldo cabang tersedia. Alur transfer dua sisi masih terbuka. |
 | Impor/ekspor produk, cetak label barcode | NOT IMPLEMENTED | Templat publik tidak mengimpor data dan scanner/label fisik belum diuji. |
 | Pengeluaran, utang, piutang, laba-rugi lengkap, arus kas dan rekonsiliasi pembayaran | PARTIAL | Jurnal berpasangan, persediaan, saldo kas, retur, HPP dan laba kotor tersedia. Alur input pengeluaran, buku pembantu, laporan laba-rugi dan arus kas lengkap, serta rekonsiliasi penyedia belum tersedia. |
