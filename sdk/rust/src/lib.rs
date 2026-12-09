@@ -10,6 +10,10 @@ pub use karsa_shared_types::{
     FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto, OpenCashierShift, ProductDto,
     ProductStockSnapshot, RecordCashierMovement, SaleTransactionDto,
 };
+pub use karsa_shared_types::{
+    FinalizeStocktake, SaveStocktake, StartStocktake, Stocktake, StocktakeCount, StocktakeLine,
+    StocktakePage, StocktakeStatus, StocktakeSummary,
+};
 use reqwest::{header, redirect, Method, Url};
 use serde::{de::DeserializeOwned, Deserialize};
 use thiserror::Error;
@@ -294,6 +298,76 @@ impl PosClient {
     ) -> Result<ApiResponse<CashierShift>, Error> {
         if idempotency_key.trim().is_empty() {
             return Err(Error::Configuration);
+        }
+        self.send(self.builder(Method::POST, url, true).json(input), true)
+            .await
+    }
+
+    pub async fn list_stocktakes(
+        &self,
+        before: Option<&str>,
+    ) -> Result<ApiResponse<StocktakePage>, Error> {
+        let mut url = self.url("/api/v1/inventory/stocktakes")?;
+        if let Some(cursor) = before {
+            url.query_pairs_mut().append_pair("before", cursor);
+        }
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn get_stocktake(&self, id: &str) -> Result<ApiResponse<Stocktake>, Error> {
+        self.get_by_id("/api/v1/inventory/stocktakes/", id).await
+    }
+
+    pub async fn start_stocktake(
+        &self,
+        input: &StartStocktake,
+    ) -> Result<ApiResponse<Stocktake>, Error> {
+        self.stocktake_command(None, &input.idempotency_key, input)
+            .await
+    }
+
+    pub async fn save_stocktake(
+        &self,
+        id: &str,
+        input: &SaveStocktake,
+    ) -> Result<ApiResponse<Stocktake>, Error> {
+        self.stocktake_command(Some((id, "counts")), &input.idempotency_key, input)
+            .await
+    }
+
+    pub async fn apply_stocktake(
+        &self,
+        id: &str,
+        input: &FinalizeStocktake,
+    ) -> Result<ApiResponse<Stocktake>, Error> {
+        self.stocktake_command(Some((id, "apply")), &input.idempotency_key, input)
+            .await
+    }
+
+    pub async fn cancel_stocktake(
+        &self,
+        id: &str,
+        input: &FinalizeStocktake,
+    ) -> Result<ApiResponse<Stocktake>, Error> {
+        self.stocktake_command(Some((id, "cancel")), &input.idempotency_key, input)
+            .await
+    }
+
+    async fn stocktake_command(
+        &self,
+        location: Option<(&str, &str)>,
+        key: &str,
+        input: &impl serde::Serialize,
+    ) -> Result<ApiResponse<Stocktake>, Error> {
+        if key.trim().is_empty() {
+            return Err(Error::Configuration);
+        }
+        let mut url = self.url("/api/v1/inventory/stocktakes")?;
+        if let Some((id, action)) = location {
+            url.path_segments_mut()
+                .map_err(|_| Error::Configuration)?
+                .push(id)
+                .push(action);
         }
         self.send(self.builder(Method::POST, url, true).json(input), true)
             .await

@@ -278,7 +278,7 @@ pub async fn update_data_preferences(
     serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))
 }
 
-fn cashier_shift_query(path: &str, before: Option<&str>) -> String {
+fn cursor_path(path: &str, before: Option<&str>) -> String {
     match before {
         Some(value) => format!("{path}?before={}", js_sys::encode_uri_component(value)),
         None => path.to_owned(),
@@ -289,7 +289,7 @@ pub async fn fetch_cashier_shifts(
     token: &str,
     before: Option<&str>,
 ) -> Result<CashierShiftList, ApiError> {
-    let path = cashier_shift_query("/api/v1/cashier/shifts", before);
+    let path = cursor_path("/api/v1/cashier/shifts", before);
     send_json::<(), _>("GET", &path, Some(token), None).await
 }
 
@@ -298,7 +298,7 @@ pub async fn fetch_cashier_shift(
     id: &str,
     before: Option<&str>,
 ) -> Result<CashierShiftDetail, ApiError> {
-    let path = cashier_shift_query(&format!("/api/v1/cashier/shifts/{id}"), before);
+    let path = cursor_path(&format!("/api/v1/cashier/shifts/{id}"), before);
     send_json::<(), _>("GET", &path, Some(token), None).await
 }
 
@@ -345,6 +345,55 @@ pub async fn approve_cashier_shift(
     send_json(
         "POST",
         &format!("/api/v1/cashier/shifts/{id}/approve"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn stocktake_list(
+    token: &str,
+    before: Option<&str>,
+) -> Result<karsa_shared_types::StocktakePage, ApiError> {
+    let path = cursor_path("/api/v1/inventory/stocktakes", before);
+    send_json::<(), _>("GET", &path, Some(token), None).await
+}
+
+pub async fn stocktake_detail(
+    token: &str,
+    id: &str,
+) -> Result<karsa_shared_types::Stocktake, ApiError> {
+    send_json::<(), _>(
+        "GET",
+        &format!("/api/v1/inventory/stocktakes/{id}"),
+        Some(token),
+        None,
+    )
+    .await
+}
+
+pub async fn start_stocktake(
+    token: &str,
+    input: &karsa_shared_types::StartStocktake,
+) -> Result<karsa_shared_types::Stocktake, ApiError> {
+    send_json(
+        "POST",
+        "/api/v1/inventory/stocktakes",
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn stocktake_command<Payload: Serialize>(
+    token: &str,
+    id: &str,
+    action: &str,
+    input: &Payload,
+) -> Result<karsa_shared_types::Stocktake, ApiError> {
+    send_json(
+        "POST",
+        &format!("/api/v1/inventory/stocktakes/{id}/{action}"),
         Some(token),
         Some(input),
     )

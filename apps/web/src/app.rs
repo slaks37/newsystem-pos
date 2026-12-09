@@ -3,7 +3,9 @@
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
 mod shifts;
+mod stocktake;
 use shifts::CashierShiftsView;
+use stocktake::StocktakeView;
 
 use std::cell::RefCell;
 
@@ -36,6 +38,7 @@ enum ActiveTab {
     Sell,
     Shifts,
     Catalog,
+    Stocktake,
     Transactions,
     Reports,
     Devices,
@@ -378,7 +381,7 @@ fn apply_realtime_event(state: AppState, auth: AuthContextDto, ev: SyncEventEnve
                     }
                 }
             }
-            "SaleCompleted" | "SaleRefunded" | "InventoryAdjusted" => {
+            "SaleCompleted" | "SaleRefunded" | "InventoryAdjusted" | "InventoryCountApplied" => {
                 // Immediately refresh authoritative stock, transactions & reports
                 refresh_cloud_views(state, auth);
             }
@@ -843,6 +846,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let can_reports = auth.role.has_permission(Permission::ReportsRead);
     let can_devices = auth.role.has_permission(Permission::DeviceManage);
     let can_shifts = auth.role.has_permission(Permission::SalesCreate);
+    let can_stocktake = auth.role.has_permission(Permission::InventoryAdjust);
 
     let on_logout = move |_| {
         if !state.outbox.get_untracked().is_empty() {
@@ -991,6 +995,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                     <NavTab tab=ActiveTab::Shifts testid="tab-shifts" label_id="Shift Kasir" label_en="Cashier shifts" />
                 })}
                 <NavTab tab=ActiveTab::Catalog testid="tab-catalog" label_id="Produk & Stok" label_en="Catalog & Stock" />
+                {can_stocktake.then(|| view! {
+                    <NavTab tab=ActiveTab::Stocktake testid="tab-stocktake" label_id="Stok Opname" label_en="Stocktake" />
+                })}
                 <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi & Outbox" label_en="Transactions & Outbox" />
                 {can_reports.then(|| view! {
                     <NavTab tab=ActiveTab::Reports testid="tab-reports" label_id="Ringkasan & Keuangan" label_en="Overview & Finance" />
@@ -1013,6 +1020,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Sell => view! { <CashierView /> }.into_any(),
                 ActiveTab::Shifts => view! { <CashierShiftsView /> }.into_any(),
                 ActiveTab::Catalog => view! { <CatalogInventoryView /> }.into_any(),
+                ActiveTab::Stocktake => view! { <StocktakeView /> }.into_any(),
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),

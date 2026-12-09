@@ -15,11 +15,12 @@ use worker::{
 use crate::{crypto::encrypt_or_decrypt_secret, db::ApiFailure};
 
 const MAX_ATTEMPTS: i64 = 6;
-const OUTBOX_TYPES: [(&str, &str); 4] = [
+const OUTBOX_TYPES: [(&str, &str); 5] = [
     ("SaleCompleted", "transaction.completed"),
     ("SaleRefunded", "transaction.refunded"),
     ("ProductCreated", "product.created"),
     ("InventoryAdjusted", "inventory.updated"),
+    ("InventoryCountApplied", "inventory.updated"),
 ];
 
 fn s(value: &str) -> JsValue {

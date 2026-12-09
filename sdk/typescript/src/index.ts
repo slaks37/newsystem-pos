@@ -94,11 +94,11 @@ export class PosClient {
   }
 
   listCashierShifts(before?: string): Promise<ApiResponse<Schemas['CashierShiftList']>> {
-    return this.request('GET', '/api/v1/cashier/shifts' + shiftCursor(before));
+    return this.request('GET', '/api/v1/cashier/shifts' + cursorQuery(before));
   }
 
   getCashierShift(id: string, before?: string): Promise<ApiResponse<Schemas['CashierShiftDetail']>> {
-    return this.request('GET', '/api/v1/cashier/shifts/' + pathSegment(id) + shiftCursor(before));
+    return this.request('GET', '/api/v1/cashier/shifts/' + pathSegment(id) + cursorQuery(before));
   }
 
   openCashierShift(input: Schemas['OpenCashierShift']): Promise<ApiResponse<Schemas['CashierShift']>> {
@@ -120,6 +120,35 @@ export class PosClient {
   private shiftCommand(suffix: string, input: { idempotency_key: string }): Promise<ApiResponse<Schemas['CashierShift']>> {
     if (!input.idempotency_key.trim()) throw new TypeError('A shift idempotency key is required.');
     return this.request('POST', '/api/v1/cashier/shifts' + suffix, JSON.stringify(input), true);
+  }
+
+  listStocktakes(before?: string): Promise<ApiResponse<Schemas['StocktakePage']>> {
+    return this.request('GET', '/api/v1/inventory/stocktakes' + cursorQuery(before));
+  }
+
+  getStocktake(id: string): Promise<ApiResponse<Schemas['Stocktake']>> {
+    return this.request('GET', '/api/v1/inventory/stocktakes/' + pathSegment(id));
+  }
+
+  startStocktake(input: Schemas['StartStocktake']): Promise<ApiResponse<Schemas['Stocktake']>> {
+    return this.stocktakeCommand('', input);
+  }
+
+  saveStocktake(id: string, input: Schemas['SaveStocktake']): Promise<ApiResponse<Schemas['Stocktake']>> {
+    return this.stocktakeCommand('/' + pathSegment(id) + '/counts', input);
+  }
+
+  applyStocktake(id: string, input: Schemas['FinalizeStocktake']): Promise<ApiResponse<Schemas['Stocktake']>> {
+    return this.stocktakeCommand('/' + pathSegment(id) + '/apply', input);
+  }
+
+  cancelStocktake(id: string, input: Schemas['FinalizeStocktake']): Promise<ApiResponse<Schemas['Stocktake']>> {
+    return this.stocktakeCommand('/' + pathSegment(id) + '/cancel', input);
+  }
+
+  private stocktakeCommand(suffix: string, input: { idempotency_key: string }): Promise<ApiResponse<Schemas['Stocktake']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A stocktake idempotency key is required.');
+    return this.request('POST', '/api/v1/inventory/stocktakes' + suffix, JSON.stringify(input), true);
   }
 
   getInventorySummary(): Promise<ApiResponse<Schemas['InventorySummary']>> {
@@ -241,6 +270,6 @@ function delay(milliseconds: number) {
 }
 
 
-function shiftCursor(before?: string): string {
+function cursorQuery(before?: string): string {
   return before === undefined ? '' : '?' + new URLSearchParams({ before }).toString();
 }

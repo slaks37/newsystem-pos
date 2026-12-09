@@ -2,7 +2,9 @@
 //! input validation, and domain conflict-resolution policy catalog.
 
 mod shifts;
+mod stocktake;
 pub use shifts::*;
+pub use stocktake::*;
 
 use karsa_shared_types::{
     CreateProductRequest, MoneyError, MoneyIdr, Permission, PushCashSaleCommand, QuantityMilli,

@@ -17,6 +17,8 @@ const checks = {
   'sdk-contract': ['npm', 'run', 'test:contract'],
   'cashier-shifts': ['node', 'tests/integration/cashier_shifts.mjs'],
   'cashier-shifts-browser': ['node', 'tests/e2e/cashier_shifts.mjs'],
+  'stocktake': ['node', 'tests/integration/stocktake.mjs'],
+  'stocktake-browser': ['node', 'tests/e2e/stocktake.mjs'],
   ...(environment === 'staging' ? { 'hosted-webhooks': ['node', 'tests/integration/hosted_webhooks.mjs'] } :
     { 'legacy-auth': ['node', 'tests/integration/hosted_legacy.mjs'] }),
 };

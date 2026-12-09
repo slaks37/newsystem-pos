@@ -1,5 +1,9 @@
 # Interoperabilitas MCP
 
+## Klien SDK resmi pada staging
+
+Pada 9 Desember 2026 WIB SDK TypeScript resmi `@modelcontextprotocol/sdk@1.32.2` terhubung ke staging build `c8d4da15daf84c0f8a56203ac8e9a783612edf54`. Klien menyelesaikan inisialisasi, menampilkan tiga alat baca yang sesuai scope, memanggil ringkasan laba dari transaksi sintetis, dan menerima penolakan setelah pencabutan koneksi. Token fixture dibuat memakai alur MCP yang tersedia. Hasil ini mengukur protokol transport, discovery alat dan panggilan alat. Alur OAuth klien eksternal otomatis, ChatGPT dan Claude masih menunggu uji. [SDK MCP TypeScript](https://ts.sdk.modelcontextprotocol.io/client.html)
+
 | Klien | Bukti | Status |
 | --- | --- | --- |
 | Suite internal New System POS | Discovery, payload PKCE, daftar tool, scope, tenant, PO draf dan revoke dibuktikan oleh suite ekosistem lokal. | LOCAL PASS dalam cakupan internal |

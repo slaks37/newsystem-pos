@@ -1,5 +1,11 @@
 # Bukti Penerimaan Fondasi P0
 
+## Stok opname 0.5.0
+
+Suite stok opname menguji saldo pembuka dua produk, simpan parsial dan revisi, pemisahan tenant, hak akses, stok yang berubah setelah snapshot, pembatalan dan pengulangan posting serentak. Posting mengubah dua produk hanya sekali, menghasilkan satu event sinkronisasi dan Rp28.500 pada sisi debit serta kredit. Chrome viewport seluler menguji jumlah desimal, simpan parsial, posting, dan saldo baru di layar kasir.
+
+OpenAPI 1.2 mendefinisikan 50 operasi. SDK Rust dan TypeScript membaca laporan yang sama. Verifikasi lokal mencakup migrasi 0007 pada fixture lama serta suite POS, pembayaran tunai, shift, OAuth, webhook dan pemulihan D1.
+
 ## Shift kasir 0.4.0
 
 D1 lokal menerapkan 0006 pada skema baru dan fixture lama. Uji shift memverifikasi retry buka, setoran dan tutup, penarikan melebihi saldo, persetujuan antarpengguna, penutupan bersamaan dengan penjualan, refund pada shift kasir yang mengembalikan kas, dan registrasi transaksi offline lama. Perhitungan kas yang dibekukan saat penutupan tetap stabil ketika penjualan offline yang sudah tersimpan masuk belakangan. Setor dan tarik memindahkan uang antara laci dan kas cadangan dengan jumlah yang sama. Jurnal usaha, saldo persediaan dan log audit direkonsiliasi.

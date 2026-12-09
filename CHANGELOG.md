@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0] — Kandidat stok opname
+
+- Tambah lembar hitung fisik dengan snapshot saldo dan biaya, penyimpanan parsial, pembatalan dan riwayat.
+- Terapkan penyesuaian stok, jurnal seimbang dan outbox satu kali dalam transaksi D1. Perubahan stok selama penghitungan memicu hitung ulang.
+- Tambah enam operasi OpenAPI dan metode Rust/TypeScript untuk stok opname.
+
 ## [0.4.0] — Kandidat shift kasir
 
 - Buka dan tutup shift dengan perhitungan kas yang diharapkan, kas fisik, serta persetujuan selisih oleh petugas lain.

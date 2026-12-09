@@ -120,7 +120,7 @@ pub(crate) fn d1_opt_str(opt: Option<&str>) -> JsValue {
     }
 }
 
-fn append_journal_stmts(
+pub(crate) fn append_journal_stmts(
     db: &D1Database,
     stmts: &mut Vec<worker::D1PreparedStatement>,
     journal_id: &str,

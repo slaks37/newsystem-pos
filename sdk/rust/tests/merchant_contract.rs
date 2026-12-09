@@ -107,3 +107,21 @@ async fn cashier_shift_contract() {
         .iter()
         .any(|shift| shift.id == id));
 }
+
+#[tokio::test]
+async fn stocktake_contract() {
+    let Ok(id) = std::env::var("KARSA_TEST_STOCKTAKE_ID") else {
+        return;
+    };
+    let client = fixture_client(ClientOptions::from_env());
+    let result = client.get_stocktake(&id).await.unwrap();
+    assert!(result.request_id.is_some());
+    assert_eq!(
+        result.data.summary.status,
+        newsystem_pos_sdk::StocktakeStatus::Applied
+    );
+    assert_eq!(result.data.lines[0].counted_milli, Some(0));
+    assert_eq!(result.data.lines[1].difference_milli, Some(2250));
+    let other = client.list_stocktakes(None).await.unwrap().data.stocktakes;
+    assert!(other.iter().any(|sheet| sheet.id == id));
+}

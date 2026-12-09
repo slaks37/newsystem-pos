@@ -2,7 +2,9 @@
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
 mod shifts;
+mod stocktake;
 pub use shifts::*;
+pub use stocktake::*;
 
 use chrono::{DateTime, Utc};
 use rust_decimal::prelude::ToPrimitive;
@@ -137,7 +139,9 @@ impl QuantityMilli {
     pub fn line_total(self, unit_price: MoneyIdr) -> Result<MoneyIdr, MoneyError> {
         let qty = Decimal::new(self.0, 3);
         let price = Decimal::from(unit_price.0);
-        let rounded = (qty * price)
+        let rounded = qty
+            .checked_mul(price)
+            .ok_or(MoneyError::Overflow)?
             .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
             .to_i64()
             .ok_or(MoneyError::Overflow)?;
