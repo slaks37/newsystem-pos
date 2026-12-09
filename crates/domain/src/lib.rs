@@ -1,10 +1,12 @@
 //! Portable KarsaOS business domain rules, deterministic POS pricing & tax engine,
 //! input validation, and domain conflict-resolution policy catalog.
 
+mod expenses;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
+pub use expenses::*;
 pub use purchases::*;
 pub use shifts::*;
 pub use stocktake::*;

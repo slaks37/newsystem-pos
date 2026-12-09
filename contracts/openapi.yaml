@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "New System POS Merchant API",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "Kontrak REST merchant dan integrasi. Data kegiatan terkait usaha dan cabang yang terikat pada kredensial. Tanggal/waktu API menggunakan RFC 3339. Tampilan dapat memakai zona IANA cabang, dengan Asia/Jakarta sebagai nilai awal. Perubahan yang kompatibel ditambahkan ke /api/v1. Penghapusan atau perubahan yang merusak klien memerlukan versi mayor baru dan pengumuman di changelog. REST merchant, protokol sinkronisasi WebSocket, MCP, dan API internal platform memiliki otorisasi terpisah."
   },
   "servers": [
@@ -3742,6 +3742,317 @@
         },
         "description": "Penerimaan mengambil satu revisi yang disetujui dan menambah stok, mutasi, serta jurnal utang pemasok dalam satu commit."
       }
+    },
+    "/api/v1/finance/expenses": {
+      "get": {
+        "operationId": "listExpenses",
+        "summary": "Daftar biaya operasional cabang",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpensePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string",
+              "maxLength": 72
+            },
+            "description": "Gunakan next_before dari halaman sebelumnya."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createExpense",
+        "summary": "Catat biaya operasional",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExpense"
+              }
+            }
+          }
+        },
+        "description": "Pemilik, admin atau petugas keuangan mencatat biaya melalui utang atau pembayaran bank yang telah terjadi."
+      }
+    },
+    "/api/v1/finance/expenses/{id}": {
+      "get": {
+        "operationId": "getExpense",
+        "summary": "Baca detail biaya operasional",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/finance/expenses/{id}/reverse": {
+      "post": {
+        "operationId": "reverseExpense",
+        "summary": "Catat jurnal pembalik biaya",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseExpense"
+              }
+            }
+          }
+        },
+        "description": "Pembalik penuh pada tanggal pencatatan, dengan alasan dan audit."
+      }
+    },
+    "/api/v1/finance/period-summary": {
+      "get": {
+        "operationId": "getPeriodFinance",
+        "summary": "Ringkasan jurnal pada periode WIB",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodFinanceSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "query"
+          },
+          {
+            "name": "through",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "query"
+          }
+        ],
+        "description": "Biaya dan laba berasal dari jurnal yang dicatat pada rentang ini. Perubahan kas dan bank adalah neto akun buku besar."
+      }
     }
   },
   "components": {
@@ -7272,6 +7583,232 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          }
+        }
+      },
+      "ExpenseCategory": {
+        "type": "string",
+        "enum": [
+          "RENT",
+          "UTILITIES",
+          "SUPPLIES",
+          "TRANSPORT",
+          "SERVICES",
+          "OTHER"
+        ]
+      },
+      "ExpenseFunding": {
+        "type": "string",
+        "enum": [
+          "BANK",
+          "PAYABLE"
+        ]
+      },
+      "ExpenseEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "amount_idr",
+          "category",
+          "funding",
+          "description",
+          "document_reference",
+          "recorded_at",
+          "recorded_by",
+          "reversed_at",
+          "reversed_by",
+          "reversal_reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "amount_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "category": {
+            "$ref": "#/components/schemas/ExpenseCategory"
+          },
+          "funding": {
+            "$ref": "#/components/schemas/ExpenseFunding"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "document_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_by": {
+            "type": "string"
+          },
+          "reversed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reversed_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reversal_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ExpensePage": {
+        "type": "object",
+        "required": [
+          "expenses",
+          "next_before"
+        ],
+        "properties": {
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseEntry"
+            }
+          },
+          "next_before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CreateExpense": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "amount_idr",
+          "category",
+          "funding",
+          "description",
+          "document_reference"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "amount_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "category": {
+            "$ref": "#/components/schemas/ExpenseCategory"
+          },
+          "funding": {
+            "$ref": "#/components/schemas/ExpenseFunding"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "document_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "ReverseExpense": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "reason"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "PeriodFinanceSummary": {
+        "type": "object",
+        "required": [
+          "from",
+          "through",
+          "net_sales_idr",
+          "cogs_idr",
+          "gross_profit_idr",
+          "operating_expenses_idr",
+          "profit_after_expenses_idr",
+          "cash_ledger_net_idr",
+          "bank_ledger_net_idr"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "through": {
+            "type": "string",
+            "format": "date"
+          },
+          "net_sales_idr": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cogs_idr": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "gross_profit_idr": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "operating_expenses_idr": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "profit_after_expenses_idr": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cash_ledger_net_idr": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "bank_ledger_net_idr": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         }
       }

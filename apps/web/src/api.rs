@@ -401,6 +401,49 @@ pub async fn stocktake_command<Payload: Serialize>(
     .await
 }
 
+const EXPENSES: &str = "/api/v1/finance/expenses";
+
+pub async fn list_expenses(
+    token: &str,
+    before: Option<&str>,
+) -> Result<karsa_shared_types::ExpensePage, ApiError> {
+    send_json::<(), _>("GET", &cursor_path(EXPENSES, before), Some(token), None).await
+}
+
+pub async fn create_expense(
+    token: &str,
+    input: &karsa_shared_types::CreateExpense,
+) -> Result<karsa_shared_types::ExpenseEntry, ApiError> {
+    send_json("POST", EXPENSES, Some(token), Some(input)).await
+}
+
+pub async fn reverse_expense(
+    token: &str,
+    id: &str,
+    input: &karsa_shared_types::ReverseExpense,
+) -> Result<karsa_shared_types::ExpenseEntry, ApiError> {
+    send_json(
+        "POST",
+        &format!("{EXPENSES}/{id}/reverse"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn period_finance(
+    token: &str,
+    from: &str,
+    through: &str,
+) -> Result<karsa_shared_types::PeriodFinanceSummary, ApiError> {
+    let path = format!(
+        "/api/v1/finance/period-summary?from={}&through={}",
+        js_sys::encode_uri_component(from),
+        js_sys::encode_uri_component(through)
+    );
+    send_json::<(), _>("GET", &path, Some(token), None).await
+}
+
 const PURCHASES: &str = "/api/v1/inventory/purchases";
 
 pub async fn purchase_orders(

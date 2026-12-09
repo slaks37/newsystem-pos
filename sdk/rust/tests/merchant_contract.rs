@@ -176,3 +176,39 @@ async fn purchase_contract() {
         .iter()
         .any(|order| order.id == id));
 }
+
+#[tokio::test]
+async fn expense_contract() {
+    let Ok(id) = std::env::var("KARSA_TEST_EXPENSE_ID") else {
+        return;
+    };
+    let client = fixture_client(ClientOptions::from_env());
+    let entry = client.get_expense(&id).await.unwrap();
+    assert!(entry.request_id.is_some());
+    assert_eq!(
+        entry.data.details.funding,
+        newsystem_pos_sdk::ExpenseFunding::Bank
+    );
+    assert_eq!(
+        entry.data.reversal_reason.as_deref(),
+        Some("Bukti transaksi salah")
+    );
+    assert_eq!(
+        client
+            .list_expenses(None)
+            .await
+            .unwrap()
+            .data
+            .expenses
+            .len(),
+        2
+    );
+    let from = std::env::var("KARSA_TEST_PERIOD_FROM").unwrap();
+    let through = std::env::var("KARSA_TEST_PERIOD_THROUGH").unwrap();
+    let summary = client
+        .get_period_finance(&from, &through)
+        .await
+        .unwrap()
+        .data;
+    assert_eq!(summary.profit_after_expenses_idr, 5500);
+}

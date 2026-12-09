@@ -62,6 +62,8 @@ node scripts/run-check.mjs suppliers node tests/integration/suppliers.mjs
 node scripts/run-check.mjs suppliers-browser node tests/e2e/suppliers.mjs
 node scripts/run-check.mjs purchases node tests/integration/purchases.mjs
 node scripts/run-check.mjs purchases-browser node tests/e2e/purchases.mjs
+node scripts/run-check.mjs expenses node tests/integration/operating_expenses.mjs
+node scripts/run-check.mjs expenses-browser node tests/e2e/operating_expenses.mjs
 node scripts/run-check.mjs webhooks node tests/integration/webhooks.mjs
 
 # Stop the runtime before copying its disposable SQLite state.

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0] — Kandidat biaya operasional
+
+- Catat biaya operasi dari pembayaran bank yang sudah terjadi atau sebagai utang, dengan kategori dan referensi dokumen.
+- Pertahankan pencatatan awal saat koreksi dilakukan lewat jurnal pembalik dengan alasan. Batasi penulisan ke owner, admin dan petugas keuangan cabang.
+- Tampilkan penjualan, HPP, laba setelah biaya dan perubahan neto akun kas/bank pada periode WIB. Tambah lima operasi REST, kontrak OpenAPI 1.5 dan metode Rust/TypeScript.
+
 ## [0.7.0] — Kandidat pembelian dan penerimaan
 
 - Catat pesanan per pemasok, persetujuan pengelola, pembatalan dan referensi surat jalan atau faktur.

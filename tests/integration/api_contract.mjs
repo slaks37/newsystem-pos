@@ -198,6 +198,20 @@ await request('POST', purchaseRoute + '/{id}/cancel', {
   token, parameters: purchaseId, body: { idempotency_key: randomUUID(), revision: 1 }, status: 409,
 });
 
+const expensesRoute = '/api/v1/finance/expenses';
+const expense = await request('POST', expensesRoute, { token, body: {
+  idempotency_key: randomUUID(), amount_idr: 2000, category: 'SUPPLIES', funding: 'BANK',
+  description: 'Biaya kontrak', document_reference: 'CONTRACT-FIN',
+} });
+const expenseId = { id: expense.id };
+await request('GET', expensesRoute, { token });
+await request('GET', expensesRoute + '/{id}', { token, parameters: expenseId });
+await request('POST', expensesRoute + '/{id}/reverse', {
+  token, parameters: expenseId, body: { idempotency_key: randomUUID(), reason: 'Uji jurnal pembalik' },
+});
+const recordedWib = new Date(Date.parse(expense.recorded_at) + 25200000).toISOString().slice(0, 10);
+await request('GET', '/api/v1/finance/period-summary', { token, query: { from: recordedWib, through: recordedWib } });
+
 let attempts = 0;
 const retryClient = new PosClient({
   baseUrl: base.origin,

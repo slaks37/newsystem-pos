@@ -11,6 +11,10 @@ pub use karsa_shared_types::{
     ProductStockSnapshot, RecordCashierMovement, SaleTransactionDto,
 };
 pub use karsa_shared_types::{
+    CreateExpense, ExpenseCategory, ExpenseDetails, ExpenseEntry, ExpenseFunding, ExpensePage,
+    PeriodFinanceSummary, ReverseExpense,
+};
+pub use karsa_shared_types::{
     CreatePurchase, CreateSupplier, PurchaseLine, PurchaseLineInput, PurchaseOrder, PurchasePage,
     PurchaseStatus, PurchaseSummary, ReceivePurchase, Supplier, SupplierContact, SupplierPage,
     UpdatePurchaseStatus, UpdateSupplier,
@@ -397,6 +401,60 @@ impl PosClient {
         }
         self.send(self.builder(Method::POST, url, true).json(input), true)
             .await
+    }
+
+    pub async fn list_expenses(
+        &self,
+        before: Option<&str>,
+    ) -> Result<ApiResponse<ExpensePage>, Error> {
+        let mut url = self.url("/api/v1/finance/expenses")?;
+        if let Some(cursor) = before {
+            url.query_pairs_mut().append_pair("before", cursor);
+        }
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn get_expense(&self, id: &str) -> Result<ApiResponse<ExpenseEntry>, Error> {
+        self.get_by_id("/api/v1/finance/expenses/", id).await
+    }
+
+    pub async fn create_expense(
+        &self,
+        input: &CreateExpense,
+    ) -> Result<ApiResponse<ExpenseEntry>, Error> {
+        self.idempotent_post(
+            "/api/v1/finance/expenses",
+            None,
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn reverse_expense(
+        &self,
+        id: &str,
+        input: &ReverseExpense,
+    ) -> Result<ApiResponse<ExpenseEntry>, Error> {
+        self.idempotent_post(
+            "/api/v1/finance/expenses",
+            Some((id, "reverse")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn get_period_finance(
+        &self,
+        from: &str,
+        through: &str,
+    ) -> Result<ApiResponse<PeriodFinanceSummary>, Error> {
+        let mut url = self.url("/api/v1/finance/period-summary")?;
+        url.query_pairs_mut()
+            .append_pair("from", from)
+            .append_pair("through", through);
+        self.send(self.builder(Method::GET, url, true), true).await
     }
 
     pub async fn list_purchases(

@@ -1,5 +1,9 @@
 # Bukti penerimaan New System POS
 
+## Biaya operasional 0.8.0
+
+Suite API menyiapkan penjualan, biaya bank dan biaya terutang. Pengujian mencocokkan saldo akun, laba setelah biaya, laporan WIB, pencatatan ulang dan jurnal pembalik yang dikirim serentak. Kasir tidak punya akses dan ID milik tenant lain tidak ditemukan. Flow Chrome memeriksa biaya terutang, ringkasan periode dan koreksi beralasan. Kontrak OpenAPI 1.5 berisi 65 operasi. Hasil sandbox dicatat setelah verifikasi SHA.
+
 ## Pembelian dan penerimaan 0.7.0
 
 Suite penerimaan mencakup akses cabang, pemasok dan produk aktif, hak persetujuan, pengulangan penerimaan, biaya rata-rata, satu jurnal utang usaha dan audit. Chrome menjalankan kuantitas desimal dan referensi penerimaan. Kontrak OpenAPI 1.4 mencakup 60 operasi. Suite P0 lokal lulus seluruh 16 kelompok pemeriksaan, termasuk migrasi data lama dan pemulihan D1. Dry run menggunakan binding D1 sandbox.

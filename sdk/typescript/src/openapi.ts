@@ -939,6 +939,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar biaya operasional cabang */
+        get: operations["listExpenses"];
+        put?: never;
+        /**
+         * Catat biaya operasional
+         * @description Pemilik, admin atau petugas keuangan mencatat biaya melalui utang atau pembayaran bank yang telah terjadi.
+         */
+        post: operations["createExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca detail biaya operasional */
+        get: operations["getExpense"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/expenses/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat jurnal pembalik biaya
+         * @description Pembalik penuh pada tanggal pencatatan, dengan alasan dan audit.
+         */
+        post: operations["reverseExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/period-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ringkasan jurnal pada periode WIB
+         * @description Biaya dan laba berasal dari jurnal yang dicatat pada rentang ini. Perubahan kas dan bank adalah neto akun buku besar.
+         */
+        get: operations["getPeriodFinance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1897,6 +1975,57 @@ export interface components {
             idempotency_key: string;
             revision: number;
             document_reference: string;
+        };
+        /** @enum {string} */
+        ExpenseCategory: "RENT" | "UTILITIES" | "SUPPLIES" | "TRANSPORT" | "SERVICES" | "OTHER";
+        /** @enum {string} */
+        ExpenseFunding: "BANK" | "PAYABLE";
+        ExpenseEntry: {
+            /** Format: uuid */
+            id: string;
+            amount_idr: number;
+            category: components["schemas"]["ExpenseCategory"];
+            funding: components["schemas"]["ExpenseFunding"];
+            description: string;
+            document_reference: string;
+            /** Format: date-time */
+            recorded_at: string;
+            recorded_by: string;
+            /** Format: date-time */
+            reversed_at: string | null;
+            reversed_by: string | null;
+            reversal_reason: string | null;
+        };
+        ExpensePage: {
+            expenses: components["schemas"]["ExpenseEntry"][];
+            next_before: string | null;
+        };
+        CreateExpense: {
+            /** Format: uuid */
+            idempotency_key: string;
+            amount_idr: number;
+            category: components["schemas"]["ExpenseCategory"];
+            funding: components["schemas"]["ExpenseFunding"];
+            description: string;
+            document_reference: string;
+        };
+        ReverseExpense: {
+            /** Format: uuid */
+            idempotency_key: string;
+            reason: string;
+        };
+        PeriodFinanceSummary: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            through: string;
+            net_sales_idr: number;
+            cogs_idr: number;
+            gross_profit_idr: number;
+            operating_expenses_idr: number;
+            profit_after_expenses_idr: number;
+            cash_ledger_net_idr: number;
+            bank_ledger_net_idr: number;
         };
     };
     responses: {
@@ -3817,6 +3946,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PurchaseOrder"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listExpenses: {
+        parameters: {
+            query?: {
+                /** @description Gunakan next_before dari halaman sebelumnya. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpensePage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExpense"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseEntry"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseEntry"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    reverseExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseExpense"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseEntry"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getPeriodFinance: {
+        parameters: {
+            query: {
+                from: string;
+                through: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodFinanceSummary"];
                 };
             };
             400: components["responses"]["Error400"];

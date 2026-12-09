@@ -1,10 +1,12 @@
 //! Canonical shared types, fixed-point money/quantity arithmetic, RBAC roles,
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
+mod expenses;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
+pub use expenses::*;
 pub use purchases::*;
 pub use shifts::*;
 pub use stocktake::*;
@@ -350,6 +352,7 @@ impl Role {
                     | Permission::InventoryRead
                     | Permission::ReportsRead
                     | Permission::FinanceRead
+                    | Permission::FinanceWrite
                     | Permission::AuditRead
             ),
             Self::OutletManager => matches!(
@@ -402,6 +405,7 @@ pub enum Permission {
     InventoryAdjust,
     ReportsRead,
     FinanceRead,
+    FinanceWrite,
     AuditRead,
     DeviceManage,
 }

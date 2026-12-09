@@ -151,6 +151,31 @@ export class PosClient {
     return this.request('POST', '/api/v1/inventory/stocktakes' + suffix, JSON.stringify(input), true);
   }
 
+  listExpenses(before?: string): Promise<ApiResponse<Schemas['ExpensePage']>> {
+    return this.request('GET', '/api/v1/finance/expenses' + cursorQuery(before));
+  }
+
+  getExpense(id: string): Promise<ApiResponse<Schemas['ExpenseEntry']>> {
+    return this.request('GET', '/api/v1/finance/expenses/' + pathSegment(id));
+  }
+
+  createExpense(input: Schemas['CreateExpense']): Promise<ApiResponse<Schemas['ExpenseEntry']>> {
+    return this.expenseCommand('', input);
+  }
+
+  reverseExpense(id: string, input: Schemas['ReverseExpense']): Promise<ApiResponse<Schemas['ExpenseEntry']>> {
+    return this.expenseCommand('/' + pathSegment(id) + '/reverse', input);
+  }
+
+  getPeriodFinance(from: string, through: string): Promise<ApiResponse<Schemas['PeriodFinanceSummary']>> {
+    return this.request('GET', '/api/v1/finance/period-summary?' + new URLSearchParams({ from, through }).toString());
+  }
+
+  private expenseCommand(suffix: string, input: { idempotency_key: string }): Promise<ApiResponse<Schemas['ExpenseEntry']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('An expense idempotency key is required.');
+    return this.request('POST', '/api/v1/finance/expenses' + suffix, JSON.stringify(input), true);
+  }
+
   listPurchases(before?: string): Promise<ApiResponse<Schemas['PurchasePage']>> {
     return this.request('GET', '/api/v1/inventory/purchases' + cursorQuery(before));
   }

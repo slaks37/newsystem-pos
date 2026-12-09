@@ -2,10 +2,12 @@
 //! Implements local-first Cashier POS, IndexedDB durable outbox & restart recovery,
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
+mod expenses;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
+use expenses::ExpensesView;
 use purchases::PurchasesView;
 use shifts::CashierShiftsView;
 use stocktake::StocktakeView;
@@ -47,6 +49,7 @@ enum ActiveTab {
     Purchases,
     Transactions,
     Reports,
+    Expenses,
     Devices,
     ConnectAi,
 }
@@ -859,6 +862,8 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let can_stocktake = auth.role.has_permission(Permission::InventoryAdjust);
     let can_read_purchases = auth.role.has_permission(Permission::InventoryRead);
     let can_approve_purchases = karsa_domain::can_approve_purchase(auth.role);
+    let can_read_expenses = auth.role.has_permission(Permission::FinanceRead);
+    let can_post_expenses = auth.role.has_permission(Permission::FinanceWrite);
 
     let on_logout = move |_| {
         if !state.outbox.get_untracked().is_empty() {
@@ -1018,6 +1023,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_reports.then(|| view! {
                     <NavTab tab=ActiveTab::Reports testid="tab-reports" label_id="Ringkasan & Keuangan" label_en="Overview & Finance" />
                 })}
+                {can_read_expenses.then(|| view! {
+                    <NavTab tab=ActiveTab::Expenses testid="tab-expenses" label_id="Biaya Operasional" label_en="Operating Expenses" />
+                })}
                 {can_devices.then(|| view! {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
                 })}
@@ -1041,6 +1049,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Purchases => view! { <PurchasesView can_edit=can_stocktake can_approve=can_approve_purchases /> }.into_any(),
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
+                ActiveTab::Expenses => view! { <ExpensesView can_edit=can_post_expenses /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),
                 ActiveTab::ConnectAi => view! { <ConnectAiView /> }.into_any(),
             }}
