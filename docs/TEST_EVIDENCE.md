@@ -4,6 +4,14 @@
 
 Probe sandbox awal pada 0.11.0 menghentikan rangkaian setelah respons 409 saat tiga kasir menulis penjualan tunai serentak. Kandidat 0.11.1 mengulang konflik urutan D1 dengan jeda acak, memberi 503 dan `Retry-After` ketika outlet masih sibuk, dan membedakan referensi pembayaran atau refund yang sudah digunakan dari antrean sementara. Pengukuran ulang menyiapkan tiga sesi kasir dan 36 penjualan sintetis dalam satu cabang. Durasi terbatas dan CPU, baris D1 per transaksi maupun profil 1.000 pengguna selama 12 jam belum terukur.
 
+Build lokal lulus 26 pemeriksaan P0. Trigger fixture lokal memaksa konflik sampai API memberi 503 dan `Retry-After: 1`. Sesudah trigger dilepas, permintaan yang sama menulis sekali dan retry mengembalikan penjualan yang sama.
+
+Cloudflare integration sandbox pada 10 Desember 2026 WIB menjalankan v0.11.1, SHA `f3c46b945021a6fce3f3624ddf4207714fbe6afe`, Worker `57e4f06b-42e5-4d61-8518-0858bbe8c8b0` dan skema 0013. Tujuh kelompok penerimaan lulus, termasuk fixture lama, konkurensi, pembayaran gabungan, Chrome offline dua perangkat, serta kontrak Python, Rust dan TypeScript.
+
+Pada satu cabang dan satu SKU, 36 dari 36 penjualan sintetis tercatat dengan 36 struk unik, saldo akhir 64 unit dan trial balance seimbang. Probe menghitung 45 request API. Satu respons 503 berhasil diulang dengan kunci yang sama. Latensi end-to-end tercatat p50 484 ms, p95 2.974 ms, maksimum 5.800 ms dan 2,31 penjualan/detik selama 15,59 detik. Hasil berasal dari Mac penguji melalui HTTPS. [PR #11](https://github.com/slaks37/newsystem-pos/pull/11)
+
+Audit dependensi terbaru menemukan nol kerentanan npm dan dua peringatan pemeliharaan RustSec untuk `chrono` dan `paste`. [RustSec chrono](https://rustsec.org/advisories/RUSTSEC-2026-0543), [RustSec paste](https://rustsec.org/advisories/RUSTSEC-2024-0436)
+
 ## Pembayaran gabungan 0.11.0
 
 Suite memeriksa kas dan transfer di satu struk, petugas yang diizinkan, referensi unik, dua permintaan serentak, kembalian per porsi tunai dan refund berpasangan. Pengujian mencocokkan saldo stok, kas shift dan dua akun jurnal. Status transfer dicatat sebagai `MANUALLY_CONFIRMED`. Fixture memakai uang uji. Suite P0 lokal lulus 25 pemeriksaan, termasuk restore D1 lokal dan antrean offline. Clippy native/WASM serta tes Rust lulus pada batas pemeriksaan CI.
