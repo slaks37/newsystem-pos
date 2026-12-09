@@ -123,6 +123,14 @@ pub struct PosClient {
 
 impl PosClient {
     pub fn new(options: ClientOptions) -> Result<Self, Error> {
+        Self::with_http_builder(options, reqwest::Client::builder())
+    }
+
+    /// Allows TLS or HTTP client customization while preserving SDK timeouts and redirect policy.
+    pub fn with_http_builder(
+        options: ClientOptions,
+        builder: reqwest::ClientBuilder,
+    ) -> Result<Self, Error> {
         let base = Url::parse(&options.base_url).map_err(|_| Error::Configuration)?;
         let local = matches!(base.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
         if base.host_str().is_none()
@@ -137,7 +145,7 @@ impl PosClient {
         {
             return Err(Error::Configuration);
         }
-        let http = reqwest::Client::builder()
+        let http = builder
             .timeout(options.timeout)
             .redirect(redirect::Policy::none())
             .build()

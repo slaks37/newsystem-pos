@@ -13,13 +13,16 @@
 
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 
 import { enrollPlatform, totp } from '../support/platform-auth.mjs';
 
-import { localD1, sqlString } from '../support/local-d1.mjs';
+import { fixtureD1, localD1, sqlString } from '../support/local-d1.mjs';
+import { testTarget } from '../support/test-target.mjs';
 import { chromium } from 'playwright-core';
 
-const BASE_URL = process.env.KARSA_BASE_URL || "http://127.0.0.1:8797";
+const { base, request, hosted, grantBrowserAccess } = await testTarget('http://127.0.0.1:8797');
+const BASE_URL = base.origin;
 
 function uid() {
   return crypto.randomUUID();
@@ -33,7 +36,7 @@ async function reqRaw(method, path, token = null, body = null, followRedirect = 
   const headers = {};
   if (body !== null) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await request(path, {
     method,
     headers,
     body: body !== null ? JSON.stringify(body) : undefined,
@@ -81,7 +84,7 @@ async function main() {
 
     const robots = await reqRaw("GET", "/robots.txt");
     assert.equal(robots.status, 200);
-    assert.match(robots.text, /Sitemap: .*\/sitemap\.xml/);
+    assert.match(robots.text, hosted ? /^User-agent: \*\nDisallow: \/\n$/ : /Sitemap: .*\/sitemap\.xml/);
 
     const nf = await reqRaw("GET", `/halaman-tidak-ada-${tag}`);
     assert.equal(nf.status, 404);
@@ -139,25 +142,38 @@ async function main() {
   await step("3. Bootstrap/login isolated Platform Owner & provision segregated platform/marketing roles", async () => {
     const bootstrapSecret = process.env.KARSA_TEST_BOOTSTRAP_SECRET;
     assert.ok(bootstrapSecret, "Run this suite on an isolated D1 with a local operator bootstrap secret");
-    const owner = { email: `plat-owner-${tag}@karsa.test`, password: "PlatformOwner2026!" };
-    const ownerBody = { ...owner, name: "Platform Owner" };
-    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/bootstrap", null, ownerBody)).status, 401);
-    const bootstrap = await Promise.all([1, 2].map((index) =>
-      reqRaw("POST", "/api/v1/platform/auth/bootstrap", bootstrapSecret, {
-        ...ownerBody, email: `plat-owner-${tag}-${index}@karsa.test`,
-      }),
-    ));
-    assert.deepEqual(bootstrap.map((result) => result.status).sort(), [201, 409], "Exactly one first owner is created");
-    const invitation = bootstrap.find((result) => result.status === 201).json;
-    assert.equal(invitation.token, undefined, "Provisioning must not issue a platform session");
-    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/bootstrap", bootstrapSecret, ownerBody)).status, 409);
-    owner.email = invitation.email;
-    const incomplete = await reqRaw("POST", "/api/v1/platform/auth/login", null, owner);
-    assert.equal(incomplete.json.code, "MFA_ENROLLMENT_REQUIRED");
-    ownerAccount = { ...await enrollPlatform(reqRaw, owner, invitation.enrollment_code), credentials: owner };
+    const ownerFile = hosted ? process.env.KARSA_QA_OWNER_FILE : null;
+    if (ownerFile && existsSync(ownerFile)) {
+      assert.equal(statSync(ownerFile).mode & 0o077, 0, 'Fixture account file must have mode 0600');
+      const { credentials, seed } = JSON.parse(readFileSync(ownerFile, 'utf8'));
+      const signedIn = await reqRaw('POST', '/api/v1/platform/auth/login', null,
+        { ...credentials, mfa_code: totp(seed) });
+      assert.equal(signedIn.status, 200, 'Existing QA owner must complete MFA');
+      ownerAccount = { ...signedIn.json, credentials, seed };
+    } else {
+      const owner = { email: `plat-owner-${tag}@karsa.test`, password: 'QA-' + crypto.randomBytes(18).toString('hex') + '!a' };
+      const ownerBody = { ...owner, name: "Platform Owner" };
+      assert.equal((await reqRaw("POST", "/api/v1/platform/auth/bootstrap", null, ownerBody)).status, 401);
+      const bootstrap = await Promise.all([1, 2].map((index) =>
+        reqRaw("POST", "/api/v1/platform/auth/bootstrap", bootstrapSecret, {
+          ...ownerBody, email: `plat-owner-${tag}-${index}@karsa.test`,
+        }),
+      ));
+      assert.deepEqual(bootstrap.map((result) => result.status).sort(), [201, 409], "Exactly one first owner is created");
+      const invitation = bootstrap.find((result) => result.status === 201).json;
+      assert.equal(invitation.token, undefined, "Provisioning must not issue a platform session");
+      assert.equal((await reqRaw("POST", "/api/v1/platform/auth/bootstrap", bootstrapSecret, ownerBody)).status, 409);
+      owner.email = invitation.email;
+      const incomplete = await reqRaw("POST", "/api/v1/platform/auth/login", null, owner);
+      assert.equal(incomplete.json.code, "MFA_ENROLLMENT_REQUIRED");
+      ownerAccount = { ...await enrollPlatform(reqRaw, owner, invitation.enrollment_code), credentials: owner };
+      if (ownerFile) writeFileSync(ownerFile,
+        JSON.stringify({ credentials: owner, seed: ownerAccount.seed }) + '\n', { mode: 0o600, flag: 'wx' });
+    }
     ownerTok = ownerAccount.token;
-    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/login", null, owner)).status, 401);
-    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/login", null, { ...owner, mfa_code: totp(ownerAccount.seed) })).status, 401);
+    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/login", null, ownerAccount.credentials)).status, 401);
+    assert.equal((await reqRaw("POST", "/api/v1/platform/auth/login", null,
+      { ...ownerAccount.credentials, mfa_code: totp(ownerAccount.seed) })).status, 401);
     assert.ok(ownerTok.startsWith("kpa."), "Platform tokens must be domain-separated");
 
     const mkUser = async (role, prefix) => {
@@ -348,7 +364,7 @@ async function main() {
     const entitlementPath = "/api/v1/platform/academy/entitlements";
     assert.equal((await reqRaw("PUT", entitlementPath, editorTok, entitlement)).status, 403);
     assert.equal((await reqRaw("PUT", entitlementPath, ownerTok, entitlement)).status, 200);
-    const privateResponse = await fetch(`${BASE_URL}${privateLesson}`, { headers: { Authorization: 'Bearer ' + merchantA.token } });
+    const privateResponse = await request(privateLesson, { headers: { Authorization: 'Bearer ' + merchantA.token } });
     assert.equal(privateResponse.status, 200);
     assert.match(privateResponse.headers.get('cache-control'), /private.*no-store/);
     assert.match(privateResponse.headers.get('x-robots-tag'), /noindex/);
@@ -633,7 +649,7 @@ async function main() {
       (await reqRaw("GET", `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`, supportTok)).status,
       403
     );
-    if (process.env.KARSA_LOCAL_D1) {
+    {
       const consoleUrl = new URL('/studio', BASE_URL);
       const chrome = await chromium.launch({ executablePath: process.env.CHROME_PATH
         || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
@@ -645,6 +661,7 @@ async function main() {
         });
         assert.equal(inertDraft.status, 201);
         const page = await chrome.newPage();
+        await grantBrowserAccess(page.context());
         const response = await page.goto(consoleUrl.href);
         assert.match((await response.allHeaders())['content-security-policy'], /script-src 'nonce-[^']+'/);
         await page.locator('#platform-email').fill(writerAccount.credentials.email);
@@ -661,6 +678,16 @@ async function main() {
         await chrome.close();
       }
 
+      const recoveryBody = { ...supportAccount.credentials, mfa_code: supportAccount.recoveryCodes[0] };
+      const recovery = await reqRaw('POST', '/api/v1/platform/auth/login', null, recoveryBody);
+      assert.ok(recovery.status === 200 && recovery.json.recovery_required);
+      assert.equal((await reqRaw('POST', '/api/v1/platform/auth/login', null, recoveryBody)).status, 401);
+      assert.equal((await reqRaw('GET', '/api/v1/platform/overview', recovery.json.token)).status, 403);
+      assert.equal((await reqRaw('POST', '/api/v1/platform/auth/mfa/recover', recovery.json.token)).status, 200);
+      assert.equal((await reqRaw('GET', '/api/v1/platform/overview', supportTok)).status, 401);
+    }
+
+    if (process.env.KARSA_LOCAL_D1) {
       const ownerId = sqlString(ownerAccount.platform_user_id);
       localD1(`UPDATE platform_sessions SET step_up_at = 0 WHERE platform_user_id = ${ownerId}`);
       const ownerExplorer = `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`;
@@ -689,14 +716,10 @@ async function main() {
       assert.equal((await reqRaw('GET', privatePage, merchantA.token)).status, 401);
       localD1(`UPDATE sessions SET revoked_at = NULL WHERE user_id = ${sqlString(merchantA.user_id)}`);
 
-      const recoveryBody = { ...supportAccount.credentials, mfa_code: supportAccount.recoveryCodes[0] };
-      const recovery = await reqRaw('POST', '/api/v1/platform/auth/login', null, recoveryBody);
-      assert.ok(recovery.status === 200 && recovery.json.recovery_required);
-      assert.equal((await reqRaw('POST', '/api/v1/platform/auth/login', null, recoveryBody)).status, 401);
-      assert.equal((await reqRaw('GET', '/api/v1/platform/overview', recovery.json.token)).status, 403);
-      assert.equal((await reqRaw('POST', '/api/v1/platform/auth/mfa/recover', recovery.json.token)).status, 200);
-      assert.equal((await reqRaw('GET', '/api/v1/platform/overview', supportTok)).status, 401);
-
+    }
+    if (hosted) {
+      fixtureD1(`UPDATE users SET role = 'service_staff' WHERE id = ${sqlString(cashierA.user_id)}`);
+      assert.equal((await reqRaw('GET', '/api/v1/auth/me', cashierA.token)).status, 401);
     }
 
     return "GMV!=Revenue, support grant gate + revoke, PII masking & audit log verified";
@@ -705,6 +728,7 @@ async function main() {
   // ==========================================================================
   // 7. Market Intelligence: Product Taxonomy + Opt-In + Small-Cell Suppression
   // ==========================================================================
+  if (!hosted) {
   await step("9. Market Intelligence: taxonomy preserves original names, opt-out excluded, <5 suppressed -> >=5 unlocked", async () => {
     // Classify products -> preserves original merchant name untouched
     const cls = await reqRaw("POST", "/api/v1/platform/intelligence/classify", researchTok);
@@ -876,13 +900,14 @@ async function main() {
     return "approval gate, anti-SSRF, secret block, idempotency & daily quota (429) verified";
   });
 
-  if (process.env.KARSA_LOCAL_D1) {
-    localD1(`UPDATE platform_users SET role = 'content_editor' WHERE id = ${sqlString(researchAccount.platform_user_id)}`);
+  }
+  if (process.env.KARSA_LOCAL_D1 || hosted) {
+    fixtureD1(`UPDATE platform_users SET role = 'content_editor' WHERE id = ${sqlString(researchAccount.platform_user_id)}`);
     assert.equal((await reqRaw('GET', '/api/v1/content', researchTok)).status, 401);
     console.log('Platform role-change revocation passed.');
   }
 
-  console.log(`\nALL ${passed}/10 SECTION 53 EXTENDED ECOSYSTEM ACCEPTANCE SUITES PASSED!\n`);
+  console.log(`\nALL ${passed}/${hosted ? 8 : 10} SECTION 53 EXTENDED ECOSYSTEM ACCEPTANCE SUITES PASSED!\n`);
 }
 
 main().catch((err) => {

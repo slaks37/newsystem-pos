@@ -1,4 +1,5 @@
 use newsystem_pos_sdk::{ClientOptions, Error, PosClient};
+use reqwest::header::{HeaderMap, HeaderValue};
 
 #[tokio::test]
 async fn merchant_contract() {
@@ -8,7 +9,19 @@ async fn merchant_contract() {
         return;
     }
     let id = std::env::var("KARSA_TEST_SALE_ID").unwrap();
-    let client = PosClient::new(options).unwrap();
+    let mut headers = HeaderMap::new();
+    if let Ok(secret) = std::env::var("KARSA_QA_ACCESS_SECRET") {
+        assert!(matches!(
+            options.base_url.as_str(),
+            "https://staging-pos.newsystem.space" | "https://sandbox-pos.newsystem.space"
+        ));
+        let mut value = HeaderValue::from_str(&secret).unwrap();
+        value.set_sensitive(true);
+        headers.insert("x-newsystem-qa-token", value);
+    }
+    let client =
+        PosClient::with_http_builder(options, reqwest::Client::builder().default_headers(headers))
+            .unwrap();
     let products = client.list_products().await.unwrap();
     let product = products.data.products.first().unwrap();
     assert!(products.request_id.is_some());

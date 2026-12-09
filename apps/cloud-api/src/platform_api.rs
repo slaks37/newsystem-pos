@@ -14,9 +14,9 @@ use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use wasm_bindgen::JsValue;
-use worker::D1Database;
+use worker::{D1Database, Env};
 
-use crate::db::ApiFailure;
+use crate::{db::ApiFailure, rotating_keys::KeyRing};
 
 fn d1_str(s: &str) -> JsValue {
     JsValue::from_str(s)
@@ -47,21 +47,88 @@ struct AccessAudit {
 }
 
 impl AccessAudit {
-    fn mac(&self, key: &[u8]) -> Result<String, ApiFailure> {
+    fn mac(&self, key: &[u8], kid: Option<&str>) -> Result<String, ApiFailure> {
         let data =
             serde_json::to_vec(self).map_err(|_| ApiFailure::internal("Log audit tidak valid"))?;
         let mut signer = Hmac::<Sha256>::new_from_slice(key)
             .map_err(|_| ApiFailure::internal("Kunci audit tidak valid"))?;
-        signer.update(b"new-system-pos/privileged-access/v1:");
+        if let Some(kid) = kid {
+            signer.update(b"new-system-pos/privileged-access/v2:");
+            signer.update(kid.as_bytes());
+            signer.update(b":");
+        } else {
+            signer.update(b"new-system-pos/privileged-access/v1:");
+        }
         signer.update(&data);
         Ok(URL_SAFE_NO_PAD.encode(signer.finalize().into_bytes()))
+    }
+}
+
+pub struct AuditKeys<'a> {
+    rotating: Option<KeyRing>,
+    legacy_configured: Option<String>,
+    legacy_auth: &'a [u8],
+}
+
+impl<'a> AuditKeys<'a> {
+    pub fn from_env(env: &Env, auth_secret: &'a [u8]) -> Result<Self, ApiFailure> {
+        let legacy_configured = env
+            .secret("PLATFORM_AUDIT_LEGACY_SECRET")
+            .ok()
+            .map(|v| v.to_string());
+        if legacy_configured
+            .as_ref()
+            .is_some_and(|secret| secret.len() < 16)
+        {
+            return Err(ApiFailure::internal(
+                "Konfigurasi kunci audit lama tidak valid",
+            ));
+        }
+        Ok(Self {
+            rotating: KeyRing::from_env(env, "PLATFORM_AUDIT_KEYS")?,
+            legacy_configured,
+            legacy_auth: auth_secret,
+        })
+    }
+
+    fn legacy_key(&self) -> &[u8] {
+        self.legacy_configured
+            .as_deref()
+            .map(str::as_bytes)
+            .unwrap_or(self.legacy_auth)
+    }
+
+    fn sign(&self, entry: &AccessAudit) -> Result<String, ApiFailure> {
+        if let Some(keys) = &self.rotating {
+            let (kid, key) = keys.active();
+            return Ok(format!("v2.{kid}.{}", entry.mac(key, Some(kid))?));
+        }
+        entry.mac(self.legacy_key(), None)
+    }
+
+    fn verified(&self, entry: &AccessAudit, stored: &str) -> Result<bool, ApiFailure> {
+        let (expected, signature) = if let Some(versioned) = stored.strip_prefix("v2.") {
+            let Some((kid, signature)) = versioned.split_once('.') else {
+                return Ok(false);
+            };
+            let Some(key) = self.rotating.as_ref().and_then(|keys| keys.get(kid)) else {
+                return Ok(false);
+            };
+            (entry.mac(key, Some(kid))?, signature)
+        } else {
+            (entry.mac(self.legacy_key(), None)?, stored)
+        };
+        Ok(karsa_security::constant_time_eq(
+            expected.as_bytes(),
+            signature.as_bytes(),
+        ))
     }
 }
 
 async fn record_admin_data_access(
     db: &D1Database,
     actor: &PlatformSessionClaims,
-    audit_key: &[u8],
+    audit_key: &AuditKeys<'_>,
     action: &str,
     purpose: &str,
     merchant_id: Option<&str>,
@@ -82,7 +149,7 @@ async fn record_admin_data_access(
         exported: 0,
         created_at: now_utc_rfc3339(),
     };
-    let signature = entry.mac(audit_key)?;
+    let signature = audit_key.sign(&entry)?;
     let now = Utc::now().timestamp();
     let saved = db.prepare("INSERT INTO privileged_access_logs
         (id, actor_user_id, actor_role, action, purpose, merchant_id, outlet_id, entity_id, grant_id, exported, created_at, integrity_mac)
@@ -181,7 +248,7 @@ fn default_grant_mins() -> i64 {
 pub async fn create_support_access_grant(
     db: &D1Database,
     actor: &PlatformSessionClaims,
-    audit_key: &[u8],
+    audit_key: &AuditKeys<'_>,
     req: CreateSupportGrantRequest,
 ) -> Result<serde_json::Value, ApiFailure> {
     if !actor.role.can_manage_support_grants() {
@@ -241,7 +308,7 @@ pub async fn create_support_access_grant(
 pub async fn revoke_support_access_grant(
     db: &D1Database,
     actor: &PlatformSessionClaims,
-    audit_key: &[u8],
+    audit_key: &AuditKeys<'_>,
     grant_id: &str,
 ) -> Result<(), ApiFailure> {
     if !actor.role.can_manage_support_grants() {
@@ -375,7 +442,7 @@ fn normalize_timestamp(value: &str) -> Result<String, ApiFailure> {
 pub async fn explore_merchant_transactions(
     db: &D1Database,
     actor: &PlatformSessionClaims,
-    audit_key: &[u8],
+    audit_key: &AuditKeys<'_>,
     filters: TransactionFilters,
     sale_id: Option<&str>,
 ) -> Result<serde_json::Value, ApiFailure> {
@@ -525,7 +592,7 @@ pub async fn explore_merchant_transactions(
 pub async fn list_privileged_audit_logs(
     db: &D1Database,
     actor: &PlatformSessionClaims,
-    audit_key: &[u8],
+    audit_key: &AuditKeys<'_>,
 ) -> Result<serde_json::Value, ApiFailure> {
     if !matches!(
         actor.role,
@@ -554,8 +621,7 @@ pub async fn list_privileged_audit_logs(
         .into_iter()
         .map(|row| {
             let state = if let Some(stored) = row.integrity_mac {
-                let expected = row.entry.mac(audit_key)?;
-                if karsa_security::constant_time_eq(expected.as_bytes(), stored.as_bytes()) {
+                if audit_key.verified(&row.entry, &stored)? {
                     "verified"
                 } else {
                     "failed"

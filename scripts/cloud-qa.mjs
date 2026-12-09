@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,7 +9,8 @@ const sourcePath = join(root, 'infrastructure/cloudflare/wrangler.jsonc');
 const source = JSON.parse(readFileSync(sourcePath, 'utf8'));
 const targets = JSON.parse(readFileSync(join(dirname(sourcePath), 'qa-targets.json'), 'utf8'));
 const [environment, action, ...extra] = process.argv.slice(2);
-const actions = ['configure', 'credentials', 'check-db', 'migrate', 'dry-run', 'deploy'];
+const actions = ['configure', 'credentials', 'rotate-keys', 'check-db', 'legacy-schema',
+  'migrate', 'webhook-fixture', 'dry-run', 'deploy'];
 const secrets = ['AUTH_TOKEN_SECRET', 'PLATFORM_MFA_SECRET', 'PLATFORM_BOOTSTRAP_SECRET',
   'WEBHOOK_ENCRYPTION_SECRET', 'QA_ACCESS_SECRET'];
 
@@ -18,9 +19,10 @@ function run() {
     throw new Error('Usage: node scripts/cloud-qa.mjs <staging|sandbox> <' + actions.join('|') + '>');
   }
   const target = targets[environment];
-  const names = Object.values(targets).filter(entry => typeof entry === 'object');
+  const names = [targets.staging, targets.sandbox];
   const productionDb = source.d1_databases[0];
   if (new Set(names.map(entry => entry.database_id)).size !== names.length
+      || new Set([...names.map(entry => entry.platform_rate_namespace), source.ratelimits[0].namespace_id]).size !== names.length + 1
       || target.database_id === productionDb.database_id || target.database_name === productionDb.database_name
       || target.worker !== `newsystem-pos-${environment}` || target.worker === source.name
       || target.host !== `${environment}-pos.newsystem.space`
@@ -45,6 +47,7 @@ function run() {
       run_worker_first: true,
     },
     version_metadata: source.version_metadata,
+    ratelimits: source.ratelimits.map(rate => ({ ...rate, namespace_id: target.platform_rate_namespace })),
     d1_databases: [{
       binding: 'DB',
       database_name: target.database_name,
@@ -55,6 +58,10 @@ function run() {
     migrations: source.migrations,
     vars: { APP_ENV: environment, APP_VERSION: source.vars.APP_VERSION, QA_HOST: target.host },
   };
+  if (environment === 'staging') {
+    config.vars.WEBHOOK_ALLOWED_ORIGINS = 'https://' + targets.sandbox.host;
+    config.triggers = { crons: ['*/5 * * * *'] };
+  }
 
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
@@ -69,6 +76,23 @@ function run() {
     }
     validateSecrets(secretsPath);
     console.log(`${environment}: QA credentials are available in the local private directory`);
+    return;
+  }
+  if (action === 'rotate-keys') {
+    validateSecrets(secretsPath);
+    const values = JSON.parse(readFileSync(secretsPath, 'utf8'));
+    for (const name of ['PLATFORM_MFA_KEYS', 'PLATFORM_AUDIT_KEYS']) {
+      const previous = values[name] ? JSON.parse(values[name]) : { keys: {} };
+      if (Object.keys(previous.keys).length >= 16) throw new Error('Review archived key IDs before another rotation');
+      const active = 'qa-' + randomBytes(6).toString('hex');
+      previous.keys[active] = randomBytes(32).toString('base64url');
+      values[name] = JSON.stringify({ ...previous, active });
+    }
+    values.PLATFORM_AUDIT_LEGACY_SECRET ??= values.AUTH_TOKEN_SECRET;
+    const temporary = secretsPath + '.new';
+    writeFileSync(temporary, JSON.stringify(values, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
+    renameSync(temporary, secretsPath);
+    console.log(`${environment}: a new active key is ready for the next QA deployment`);
     return;
   }
 
@@ -86,8 +110,27 @@ function run() {
     throw new Error('Cloudflare returned an unexpected database identity');
   }
   console.log(`${environment}: verified remote D1 identity (${info.num_tables} tables)`);
-  if (action === 'migrate') {
+  if (action === 'legacy-schema') {
+    if (environment !== 'sandbox' || info.num_tables !== 0) {
+      throw new Error('Legacy setup requires the empty integration sandbox D1');
+    }
+    const legacyDir = join(directory, 'legacy-schema');
+    mkdirSync(legacyDir, { recursive: true, mode: 0o700 });
+    for (const name of ['0001_initial_schema.sql', '0002_ecosystem_platform.sql']) {
+      copyFileSync(join(config.d1_databases[0].migrations_dir, name), join(legacyDir, name));
+    }
+    config.d1_databases[0].migrations_dir = legacyDir;
+    writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
     wrangler(['d1', 'migrations', 'apply', target.database_name, '--remote']);
+  } else if (action === 'migrate') {
+    wrangler(['d1', 'migrations', 'apply', target.database_name, '--remote']);
+  } else if (action === 'webhook-fixture') {
+    if (environment !== 'sandbox') throw new Error('Webhook receiver is isolated to the sandbox');
+    wrangler(['d1', 'execute', target.database_name, '--remote', '--command',
+      `CREATE TABLE IF NOT EXISTS qa_webhook_receivers (
+         id TEXT PRIMARY KEY NOT NULL, signing_key TEXT NOT NULL, response_code INTEGER NOT NULL,
+         attempts INTEGER NOT NULL DEFAULT 0, last_delivery TEXT, last_event TEXT
+       )`]);
   }
   if (action === 'deploy') {
     validateSecrets(secretsPath);

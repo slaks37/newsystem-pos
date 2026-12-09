@@ -15,6 +15,8 @@ mod integrations;
 mod mcp_api;
 mod platform_api;
 mod platform_auth;
+mod qa_webhooks;
+mod rotating_keys;
 mod webhooks;
 
 pub use coordinator::OutletCoordinator;
@@ -187,33 +189,40 @@ async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
 }
 
 fn private_qa_response(response: Response) -> Result<Response> {
-    let mut headers = response.headers().clone();
+    let headers = response.headers().clone();
     headers.set("Cache-Control", "private, no-store")?;
     headers.set("X-Robots-Tag", "noindex, nofollow")?;
     Ok(response.with_headers(headers))
 }
 
-fn qa_request_authorized(req: &Request, env: &Env) -> Result<bool> {
-    use sha2::{Digest, Sha256};
-
+fn qa_origin_matches(req: &Request, env: &Env) -> Result<bool> {
     let url = req.url()?;
     let Ok(host) = env.var("QA_HOST") else {
         return Ok(false);
     };
+    Ok(url.scheme() == "https" && url.host_str() == Some(host.to_string().as_str()))
+}
+
+fn qa_request_authorized(req: &Request, env: &Env) -> Result<bool> {
+    use sha2::{Digest, Sha256};
+
+    if !qa_origin_matches(req, env)? {
+        return Ok(false);
+    }
     let Ok(secret) = env.secret("QA_ACCESS_SECRET") else {
         return Ok(false);
     };
     let secret = secret.to_string();
-    if url.scheme() != "https"
-        || url.host_str() != Some(host.to_string().as_str())
-        || secret.len() < 32
-    {
+    if secret.len() < 32 {
         return Ok(false);
     }
     let expected = Sha256::digest(secret.as_bytes());
     let matches = |value: &str| karsa_security::constant_time_eq(&Sha256::digest(value), &expected);
     if let Some(token) = req.headers().get("X-NewSystem-QA-Token")? {
         return Ok(matches(&token));
+    }
+    if req.path().starts_with("/__qa/") {
+        return Ok(false);
     }
     Ok(req.headers().get("Cookie")?.is_some_and(|cookies| {
         cookies.split(';').any(|cookie| {
@@ -231,8 +240,23 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if !matches!(app_env.as_deref(), Ok("staging" | "sandbox")) {
         return dispatch(req, env).await;
     }
+    let sandbox_receiver = matches!(app_env.as_deref(), Ok("sandbox"))
+        && req.path().starts_with(qa_webhooks::RECEIVER_PREFIX)
+        && qa_origin_matches(&req, &env)?;
+    if sandbox_receiver && req.method() == Method::Post {
+        return private_qa_response(qa_webhooks::receiver(req, &env).await?);
+    }
     if !qa_request_authorized(&req, &env)? {
         return private_qa_response(Response::error("Not found", 404)?);
+    }
+    if sandbox_receiver {
+        return private_qa_response(qa_webhooks::receiver(req, &env).await?);
+    }
+    if matches!(app_env.as_deref(), Ok("staging"))
+        && req.method() == Method::Post
+        && req.path() == "/__qa/webhooks/tick"
+    {
+        return private_qa_response(qa_webhooks::tick(&env).await?);
     }
     if req.method() == Method::Get && req.path() == "/robots.txt" {
         let mut response = Response::ok("User-agent: *\nDisallow: /\n")?;
@@ -368,6 +392,8 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
             let retry_after = if api_err.status == 429 {
                 let period = if api_err.code == "DAILY_QUOTA" {
                     86_400
+                } else if api_err.code == "EDGE_RATE_LIMITED" {
+                    60
                 } else if path.starts_with("/api/v1/platform/") {
                     300
                 } else {
@@ -584,6 +610,7 @@ async fn handle_api_request(
 
     // Isolated platform login and second-factor enrollment.
     if method == &Method::Post && path == "/api/v1/platform/auth/bootstrap" {
+        platform_auth::limit_auth_source(env, req).await?;
         let body = req
             .json()
             .await
@@ -596,6 +623,7 @@ async fn handle_api_request(
         return json_response(201, &invitation).map_err(ApiFailure::from);
     }
     if method == &Method::Post && path == "/api/v1/platform/auth/login" {
+        platform_auth::limit_auth_source(env, req).await?;
         let body = req
             .json()
             .await
@@ -605,6 +633,7 @@ async fn handle_api_request(
         return json_response(200, &session).map_err(ApiFailure::from);
     }
     if method == &Method::Post && path == "/api/v1/platform/auth/mfa/enroll" {
+        platform_auth::limit_auth_source(env, req).await?;
         let body = req
             .json()
             .await
@@ -644,7 +673,8 @@ async fn handle_api_request(
         }
 
         actor.authorize_route(path, method.clone())?;
-        return handle_platform_and_studio_api(req, &db, &actor.claims, &secret, path, method)
+        let audit_keys = platform_api::AuditKeys::from_env(env, &secret)?;
+        return handle_platform_and_studio_api(req, &db, &actor.claims, &audit_keys, path, method)
             .await;
     }
 
@@ -1081,7 +1111,7 @@ async fn handle_platform_and_studio_api(
     req: &mut Request,
     db: &D1Database,
     actor: &karsa_platform_intelligence::PlatformSessionClaims,
-    audit_key: &[u8],
+    audit_key: &platform_api::AuditKeys<'_>,
     path: &str,
     method: &Method,
 ) -> std::result::Result<Response, ApiFailure> {

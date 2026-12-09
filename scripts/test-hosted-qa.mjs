@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { testTarget } from '../tests/support/test-target.mjs';
+
+const [environment, revision, ...selected] = process.argv.slice(2);
+if (!['staging', 'sandbox'].includes(environment) || !/^[0-9a-f]{40}$/.test(revision ?? '')) {
+  console.error('Usage: node scripts/test-hosted-qa.mjs <staging|sandbox> <candidate SHA> [check-names]');
+  process.exit(2);
+}
+const checks = {
+  'platform-security': ['node', 'tests/integration/extended_ecosystem.mjs'],
+  'multi-device': ['node', 'tests/integration/phase1_multidevice.mjs'],
+  'pos-concurrency': ['node', 'tests/integration/pos_concurrency.mjs'],
+  'offline-browser': ['node', 'tests/e2e/phase1_browser_e2e.mjs'],
+  'sdk-contract': ['npm', 'run', 'test:contract'],
+  ...(environment === 'staging' ? { 'hosted-webhooks': ['node', 'tests/integration/hosted_webhooks.mjs'] } :
+    { 'legacy-auth': ['node', 'tests/integration/hosted_legacy.mjs'] }),
+};
+assert.ok(selected.every((name) => Object.hasOwn(checks, name)), 'Unknown check name');
+const directory = join('.wrangler', 'qa', environment);
+const secretsPath = join(directory, 'secrets.json');
+assert.equal(statSync(secretsPath).mode & 0o077, 0, 'QA credentials must be private');
+const secrets = JSON.parse(readFileSync(secretsPath, 'utf8'));
+const report = join(directory, 'acceptance', revision, new Date().toISOString().replaceAll(':', '-'));
+mkdirSync(report, { recursive: true, mode: 0o700 });
+Object.assign(process.env, {
+  KARSA_BASE_URL: `https://${environment}-pos.newsystem.space`,
+  KARSA_QA_ENV: environment,
+  KARSA_QA_REVISION: revision,
+  KARSA_QA_ACCESS_SECRET: secrets.QA_ACCESS_SECRET,
+  KARSA_QA_OWNER_FILE: join(directory, 'fixture-owner.json'),
+  KARSA_TEST_BOOTSTRAP_SECRET: secrets.PLATFORM_BOOTSTRAP_SECRET,
+  KARSA_TEST_REPORT: report,
+  GITHUB_SHA: revision,
+});
+delete process.env.KARSA_LOCAL_D1;
+const target = await testTarget();
+const response = await target.request('/api/v1/health');
+const metadata = await response.json();
+assert.match(metadata.worker_version ?? '', /^[0-9a-f-]{36}$/);
+assert.match(metadata.schema_migration ?? '', /^\d{4}_[a-z0-9_]+\.sql$/);
+assert.equal(metadata.version, JSON.parse(readFileSync('infrastructure/cloudflare/wrangler.jsonc')).vars.APP_VERSION);
+for (const path of ['/', '/api/v1/health', '/sw.js', '/pkg/karsa_web_bg.wasm']) {
+  const anonymous = await fetch(new URL(path, target.base), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+  assert.equal(anonymous.status, 404, `Unauthorized request to ${path}`);
+  assert.match(anonymous.headers.get('cache-control'), /no-store/);
+  await anonymous.body?.cancel();
+}
+assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
+writeFileSync(join(report, 'release.json'), JSON.stringify(metadata, null, 2) + '\n');
+console.log(JSON.stringify(metadata));
+const defaults = environment === 'staging' ? Object.keys(checks) : ['legacy-auth'];
+for (const name of selected.length ? selected : defaults) {
+  const result = spawnSync(process.execPath, ['scripts/run-check.mjs', name, ...checks[name]], { stdio: 'inherit' });
+  if (result.status !== 0) process.exitCode = 1;
+}
+console.log(`QA evidence: ${report}`);

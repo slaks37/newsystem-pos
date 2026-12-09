@@ -7,8 +7,10 @@
 
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { testTarget } from '../support/test-target.mjs';
 
-const BASE_URL = process.env.KARSA_BASE_URL || "http://127.0.0.1:8787";
+const { base, grantBrowserAccess } = await testTarget('http://127.0.0.1:8787');
+const BASE_URL = base.origin;
 const CHROME_PATH =
   process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -25,6 +27,7 @@ async function main() {
 
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const ctxB = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  await Promise.all([grantBrowserAccess(ctxA), grantBrowserAccess(ctxB)]);
   const pageA = await ctxA.newPage();
   const pageB = await ctxB.newPage();
 

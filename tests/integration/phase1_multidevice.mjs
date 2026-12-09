@@ -8,8 +8,10 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import WebSocket from "ws";
+import { testTarget } from '../support/test-target.mjs';
 
-const BASE_URL = process.env.KARSA_BASE_URL || "http://127.0.0.1:8787";
+const { base, request, headers: qaHeaders, hosted } = await testTarget('http://127.0.0.1:8787');
+const BASE_URL = base.origin;
 const WS_BASE = BASE_URL.replace(/^http/, "ws");
 
 function uid() {
@@ -19,7 +21,7 @@ function uid() {
 async function api(method, path, token = null, body = null) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers["Authorization"] = `Bearer ${token}`;
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await request(path, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
@@ -36,7 +38,8 @@ async function api(method, path, token = null, body = null) {
 
 function connectWs(token, extraQuery = "") {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`${WS_BASE}/api/v1/realtime/ws?token=${encodeURIComponent(token)}${extraQuery}`);
+    const ws = new WebSocket(`${WS_BASE}/api/v1/realtime/ws?token=${encodeURIComponent(token)}${extraQuery}`,
+      { headers: qaHeaders, handshakeTimeout: hosted ? 20000 : 6000 });
     const messages = [];
     const waiters = [];
 
@@ -56,7 +59,7 @@ function connectWs(token, extraQuery = "") {
       }
     });
 
-    const waitFor = (pred, timeoutMs = 6000) => {
+    const waitFor = (pred, timeoutMs = hosted ? 20000 : 6000) => {
       const existing = messages.find(pred);
       if (existing) return Promise.resolve(existing);
       return new Promise((res, rej) => {
@@ -102,7 +105,7 @@ async function main() {
     const res = await api("GET", "/api/v1/health");
     assert.equal(res.status, 200);
     assert.equal(res.json.d1_connected, true);
-    assert.equal(res.headers.get("cache-control"), "no-store, private");
+    assert.deepEqual(res.headers.get("cache-control").split(",").map(value => value.trim()).sort(), ["no-store", "private"]);
     return `version=${res.json.version}`;
   });
 

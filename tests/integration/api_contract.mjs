@@ -6,11 +6,11 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { chromium } from 'playwright-core';
 import { ApiError, PosClient } from '../../sdk/typescript/dist/index.js';
+import { testTarget } from '../support/test-target.mjs';
 
-const base = new URL(process.env.KARSA_BASE_URL ?? 'http://127.0.0.1:8797');
-assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'Use an isolated local Worker for fixture writes');
+const { base, request: fixtureFetch, grantBrowserAccess } = await testTarget('http://127.0.0.1:8797');
 const spec = JSON.parse(await readFile(new URL('../../contracts/openapi.yaml', import.meta.url), 'utf8'));
-const hostedSpec = await (await fetch(new URL('/api/v1/openapi.json', base))).json();
+const hostedSpec = await (await fixtureFetch('/api/v1/openapi.json')).json();
 assert.deepEqual(hostedSpec, spec, "The Worker must serve the committed contract");
 const schemas = spec.components.schemas;
 const validator = new Ajv2020({ strict: false });
@@ -44,7 +44,7 @@ async function request(method, route, { token, body, parameters = {}, query = {}
     headers['Content-Type'] = media;
     data = media === 'application/json' ? JSON.stringify(body) : new URLSearchParams(body);
   }
-  const response = await fetch(url, { method, headers, body: data });
+  const response = await fixtureFetch(url, { method, headers, body: data });
   assert.equal(response.status, status, `${operation.operationId} expected ${status}, received ${response.status}`);
   assert.ok(response.headers.get('X-Request-ID'));
   const value = await response.json();
@@ -98,6 +98,7 @@ const chrome = await chromium.launch({ executablePath: process.env.CHROME_PATH
   || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
 try {
   const page = await chrome.newPage();
+  await grantBrowserAccess(page.context());
   await page.route(app.redirect_uri + '**', (route) => route.fulfill({ status: 200, body: 'Callback fixture' }));
   const consent = new URL('/integrations/authorize', base);
   consent.search = new URLSearchParams({ ...authorizePayload, state: randomUUID() });
@@ -125,7 +126,7 @@ assert.equal(auth.state, authorizePayload.state);
 const form = { grant_type: 'authorization_code', client_id: app.id, redirect_uri: app.redirect_uri, code: auth.code, code_verifier };
 await request('POST', '/api/v1/integrations/oauth/token', { body: { ...form, code_verifier: randomBytes(32).toString('base64url') }, status: 400 });
 
-const anonymous = new PosClient({ baseUrl: base.origin, maxRetries: 0 });
+const anonymous = new PosClient({ baseUrl: base.origin, maxRetries: 0, fetch: fixtureFetch });
 const replays = await Promise.allSettled(Array.from({ length: 2 }, () => anonymous.exchangeCode(app.id, auth.code, app.redirect_uri, code_verifier)));
 const fulfilled = replays.filter((value) => value.status === 'fulfilled');
 assert.equal(fulfilled.length, 1);
@@ -139,7 +140,7 @@ await request('GET', '/api/v1/catalog/products', { token: initial.access_token, 
 const connectionToken = rotated.access_token;
 await request('POST', '/api/v1/catalog/products', { token: connectionToken, body: productInput, status: 403 });
 
-const client = new PosClient({ baseUrl: base.origin, accessToken: connectionToken, maxRetries: 0 });
+const client = new PosClient({ baseUrl: base.origin, accessToken: connectionToken, maxRetries: 0, fetch: fixtureFetch });
 const result = await client.listProducts();
 assert.equal(result.data.products[0].id, product.product.id);
 assert.ok(result.requestId);

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { localD1, sqlString } from '../support/local-d1.mjs';
+import { fixtureD1, sqlString } from '../support/local-d1.mjs';
+import { testTarget } from '../support/test-target.mjs';
 
-const base = new URL(process.env.KARSA_BASE_URL ?? 'http://127.0.0.1:8797');
-assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'Use a local disposable Worker');
+const { request: fixtureFetch } = await testTarget('http://127.0.0.1:8797');
 const request = async (path, token, body) => {
-  const response = await fetch(new URL(path, base), {
+  const response = await fixtureFetch(path, {
     method: body ? 'POST' : 'GET',
     headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(body && { 'Content-Type': 'application/json' }) },
     body: body && JSON.stringify(body),
@@ -42,7 +42,7 @@ const command = (productId, was_offline = false) => ({
 const submit = (body, session = token) => request('/api/v1/sync/push', session, body);
 
 for (const [policy, offline] of [['STRICT_BLOCK', false], ['BLOCK_WHEN_ONLINE_ALLOW_OFFLINE', false]]) {
-  localD1(`UPDATE merchants SET negative_stock_policy = ${sqlString(policy)} WHERE id = ${sqlString(merchant_id)}`);
+  fixtureD1(`UPDATE merchants SET negative_stock_policy = ${sqlString(policy)} WHERE id = ${sqlString(merchant_id)}`);
   const id = await product(policy, 1);
   const both = await Promise.all([submit(command(id, offline)), submit(command(id, offline), pair.json.token)]);
   assert.deepEqual(both.map((result) => result.status).sort(), [201, 409]);

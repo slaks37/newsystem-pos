@@ -9,12 +9,14 @@ use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use serde::{Deserialize, Serialize};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
+use std::net::IpAddr;
 use wasm_bindgen::JsValue;
 use worker::{D1Database, Env, Request};
 
 use crate::{
     crypto::{encrypt_or_decrypt_secret, hash_password_edge, verify_password_edge},
     db::ApiFailure,
+    rotating_keys::KeyRing,
 };
 
 const ENROLLMENT_SECONDS: i64 = 86_400;
@@ -40,7 +42,7 @@ fn digest(code: &str) -> String {
     URL_SAFE_NO_PAD.encode(Sha256::digest(code.as_bytes()))
 }
 
-fn mfa_key(env: &Env) -> Result<[u8; 32], ApiFailure> {
+fn legacy_mfa_key(env: &Env) -> Result<[u8; 32], ApiFailure> {
     let secret = env
         .secret("PLATFORM_MFA_SECRET")
         .map(|value| value.to_string())
@@ -48,6 +50,30 @@ fn mfa_key(env: &Env) -> Result<[u8; 32], ApiFailure> {
         .filter(|value| value.len() >= 32)
         .ok_or_else(|| ApiFailure::internal("Konfigurasi autentikasi platform belum tersedia"))?;
     Ok(Sha256::digest(secret.as_bytes()).into())
+}
+
+pub async fn limit_auth_source(env: &Env, req: &Request) -> Result<(), ApiFailure> {
+    let source = req
+        .headers()
+        .get("CF-Connecting-IP")?
+        .and_then(|value| value.parse::<IpAddr>().ok());
+    let key = match source {
+        Some(IpAddr::V4(address)) => address.to_string(),
+        Some(IpAddr::V6(address)) => {
+            let prefix = u128::from(address) >> 64;
+            format!("{prefix:016x}/64")
+        }
+        None => "unattributed".into(),
+    };
+    let result = env.rate_limiter("PLATFORM_AUTH_SOURCE")?.limit(key).await?;
+    if !result.success {
+        return Err(ApiFailure {
+            status: 429,
+            code: "EDGE_RATE_LIMITED",
+            message: "Terlalu banyak percobaan. Coba lagi dalam satu menit.".into(),
+        });
+    }
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -161,7 +187,9 @@ pub async fn bootstrap_platform_owner(
     if !constant_time_eq(digest(supplied).as_bytes(), digest(&configured).as_bytes()) {
         return Err(ApiFailure::unauthorized("Kode operator tidak valid"));
     }
-    mfa_key(env)?;
+    if KeyRing::from_env(env, "PLATFORM_MFA_KEYS")?.is_none() {
+        legacy_mfa_key(env)?;
+    }
     provision_account(
         db,
         &req.name,
@@ -311,21 +339,54 @@ fn matching_totp(seed: &[u8], supplied: &str, last_step: i64) -> Option<i64> {
 }
 
 async fn encrypt_totp(env: &Env, id: &str, seed: &[u8; 20]) -> Result<String, ApiFailure> {
+    if let Some(keys) = KeyRing::from_env(env, "PLATFORM_MFA_KEYS")? {
+        let (kid, key) = keys.active();
+        return encrypt_totp_with_key(id, seed, Some(kid), key).await;
+    }
+    encrypt_totp_with_key(id, seed, None, &legacy_mfa_key(env)?).await
+}
+
+async fn encrypt_totp_with_key(
+    id: &str,
+    seed: &[u8],
+    kid: Option<&str>,
+    key: &[u8; 32],
+) -> Result<String, ApiFailure> {
     let iv = random::<12>()?;
-    let cipher = encrypt_or_decrypt_secret(true, &mfa_key(env)?, &iv, id, seed)
+    let aad = kid.map(|kid| format!("new-system-pos/platform-totp/v2:{id}:{kid}"));
+    let cipher = encrypt_or_decrypt_secret(true, key, &iv, aad.as_deref().unwrap_or(id), seed)
         .await
         .map_err(ApiFailure::internal)?;
-    Ok(URL_SAFE_NO_PAD.encode([iv.as_slice(), &cipher].concat()))
+    let body = URL_SAFE_NO_PAD.encode([iv.as_slice(), &cipher].concat());
+    Ok(match kid {
+        Some(kid) => format!("v2.{kid}.{body}"),
+        None => body,
+    })
 }
 
 async fn decrypt_totp(env: &Env, id: &str, encoded: &str) -> Result<Vec<u8>, ApiFailure> {
+    let (key, aad, body) = if let Some(versioned) = encoded.strip_prefix("v2.") {
+        let (kid, body) = versioned
+            .split_once('.')
+            .ok_or_else(|| ApiFailure::internal("Rahasia MFA rusak"))?;
+        let key = KeyRing::from_env(env, "PLATFORM_MFA_KEYS")?
+            .and_then(|keys| keys.get(kid).copied())
+            .ok_or_else(|| ApiFailure::internal("Kunci MFA sebelumnya belum tersedia"))?;
+        (
+            key,
+            format!("new-system-pos/platform-totp/v2:{id}:{kid}"),
+            body,
+        )
+    } else {
+        (legacy_mfa_key(env)?, id.to_owned(), encoded)
+    };
     let stored = URL_SAFE_NO_PAD
-        .decode(encoded)
+        .decode(body)
         .ok()
         .filter(|data| data.len() == 48)
         .ok_or_else(|| ApiFailure::internal("Rahasia MFA rusak"))?;
     let (iv, ciphertext) = stored.split_at(12);
-    encrypt_or_decrypt_secret(false, &mfa_key(env)?, iv, id, ciphertext)
+    encrypt_or_decrypt_secret(false, &key, iv, &aad, ciphertext)
         .await
         .map_err(ApiFailure::internal)
 }
@@ -424,20 +485,45 @@ async fn consume_totp(
     encrypted: &str,
     last_step: i64,
     code: &str,
-) -> Result<(), ApiFailure> {
+    rotate_on_success: bool,
+) -> Result<Option<String>, ApiFailure> {
     let invalid = || ApiFailure::unauthorized("Kode autentikator tidak valid atau sudah dipakai");
     let seed = decrypt_totp(env, id, encrypted).await?;
     let step = matching_totp(&seed, code, last_step).ok_or_else(invalid)?;
+    let rewritten = if rotate_on_success {
+        match KeyRing::from_env(env, "PLATFORM_MFA_KEYS")? {
+            Some(keys) => {
+                let (kid, key) = keys.active();
+                let current_kid = encrypted
+                    .strip_prefix("v2.")
+                    .and_then(|value| value.split_once('.'))
+                    .map(|(key_id, _)| key_id);
+                if current_kid == Some(kid) {
+                    None
+                } else {
+                    Some(encrypt_totp_with_key(id, &seed, Some(kid), key).await?)
+                }
+            }
+            None => None,
+        }
+    } else {
+        None
+    };
     let updated = db
         .prepare(
-            "UPDATE platform_users SET last_totp_step = ?1
+            "UPDATE platform_users SET last_totp_step = ?1, totp_secret = COALESCE(?4, totp_secret)
         WHERE id = ?2 AND active = 1 AND totp_secret = ?3 AND last_totp_step < ?1 RETURNING id",
         )
-        .bind(&[n(step), s(id), s(encrypted)])?
+        .bind(&[
+            n(step),
+            s(id),
+            s(encrypted),
+            rewritten.as_deref().map(s).unwrap_or(JsValue::NULL),
+        ])?
         .first::<String>(Some("id"))
         .await?;
     updated.ok_or_else(invalid)?;
-    Ok(())
+    Ok(rewritten)
 }
 
 pub async fn login_platform_user(
@@ -457,7 +543,7 @@ pub async fn login_platform_user(
     let code = req.mfa_code.as_deref().map(str::trim).ok_or_else(|| {
         ApiFailure::unauthorized("Masukkan kode autentikator atau kode pemulihan")
     })?;
-    let method = if code.len() == 32 {
+    let (method, rewritten) = if code.len() == 32 {
         let updated = db
             .prepare(
                 "UPDATE platform_users SET recovery_hashes =
@@ -471,18 +557,19 @@ pub async fn login_platform_user(
         updated.ok_or_else(|| {
             ApiFailure::unauthorized("Kode pemulihan tidak valid atau sudah dipakai")
         })?;
-        "recovery"
+        ("recovery", None)
     } else {
-        consume_totp(
+        let rewritten = consume_totp(
             db,
             env,
             &account.id,
             encrypted,
             account.last_totp_step,
             code,
+            true,
         )
         .await?;
-        "totp"
+        ("totp", rewritten)
     };
     let role = PlatformRole::parse(&account.role)
         .ok_or_else(|| ApiFailure::unauthorized("Peran platform tidak dikenal"))?;
@@ -511,7 +598,7 @@ pub async fn login_platform_user(
         SELECT ?1, id, ?2, ?3, ?4, CASE WHEN ?4 = 'totp' THEN ?5 END FROM platform_users
         WHERE id = ?6 AND active = 1 AND role = ?7 AND totp_secret = ?8 AND password_hash = ?9 RETURNING id")
         .bind(&[s(&claims.jti), s(&expiry), s(&now.to_rfc3339()), s(method), n(now.timestamp()),
-            s(&claims.platform_user_id), s(role.as_str()), s(encrypted), s(&account.password_hash)])?
+            s(&claims.platform_user_id), s(role.as_str()), s(rewritten.as_deref().unwrap_or(encrypted)), s(&account.password_hash)])?
         .first::<String>(Some("id")).await?;
     if inserted.is_none() {
         return Err(ApiFailure::unauthorized(
@@ -646,6 +733,7 @@ pub async fn step_up(
         &factor.totp_secret,
         factor.last_totp_step,
         req.totp_code.trim(),
+        false,
     )
     .await?;
     let updated = db
