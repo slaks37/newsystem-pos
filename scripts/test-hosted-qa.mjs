@@ -21,6 +21,8 @@ const checks = {
   'stocktake-browser': ['node', 'tests/e2e/stocktake.mjs'],
   'suppliers': ['node', 'tests/integration/suppliers.mjs'],
   'suppliers-browser': ['node', 'tests/e2e/suppliers.mjs'],
+  purchases: ['node', 'tests/integration/purchases.mjs'],
+  'purchases-browser': ['node', 'tests/e2e/purchases.mjs'],
   ...(environment === 'staging' ? { 'hosted-webhooks': ['node', 'tests/integration/hosted_webhooks.mjs'] } :
     { 'legacy-auth': ['node', 'tests/integration/hosted_legacy.mjs'] }),
 };

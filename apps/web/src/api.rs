@@ -401,6 +401,44 @@ pub async fn stocktake_command<Payload: Serialize>(
     .await
 }
 
+const PURCHASES: &str = "/api/v1/inventory/purchases";
+
+pub async fn purchase_orders(
+    token: &str,
+    before: Option<&str>,
+) -> Result<karsa_shared_types::PurchasePage, ApiError> {
+    send_json::<(), _>("GET", &cursor_path(PURCHASES, before), Some(token), None).await
+}
+
+pub async fn get_purchase(
+    token: &str,
+    id: &str,
+) -> Result<karsa_shared_types::PurchaseOrder, ApiError> {
+    send_json::<(), _>("GET", &format!("{PURCHASES}/{id}"), Some(token), None).await
+}
+
+pub async fn create_purchase(
+    token: &str,
+    input: &karsa_shared_types::CreatePurchase,
+) -> Result<karsa_shared_types::PurchaseOrder, ApiError> {
+    send_json("POST", PURCHASES, Some(token), Some(input)).await
+}
+
+pub async fn purchase_command<T: Serialize>(
+    token: &str,
+    id: &str,
+    action: &str,
+    input: &T,
+) -> Result<karsa_shared_types::PurchaseOrder, ApiError> {
+    send_json(
+        "POST",
+        &format!("{PURCHASES}/{id}/{action}"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
 pub async fn list_suppliers(
     token: &str,
     query: &str,

@@ -7,7 +7,8 @@ Pada 9 Desember 2026 WIB SDK TypeScript resmi `@modelcontextprotocol/sdk@1.32.2`
 | Klien | Bukti | Status |
 | --- | --- | --- |
 | Suite internal New System POS | Discovery, payload PKCE, daftar tool, scope, tenant, PO draf dan revoke dibuktikan oleh suite ekosistem lokal. | LOCAL PASS dalam cakupan internal |
-| MCP Inspector atau klien independen | Belum dijalankan. | NOT IMPLEMENTED untuk verifikasi |
+| SDK TypeScript resmi | Transport HTTPS, `initialize`, `tools/list`, `tools/call` dan percobaan setelah revoke diuji dengan token fixture. | STAGING PASS untuk transport dan pembacaan |
+| MCP Inspector | Belum diuji. | NOT STARTED |
 | ChatGPT | Belum terhubung ke endpoint proyek. | BLOCKED sampai akses klien dan alur standar sudah siap |
 | Claude | Belum terhubung ke endpoint proyek. | BLOCKED sampai akses klien dan alur standar sudah siap |
 

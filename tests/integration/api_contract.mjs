@@ -176,6 +176,28 @@ await request('POST', '/api/v1/integrations/connections/{connection_id}/revoke',
 await assert.rejects(client.listProducts(), { status: 401 });
 await request('POST', '/api/v1/integrations/apps/{app_id}/revoke', { token, parameters: { app_id: app.id } });
 
+const supplier = await request('POST', '/api/v1/inventory/suppliers', {
+  token, body: { idempotency_key: randomUUID(), code: 'CONTRACT', name: 'Pemasok kontrak' },
+});
+const purchaseRoute = '/api/v1/inventory/purchases';
+const purchase = await request('POST', purchaseRoute, { token, body: {
+  idempotency_key: randomUUID(), supplier_id: supplier.id, note: 'Uji kontrak pembelian',
+  lines: [{ product_id: product.product.id, quantity_milli: 1500, unit_cost_idr: 12000 }],
+} });
+const purchaseId = { id: purchase.summary.id };
+await request('GET', purchaseRoute, { token });
+await request('GET', purchaseRoute + '/{id}', { token, parameters: purchaseId });
+const approval = await request('POST', purchaseRoute + '/{id}/approve', {
+  token, parameters: purchaseId, body: { idempotency_key: randomUUID(), revision: 1 },
+});
+await request('POST', purchaseRoute + '/{id}/receive', {
+  token, parameters: purchaseId,
+  body: { idempotency_key: randomUUID(), revision: approval.summary.revision, document_reference: 'QA-CONTRACT' },
+});
+await request('POST', purchaseRoute + '/{id}/cancel', {
+  token, parameters: purchaseId, body: { idempotency_key: randomUUID(), revision: 1 }, status: 409,
+});
+
 let attempts = 0;
 const retryClient = new PosClient({
   baseUrl: base.origin,

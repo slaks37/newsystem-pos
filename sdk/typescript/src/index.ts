@@ -151,6 +151,35 @@ export class PosClient {
     return this.request('POST', '/api/v1/inventory/stocktakes' + suffix, JSON.stringify(input), true);
   }
 
+  listPurchases(before?: string): Promise<ApiResponse<Schemas['PurchasePage']>> {
+    return this.request('GET', '/api/v1/inventory/purchases' + cursorQuery(before));
+  }
+
+  getPurchase(id: string): Promise<ApiResponse<Schemas['PurchaseOrder']>> {
+    return this.request('GET', '/api/v1/inventory/purchases/' + pathSegment(id));
+  }
+
+  createPurchase(input: Schemas['CreatePurchase']): Promise<ApiResponse<Schemas['PurchaseOrder']>> {
+    return this.purchaseCommand('', input);
+  }
+
+  approvePurchase(id: string, input: Schemas['UpdatePurchaseStatus']): Promise<ApiResponse<Schemas['PurchaseOrder']>> {
+    return this.purchaseCommand('/' + pathSegment(id) + '/approve', input);
+  }
+
+  cancelPurchase(id: string, input: Schemas['UpdatePurchaseStatus']): Promise<ApiResponse<Schemas['PurchaseOrder']>> {
+    return this.purchaseCommand('/' + pathSegment(id) + '/cancel', input);
+  }
+
+  receivePurchase(id: string, input: Schemas['ReceivePurchase']): Promise<ApiResponse<Schemas['PurchaseOrder']>> {
+    return this.purchaseCommand('/' + pathSegment(id) + '/receive', input);
+  }
+
+  private purchaseCommand(suffix: string, input: { idempotency_key: string }): Promise<ApiResponse<Schemas['PurchaseOrder']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A purchase idempotency key is required.');
+    return this.request('POST', '/api/v1/inventory/purchases' + suffix, JSON.stringify(input), true);
+  }
+
   listSuppliers(options: { afterCode?: string; query?: string; status?: 'all' | 'active' | 'archived' } = {}):
     Promise<ApiResponse<Schemas['SupplierPage']>> {
     const query = new URLSearchParams();

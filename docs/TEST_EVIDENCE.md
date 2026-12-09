@@ -1,8 +1,14 @@
-# Bukti Penerimaan Fondasi P0
+# Bukti penerimaan New System POS
+
+## Pembelian dan penerimaan 0.7.0
+
+Suite penerimaan mencakup akses cabang, pemasok dan produk aktif, hak persetujuan, pengulangan penerimaan, biaya rata-rata, satu jurnal utang usaha dan audit. Chrome menjalankan kuantitas desimal dan referensi penerimaan. Kontrak OpenAPI 1.4 mencakup 60 operasi. Hasil sandbox dicatat setelah verifikasi exact SHA.
 
 ## Master pemasok 0.6.0
 
 Tes API memverifikasi kode unik pada cabang, pencarian, isolasi tenant, hak akses, revisi optimistis, pengulangan idempoten, arsip, pemulihan dan log audit empat tindakan. Kontrak OpenAPI 1.3 berisi 54 operasi. Rust dan TypeScript membaca pemasok yang sama dari Worker. Kontak sintetis hanya tersedia pada merchant yang berwenang.
+
+Sandbox menjalankan Worker `7d9daba4-3f30-4241-a3a4-83342ecc8ce1`, build `50eaaf28966377a7e3f5f4990f6a14df101b6ba0`, migrasi `0008_suppliers.sql`. Legacy MFA dan data, API, Chrome viewport seluler dan kedua SDK lulus. [PR #4](https://github.com/slaks37/newsystem-pos/pull/4), [GitHub Actions](https://github.com/slaks37/newsystem-pos/actions/runs/48327741304)
 
 ## Stok opname 0.5.0
 
@@ -22,10 +28,12 @@ Sandbox menjalankan Worker `c25de04f-a62b-4cbb-a6f8-70b6c7c1a1ae` dari SHA `9772
 
 ## Penerimaan Cloudflare 0.3.0 pada 9 Desember 2026 WIB
 
-| Target | SHA build | Worker version | Skema |
+| Target | SHA build historis | Worker version | Skema |
 | --- | --- | --- | --- |
 | Staging | `98bd04d22cf44be474bed16843a2f84fe28b309d` | `b29b028b-ec70-4ca7-91b6-8728c688fdb0` | `0005_webhook_outbox.sql` |
 | Sandbox integrasi | `98bd04d22cf44be474bed16843a2f84fe28b309d` | `b788fab7-5b11-40d3-ae42-b10bb121ac7a` | `0005_webhook_outbox.sql` |
+
+Staging pada head fondasi `c8d4da15daf84c0f8a56203ac8e9a783612edf54` menjalankan Worker `36520c21-48c5-4a86-9a2d-fbaafe656a24` dengan migrasi 0005. Enam kelompok penerimaan lulus pada SHA tersebut. Rollback Worker staging ke build `01be07c` lulus 12 skenario POS dengan skema 0005. Kandidat terbaru kemudian dipasang kembali. Kedua job CI fondasi lulus. [PR #1](https://github.com/slaks37/newsystem-pos/pull/1), [GitHub Actions](https://github.com/slaks37/newsystem-pos/actions/runs/48206613507)
 
 Staging lulus 12 skenario multi-device dan 7 skenario Chrome, pengecekan stok terakhir dan deduplikasi konkuren, serta 8 skenario hosted untuk autentikasi, MFA, recovery, Academy, Studio, audit dan SSR. Staging memvalidasi 38 operasi OpenAPI, consent OAuth pada Chrome, pertukaran kode tunggal, PKCE, refresh dan revoke, serta SDK Rust dan TypeScript. Browser Chrome mendemonstrasikan antrian offline, reload, penundaan saat batas layanan, dan sinkronisasi ke perangkat kedua. Penolakan tanpa kredensial berlaku juga untuk static assets. Halaman QA menggunakan noindex dan robots tertutup.
 
@@ -37,7 +45,7 @@ Lokal lulus 33 tes Rust termasuk pemeriksaan native dan WASM, tujuh kelompok pad
 
 Tanggal 9 Desember 2026. Baseline default branch `c853c4b36ab877fe24d56dd6af62ab78921f85a0` diuji sebelum perubahan source. Rust 32 tes unit, POS API multi-perangkat 12/12, ekosistem 10/10, serta Chrome desktop 7/7 lulus di Worker lokal. Revisi P0 memakai salinan D1 sementara dan data uji.
 
-## Hasil milestone
+## Catatan audit awal sebelum staging
 
 1. **Fitur**. Pengamanan pemilik/staf platform, akses Akademi, Studio, penjelajah transaksi, persediaan serentak dan antrean offline. Gateway integrasi cabang, SDK Rust/TypeScript, empat event webhook, portal pengembang serta halaman kasir dan offline.
 2. **File**. Worker Rust di [apps/cloud-api](../apps/cloud-api/src), penyimpanan browser di [storage-indexeddb](../crates/storage-indexeddb/src/lib.rs) dan [aplikasi WASM](../apps/web/src/app.rs), SSR di [website-ssr](../crates/website-ssr/src/lib.rs), [kontrak API](../contracts/openapi.yaml), [SDK](../sdk), [tes](../tests) dan dokumen repo. Daftar persis tersedia di diff Git.
@@ -46,10 +54,10 @@ Tanggal 9 Desember 2026. Baseline default branch `c853c4b36ab877fe24d56dd6af62ab
 5. **API**. OpenAPI 3.1 mendefinisikan 38 operasi REST merchant, integrasi dan publik. Perubahan antara lain lookup detail transaksi dan stok, kursor penjualan, persetujuan browser, pertukaran PKCE serta pengelolaan webhook. Rute admin tetap privat.
 6. **SDK**. Rust native dan TypeScript menguji operasi pada fixture API yang sama. Kontrak menghasilkan tipe TypeScript dan wrapper Rust memakai DTO workspace. Paket belum dipublikasikan.
 7. **Pengujian**. Hasil lokal dirinci di bawah. Jalankan `npm run build && npm run test:p0` untuk mengulang pengujian penerimaan.
-8. **Hosted**. HTTPS beranda, health, fitur, status, metadata sitemap/robots/RSS, Developers, Akademi, Studio, Admin, serta 404 diuji dengan permintaan baca pada deployment sebelumnya. Health melaporkan v0.2.0 dan `d1_connected: true`. Tidak ada hasil HOSTED PASS untuk kode P0 baru.
-9. **Infrastruktur**. Wrangler 4.171.1 dry run memproses 7 aset, Worker 1955,47 KiB mentah / 580,82 KiB gzip. WASM web 1.088.384 byte. Tidak ada aktivasi layanan berbayar atau Cron Trigger hosted. Belum ada pengukuran amplifikasi penulisan D1 di hosted atau kapasitas 1.000 pengguna aktif selama 12 jam.
-10. **Keterbatasan**. [Status produk dan dependensi](KNOWN_LIMITATIONS.md) mencakup QRIS, shift kasir, stok/keuangan lanjutan, desain website lanjutan dan seluruh P1/P2. Audit eksternal, retensi, provider nyata, perangkat fisik dan interoperabilitas MCP pihak ketiga masih terbuka.
-11. **Langkah rilis berikutnya**. Siapkan salinan hosted D1, persiapkan secret dan enrollment akun platform lama, terapkan serta verifikasi migrasi, uji pemulihan di hosted, lalu ukur traffic transaksi dan partisi beban webhook sebelum rilis produksi. [Remediasi keamanan](SECURITY_REMEDIATION.md), [roadmap](UPDATED_ROADMAP.md)
+8. **Hosted**. HTTPS beranda, health, fitur, status, metadata sitemap/robots/RSS, Developers, Akademi, Studio, Admin, serta 404 diuji dengan permintaan baca pada deployment sebelumnya. Health melaporkan v0.2.0 dan `d1_connected: true`. Permintaan ini mengukur versi publik lama. Hasil staging untuk fondasi tercatat pada bagian penerimaan Cloudflare.
+9. **Infrastruktur**. Wrangler 4.171.1 dry run memproses 7 aset, Worker 1955,47 KiB mentah / 580,82 KiB gzip. WASM web 1.088.384 byte. Tidak ada aktivasi layanan berbayar. Trigger QA kemudian dikonfigurasi untuk staging. Belum ada pengukuran amplifikasi penulisan D1 di hosted atau kapasitas 1.000 pengguna aktif selama 12 jam.
+10. **Keterbatasan**. [Status produk dan dependensi](KNOWN_LIMITATIONS.md) mencakup QRIS, stok/keuangan lanjutan, desain website dan P1/P2. Audit eksternal, retensi, provider nyata, perangkat fisik dan interoperabilitas MCP pihak ketiga masih terbuka.
+11. **Tahap rilis berikutnya**. Ukur trafik representatif di QA dan selesaikan persetujuan serta backup sebelum produksi. [Remediasi keamanan](SECURITY_REMEDIATION.md), [roadmap](UPDATED_ROADMAP.md)
 
 ## LOCAL PASS
 

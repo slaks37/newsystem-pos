@@ -11,7 +11,9 @@ pub use karsa_shared_types::{
     ProductStockSnapshot, RecordCashierMovement, SaleTransactionDto,
 };
 pub use karsa_shared_types::{
-    CreateSupplier, Supplier, SupplierContact, SupplierPage, UpdateSupplier,
+    CreatePurchase, CreateSupplier, PurchaseLine, PurchaseLineInput, PurchaseOrder, PurchasePage,
+    PurchaseStatus, PurchaseSummary, ReceivePurchase, Supplier, SupplierContact, SupplierPage,
+    UpdatePurchaseStatus, UpdateSupplier,
 };
 pub use karsa_shared_types::{
     FinalizeStocktake, SaveStocktake, StartStocktake, Stocktake, StocktakeCount, StocktakeLine,
@@ -325,8 +327,13 @@ impl PosClient {
         &self,
         input: &StartStocktake,
     ) -> Result<ApiResponse<Stocktake>, Error> {
-        self.stocktake_command(None, &input.idempotency_key, input)
-            .await
+        self.idempotent_post(
+            "/api/v1/inventory/stocktakes",
+            None,
+            &input.idempotency_key,
+            input,
+        )
+        .await
     }
 
     pub async fn save_stocktake(
@@ -334,8 +341,13 @@ impl PosClient {
         id: &str,
         input: &SaveStocktake,
     ) -> Result<ApiResponse<Stocktake>, Error> {
-        self.stocktake_command(Some((id, "counts")), &input.idempotency_key, input)
-            .await
+        self.idempotent_post(
+            "/api/v1/inventory/stocktakes",
+            Some((id, "counts")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
     }
 
     pub async fn apply_stocktake(
@@ -343,8 +355,13 @@ impl PosClient {
         id: &str,
         input: &FinalizeStocktake,
     ) -> Result<ApiResponse<Stocktake>, Error> {
-        self.stocktake_command(Some((id, "apply")), &input.idempotency_key, input)
-            .await
+        self.idempotent_post(
+            "/api/v1/inventory/stocktakes",
+            Some((id, "apply")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
     }
 
     pub async fn cancel_stocktake(
@@ -352,20 +369,26 @@ impl PosClient {
         id: &str,
         input: &FinalizeStocktake,
     ) -> Result<ApiResponse<Stocktake>, Error> {
-        self.stocktake_command(Some((id, "cancel")), &input.idempotency_key, input)
-            .await
+        self.idempotent_post(
+            "/api/v1/inventory/stocktakes",
+            Some((id, "cancel")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
     }
 
-    async fn stocktake_command(
+    async fn idempotent_post<T: DeserializeOwned>(
         &self,
+        path: &str,
         location: Option<(&str, &str)>,
         key: &str,
         input: &impl serde::Serialize,
-    ) -> Result<ApiResponse<Stocktake>, Error> {
+    ) -> Result<ApiResponse<T>, Error> {
         if key.trim().is_empty() {
             return Err(Error::Configuration);
         }
-        let mut url = self.url("/api/v1/inventory/stocktakes")?;
+        let mut url = self.url(path)?;
         if let Some((id, action)) = location {
             url.path_segments_mut()
                 .map_err(|_| Error::Configuration)?
@@ -374,6 +397,76 @@ impl PosClient {
         }
         self.send(self.builder(Method::POST, url, true).json(input), true)
             .await
+    }
+
+    pub async fn list_purchases(
+        &self,
+        before: Option<&str>,
+    ) -> Result<ApiResponse<PurchasePage>, Error> {
+        let mut url = self.url("/api/v1/inventory/purchases")?;
+        if let Some(cursor) = before {
+            url.query_pairs_mut().append_pair("before", cursor);
+        }
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn get_purchase(&self, id: &str) -> Result<ApiResponse<PurchaseOrder>, Error> {
+        self.get_by_id("/api/v1/inventory/purchases/", id).await
+    }
+
+    pub async fn create_purchase(
+        &self,
+        input: &CreatePurchase,
+    ) -> Result<ApiResponse<PurchaseOrder>, Error> {
+        self.idempotent_post(
+            "/api/v1/inventory/purchases",
+            None,
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn approve_purchase(
+        &self,
+        id: &str,
+        input: &UpdatePurchaseStatus,
+    ) -> Result<ApiResponse<PurchaseOrder>, Error> {
+        self.idempotent_post(
+            "/api/v1/inventory/purchases",
+            Some((id, "approve")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn cancel_purchase(
+        &self,
+        id: &str,
+        input: &UpdatePurchaseStatus,
+    ) -> Result<ApiResponse<PurchaseOrder>, Error> {
+        self.idempotent_post(
+            "/api/v1/inventory/purchases",
+            Some((id, "cancel")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn receive_purchase(
+        &self,
+        id: &str,
+        input: &ReceivePurchase,
+    ) -> Result<ApiResponse<PurchaseOrder>, Error> {
+        self.idempotent_post(
+            "/api/v1/inventory/purchases",
+            Some((id, "receive")),
+            &input.expected.idempotency_key,
+            input,
+        )
+        .await
     }
 
     pub async fn list_suppliers(

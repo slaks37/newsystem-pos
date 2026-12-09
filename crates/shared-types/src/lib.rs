@@ -1,9 +1,11 @@
 //! Canonical shared types, fixed-point money/quantity arithmetic, RBAC roles,
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
+mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
+pub use purchases::*;
 pub use shifts::*;
 pub use stocktake::*;
 pub use suppliers::*;

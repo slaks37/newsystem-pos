@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] — Kandidat pembelian dan penerimaan
+
+- Catat pesanan per pemasok, persetujuan pengelola, pembatalan dan referensi surat jalan atau faktur.
+- Terima seluruh pesanan satu kali, hitung ulang biaya rata-rata produk dan catat persediaan serta utang pemasok dalam satu transaksi D1.
+- Tambah enam operasi OpenAPI 1.4, metode Rust/TypeScript, jejak audit dan event stok untuk perangkat yang terhubung.
+
 ## [0.6.0] — Kandidat master pemasok
 
 - Kelola kontak pemasok per cabang dengan kode unik, pencarian, arsip dan pengaktifan kembali.

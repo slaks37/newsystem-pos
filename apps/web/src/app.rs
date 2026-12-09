@@ -2,9 +2,11 @@
 //! Implements local-first Cashier POS, IndexedDB durable outbox & restart recovery,
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
+mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
+use purchases::PurchasesView;
 use shifts::CashierShiftsView;
 use stocktake::StocktakeView;
 use suppliers::SuppliersView;
@@ -42,6 +44,7 @@ enum ActiveTab {
     Catalog,
     Stocktake,
     Suppliers,
+    Purchases,
     Transactions,
     Reports,
     Devices,
@@ -384,7 +387,11 @@ fn apply_realtime_event(state: AppState, auth: AuthContextDto, ev: SyncEventEnve
                     }
                 }
             }
-            "SaleCompleted" | "SaleRefunded" | "InventoryAdjusted" | "InventoryCountApplied" => {
+            "SaleCompleted"
+            | "SaleRefunded"
+            | "InventoryAdjusted"
+            | "InventoryCountApplied"
+            | "PurchaseReceived" => {
                 // Immediately refresh authoritative stock, transactions & reports
                 refresh_cloud_views(state, auth);
             }
@@ -850,6 +857,8 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let can_devices = auth.role.has_permission(Permission::DeviceManage);
     let can_shifts = auth.role.has_permission(Permission::SalesCreate);
     let can_stocktake = auth.role.has_permission(Permission::InventoryAdjust);
+    let can_read_purchases = auth.role.has_permission(Permission::InventoryRead);
+    let can_approve_purchases = karsa_domain::can_approve_purchase(auth.role);
 
     let on_logout = move |_| {
         if !state.outbox.get_untracked().is_empty() {
@@ -1002,6 +1011,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                     <NavTab tab=ActiveTab::Stocktake testid="tab-stocktake" label_id="Stok Opname" label_en="Stocktake" />
                     <NavTab tab=ActiveTab::Suppliers testid="tab-suppliers" label_id="Pemasok" label_en="Suppliers" />
                 })}
+                {can_read_purchases.then(|| view! {
+                    <NavTab tab=ActiveTab::Purchases testid="tab-purchases" label_id="Pembelian" label_en="Purchases" />
+                })}
                 <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi & Outbox" label_en="Transactions & Outbox" />
                 {can_reports.then(|| view! {
                     <NavTab tab=ActiveTab::Reports testid="tab-reports" label_id="Ringkasan & Keuangan" label_en="Overview & Finance" />
@@ -1026,6 +1038,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Catalog => view! { <CatalogInventoryView /> }.into_any(),
                 ActiveTab::Stocktake => view! { <StocktakeView /> }.into_any(),
                 ActiveTab::Suppliers => view! { <SuppliersView /> }.into_any(),
+                ActiveTab::Purchases => view! { <PurchasesView can_edit=can_stocktake can_approve=can_approve_purchases /> }.into_any(),
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),

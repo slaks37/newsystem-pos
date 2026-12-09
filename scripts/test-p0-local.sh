@@ -60,6 +60,8 @@ node scripts/run-check.mjs stocktake node tests/integration/stocktake.mjs
 node scripts/run-check.mjs stocktake-browser node tests/e2e/stocktake.mjs
 node scripts/run-check.mjs suppliers node tests/integration/suppliers.mjs
 node scripts/run-check.mjs suppliers-browser node tests/e2e/suppliers.mjs
+node scripts/run-check.mjs purchases node tests/integration/purchases.mjs
+node scripts/run-check.mjs purchases-browser node tests/e2e/purchases.mjs
 node scripts/run-check.mjs webhooks node tests/integration/webhooks.mjs
 
 # Stop the runtime before copying its disposable SQLite state.

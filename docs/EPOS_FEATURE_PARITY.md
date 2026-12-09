@@ -17,10 +17,10 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | Retur per item, tukar barang dan persetujuan refund | NOT IMPLEMENTED | Retur penuh tidak memenuhi ketiga alur ini. |
 | Varian, modifier, komposit, resep/BOM | NOT IMPLEMENTED | Kategori, SKU dan satuan produk tunggal tersedia. |
 | Biaya historis | PARTIAL | Biaya tercatat pada baris transaksi; riwayat penilaian stok belum lengkap. |
-| HPP rata-rata tertimbang, konversi multi-satuan | NOT IMPLEMENTED | Kalkulator HPP dan kuantitas desimal tidak mengubah metode pembukuan persediaan. |
+| HPP rata-rata tertimbang, konversi multi-satuan | PARTIAL | Penerimaan penuh di kandidat 0.7.0 memperbarui biaya rata-rata. Satuan pesanan mengikuti produk. |
 | Serial/IMEI, batch dan kedaluwarsa | NOT IMPLEMENTED | Belum ada model pelacakan dan alokasi item yang dapat dijalankan. |
-| Master pemasok | LOCAL PASS | Kode unik per cabang, kontak, pencarian dan arsip yang mempertahankan ID. |
-| Purchase order, penerimaan barang dan retur pembelian | PARTIAL | MCP dapat membuat draf PO terbatas. Persetujuan, penerimaan, retur dan pembukuan pembelian masih terbuka. |
+| Master pemasok | STAGING PASS | Kode cabang, kontak, pencarian dan arsip lulus sandbox 0.6.0. |
+| Purchase order, penerimaan barang dan retur pembelian | PARTIAL | Kandidat 0.7.0 mencakup PO, persetujuan, penerimaan penuh, stok dan jurnal utang. Penerimaan parsial dan retur pemasok masih terbuka. |
 | Stok opname cabang | STAGING PASS | Saldo awal, draf hitung fisik, simpan parsial, posting idempoten dengan jurnal dan audit, serta proteksi konflik stok. |
 | Gudang dan transfer antar cabang | NOT IMPLEMENTED | Saldo cabang tersedia. Alur transfer dua sisi masih terbuka. |
 | Impor/ekspor produk, cetak label barcode | NOT IMPLEMENTED | Templat publik tidak mengimpor data dan scanner/label fisik belum diuji. |
@@ -36,7 +36,7 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | Sektor | Status | Kesenjangan operasional |
 | --- | --- | --- |
 | Restoran dan kafe | PARTIAL | Kasir tunai generik tersedia. Meja, denah, pesanan meja terbuka, split bill, KDS, pesanan pelayan, QR order, kios, printer dapur, layar antrean, modifier, dapur pusat, bahan baku, resep, batch produksi, bahan terbuang dan pengiriman memerlukan alur khusus. |
-| Ritel dan minimarket | PARTIAL | Katalog SKU/barcode dan kasir tersedia. Varian, harga grosir, batch, kedaluwarsa, serial/IMEI, timbangan, mode opname, transfer, layar pelanggan, kios mandiri dan permintaan bantuan belum divalidasi. |
+| Ritel dan minimarket | PARTIAL | Katalog SKU/barcode dan kasir tersedia. Varian, harga grosir, batch, kedaluwarsa, serial/IMEI, timbangan, transfer, layar pelanggan, kios mandiri dan permintaan bantuan belum divalidasi. |
 | Laundry | PARTIAL | Profil sektor tersedia. Siklus order, harga berat/satuan, label QR, foto, DP, tahapan cuci sampai kemas, jemput-antar, notifikasi, bukti selesai dan penanganan insiden belum tersedia sebagai alur. |
 | Carwash dan detailing | PARTIAL | Profil sektor dan kalkulator komisi tersedia. Profil kendaraan, pelat, antrean, bay, paket, penugasan, foto, daftar periksa, komisi tercatat dan keanggotaan belum tersedia sebagai alur. |
 | Barbershop dan salon | PARTIAL | Profil sektor tersedia. Booking, shift staf, walk-in, histori layanan, penugasan, komisi, membership, preferensi, pengingat dan no-show belum tersedia sebagai alur. |

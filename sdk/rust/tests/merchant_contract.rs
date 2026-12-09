@@ -148,3 +148,31 @@ async fn supplier_contract() {
         1
     );
 }
+
+#[tokio::test]
+async fn purchase_contract() {
+    let Ok(id) = std::env::var("KARSA_TEST_PURCHASE_ID") else {
+        return;
+    };
+    let client = fixture_client(ClientOptions::from_env());
+    let purchase = client.get_purchase(&id).await.unwrap();
+    assert!(purchase.request_id.is_some());
+    assert_eq!(
+        purchase.data.summary.status,
+        newsystem_pos_sdk::PurchaseStatus::Received
+    );
+    assert_eq!(
+        purchase.data.summary.document_reference.as_deref(),
+        Some("SJ-QA-01")
+    );
+    assert_eq!(purchase.data.summary.total_idr, 15_000);
+    assert_eq!(purchase.data.lines[0].ordered.quantity_milli, 5000);
+    assert!(client
+        .list_purchases(None)
+        .await
+        .unwrap()
+        .data
+        .orders
+        .iter()
+        .any(|order| order.id == id));
+}
