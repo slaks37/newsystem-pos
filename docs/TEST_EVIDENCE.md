@@ -2,7 +2,11 @@
 
 ## Pembayaran gabungan 0.11.0
 
-Suite memeriksa kas dan transfer di satu struk, petugas yang diizinkan, referensi unik, dua permintaan serentak, kembalian per porsi tunai dan refund berpasangan. Pengujian mencocokkan saldo stok, kas shift dan dua akun jurnal. Status transfer dicatat sebagai `MANUALLY_CONFIRMED`. Fixture memakai uang uji. Hasil sandbox dicatat setelah verifikasi SHA.
+Suite memeriksa kas dan transfer di satu struk, petugas yang diizinkan, referensi unik, dua permintaan serentak, kembalian per porsi tunai dan refund berpasangan. Pengujian mencocokkan saldo stok, kas shift dan dua akun jurnal. Status transfer dicatat sebagai `MANUALLY_CONFIRMED`. Fixture memakai uang uji. Suite P0 lokal lulus 25 pemeriksaan, termasuk restore D1 lokal dan antrean offline. Clippy native/WASM serta tes Rust lulus pada batas pemeriksaan CI.
+
+Cloudflare sandbox menjalankan v0.11.0, SHA `a2821c26ceadcdb162e8b623cfe5a91d7dbba860`, Worker `d0ac7d8a-c49e-441e-8358-17902e52ee9c` dan migrasi `0013_split_bank_payments.sql`. Enam kelompok lulus, meliputi legacy, pembayaran gabungan, Chrome 390 px untuk pembayaran dan keranjang, Python, serta OpenAPI dan kedua SDK. Fixture Rp11.100 memisah Rp5.100 ke kas dan Rp6.000 ke bank. Refund membalik kedua porsi dan stok tepat sekali.
+
+Rollback Worker sandbox ke v0.10.0 berjalan di skema 0013. Percobaan refund gabungan lama menghasilkan HTTP 500 pada penjaga D1. Status penjualan, dua pembayaran, mutasi persediaan serta debit dan kredit sebelum percobaan tetap cocok. Setelah Worker v0.11.0 yang sama kembali aktif, satu refund terotorisasi berhasil dan jurnal seimbang. [PR #10](https://github.com/slaks37/newsystem-pos/pull/10)
 
 ## Keranjang tertahan 0.10.0
 

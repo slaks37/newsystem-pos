@@ -4,7 +4,11 @@
 
 Dynamic QRIS menunggu onboarding merchant di sandbox PJP. Untuk DOKU SNAP, siapkan merchant ID yang mengaktifkan QRIS, client key dan client secret sandbox, serta pasangan kunci RSA yang terdaftar. Kunci privat berada di secret store. Siapkan endpoint notifikasi HTTPS yang bisa diakses DOKU dengan verifikasi signature pada aplikasi. Token akses, transaksi dan settlement sandbox masih membutuhkan bukti dari provider. [DOKU QRIS SNAP](https://developers.doku.com/accept-payments/direct-api/snap/integration-guide/qris) · [DOKU token B2B](https://developers.doku.com/accept-payments/direct-api/snap/integration-guide/get-token-api/b2b) · [DOKU notifikasi SNAP](https://developers.doku.com/get-started-with-doku-api/notification/http-notification-sample-for-snap/)
 
-Penerimaan pembayaran memerlukan referensi merchant dan transaksi yang cocok, nominal serta mata uang yang sama, dan verifikasi server sebelum pencatatan status final. Bukti sesi ini mencakup transaksi tunai serta webhook POS outbound dan tidak mencakup transaksi QRIS, biaya, refund provider, atau settlement.
+Penerimaan pembayaran memerlukan referensi merchant dan transaksi yang cocok, nominal serta mata uang yang sama, dan verifikasi server sebelum pencatatan status final. Bukti QA mencakup transaksi tunai, pencatatan transfer manual dan webhook POS outbound. Transaksi QRIS, biaya, refund provider dan settlement menunggu sandbox PJP.
+
+## Pembayaran gabungan tunai dan transfer
+
+Kandidat 0.11.0 mendebit akun kas untuk porsi tunai dan akun bank untuk porsi transfer. Pemilik, admin, pengelola cabang dan supervisor dapat mencatat transfer dengan referensi unik setelah penerimaan dikonfirmasi. Saldo shift dan kembalian memakai porsi tunai. Refund penuh mencatat kembali kedua porsi setelah petugas memberikan referensi transfer pengembalian. Catatan transfer memakai status `MANUALLY_CONFIRMED`; koneksi ke PJP tetap menjadi pekerjaan QRIS berikutnya. [Bukti sandbox](TEST_EVIDENCE.md)
 
 ## 1. Payment Integration Architecture (Phase 4)
 - **Phase 1 Status**: Authoritative Cash payments implemented with explicit `PaymentMethod::Cash` and `PaymentVerificationState::PaidVerified`. Static/Dynamic QRIS, bank transfers, and e-wallet webhooks are **NOT simulated** in Phase 1.
@@ -20,8 +24,8 @@ Penerimaan pembayaran memerlukan referensi merchant dan transaksi yang cocok, no
 ## 3. Hardware Compatibility Matrix (Phase 8 Target)
 | Hardware | Web/PWA (Chrome) | Tauri 2 Desktop (Win/macOS/Linux) | Tauri 2 Mobile (Android/iOS) |
 |---|---|---|---|
-| USB Keyboard-Wedge Barcode Scanner | Supported (HID focus input) | Supported | USB OTG (Android) |
-| Browser Receipt Print (`window.print()`) | **Implemented (Phase 1)** | Supported | OS Print Sheet |
+| USB Keyboard-Wedge Barcode Scanner | Masukan teks katalog teruji di Chrome. Scanner fisik menunggu UAT. | UAT perangkat | UAT perangkat |
+| Browser Receipt Print (`window.print()`) | Pratinjau struk teruji. Cetak fisik menunggu UAT. | UAT perangkat | UAT perangkat |
 | ESC/POS USB / LAN / Bluetooth Thermal Printer | Limited (WebUSB/WebSerial Chrome desktop only; no raw TCP) | Native Rust adapter (Phase 8) | Native Android BT / iOS MFi (Phase 8) |
 | Cash Drawer Kick (RJ11 via ESC/POS) | Via native adapter | Native Rust adapter (Phase 8) | Via LAN/BT printer (Phase 8) |
 
