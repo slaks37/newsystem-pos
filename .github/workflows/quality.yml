@@ -1,0 +1,127 @@
+name: POS quality gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pos-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_VERSION: "1.98.1"
+  NODE_VERSION: "24.21.0"
+
+jobs:
+  lint-and-audit:
+    name: Lint and dependency security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-audit
+          key: rust-audit-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', '.github/workflows/quality.yml') }}
+      - name: Install pinned tools
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+          printf 'RUSTUP_TOOLCHAIN=%s\n' "$RUST_VERSION" >> "$GITHUB_ENV"
+          printf 'KARSA_TEST_REPORT=%s\n' "$RUNNER_TEMP/lint-checks" >> "$GITHUB_ENV"
+          npm ci
+          if ! cargo audit --version 2>/dev/null | grep -Fxq 'cargo-audit 0.23.0'; then
+            cargo +"$RUST_VERSION" install cargo-audit --locked --version 0.23.0 --no-default-features
+          fi
+      - name: Format, Clippy, units and contract
+        run: |
+          node scripts/run-check.mjs rustfmt cargo fmt --all -- --check
+          node scripts/run-check.mjs clippy-native cargo clippy --locked --workspace --all-targets -- -D clippy::correctness
+          node scripts/run-check.mjs clippy-wasm cargo clippy --locked -p karsa-web -p karsa-cloud-api --target wasm32-unknown-unknown -- -D clippy::correctness
+          node scripts/run-check.mjs rust-unit npm run test:rust
+          node scripts/run-check.mjs openapi npm run check:contract
+          node scripts/run-check.mjs typescript npm run build:sdk
+      - name: Audit locked dependencies
+        run: |
+          node scripts/run-check.mjs cargo-audit cargo audit
+          node scripts/run-check.mjs npm-audit npm audit --audit-level high
+      - name: Summarize checks
+        if: always()
+        run: node scripts/summarize-checks.mjs "$RUNNER_TEMP/lint-checks"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pos-lint-results
+          path: ${{ runner.temp }}/lint-checks/*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  p0-acceptance:
+    name: P0 acceptance and Worker dry run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen*
+            ~/.cargo/bin/worker-build
+            target
+          key: pos-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', '.github/workflows/quality.yml') }}
+      - name: Install pinned tools and Chromium
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32-unknown-unknown
+          printf 'RUSTUP_TOOLCHAIN=%s\n' "$RUST_VERSION" >> "$GITHUB_ENV"
+          printf 'KARSA_TEST_REPORT=%s\n' "$RUNNER_TEMP/p0-checks" >> "$GITHUB_ENV"
+          if ! wasm-bindgen --version 2>/dev/null | grep -Fxq 'wasm-bindgen 0.2.130'; then
+            cargo +"$RUST_VERSION" install wasm-bindgen-cli --locked --version 0.2.130
+          fi
+          if ! worker-build --version 2>/dev/null | grep -Fxq '0.9.0'; then
+            cargo +"$RUST_VERSION" install worker-build --locked --version 0.9.0
+          fi
+          npm ci
+          ./node_modules/.bin/playwright-core install --with-deps chromium
+          printf 'CHROME_PATH=%s\n' "$(node --input-type=module -e 'import {chromium} from "playwright-core";console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Build web and Worker
+        run: node scripts/run-check.mjs wasm-worker-build npm run build
+      - name: Verify isolated D1 and browser workflows
+        run: node scripts/run-check.mjs p0-acceptance npm run test:p0
+      - name: Check deployment package without uploading
+        run: |
+          node scripts/run-check.mjs deployment-dry-run ./node_modules/.bin/wrangler deploy --dry-run \
+            --config infrastructure/cloudflare/wrangler.jsonc --outdir "$RUNNER_TEMP/worker-package"
+      - name: Summarize checks
+        if: always()
+        run: node scripts/summarize-checks.mjs "$RUNNER_TEMP/p0-checks"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pos-acceptance-results
+          path: ${{ runner.temp }}/p0-checks/*.json
+          if-no-files-found: warn
+          retention-days: 14

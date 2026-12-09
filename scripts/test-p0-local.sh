@@ -48,13 +48,13 @@ for _ in {1..40}; do
 done
 curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
 
-node tests/integration/migration_upgrade.mjs
-npm run test:integration
-npm run test:extended
-npm run test:e2e
-node tests/integration/pos_concurrency.mjs
-npm run test:contract
-node tests/integration/webhooks.mjs
+node scripts/run-check.mjs migration-upgrade node tests/integration/migration_upgrade.mjs
+node scripts/run-check.mjs multi-device npm run test:integration
+node scripts/run-check.mjs platform-security npm run test:extended
+node scripts/run-check.mjs offline-browser npm run test:e2e
+node scripts/run-check.mjs pos-concurrency node tests/integration/pos_concurrency.mjs
+node scripts/run-check.mjs sdk-contract npm run test:contract
+node scripts/run-check.mjs webhooks node tests/integration/webhooks.mjs
 
 # Stop the runtime before copying its disposable SQLite state.
 kill "$WORKER_PID"
@@ -89,4 +89,4 @@ for _ in {1..40}; do
   sleep 0.5
 done
 curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
-node tests/integration/broadcast_recovery.mjs
+node scripts/run-check.mjs d1-restore-and-outbox node tests/integration/broadcast_recovery.mjs
