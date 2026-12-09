@@ -654,7 +654,7 @@ async function main() {
       const chrome = await chromium.launch({ executablePath: process.env.CHROME_PATH
         || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
       try {
-        const title = '<strong>Judul sebagai teks</strong>';
+        const title = `<strong>Judul sebagai teks ${tag}</strong>`;
         const inertDraft = await reqRaw('POST', '/api/v1/content', writerTok, {
           slug: 'literal-title-' + tag, title, excerpt: 'Pengujian rendering', body_markdown: 'Isi draf',
           content_type: 'BLOG_ARTICLE',

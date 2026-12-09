@@ -52,7 +52,8 @@ try {
   }, 201)).product;
   await api('POST', '/api/v1/sync/push', merchant.token, {
     transaction_id: randomUUID(), idempotency_key: randomUUID(), client_created_at: new Date().toISOString(),
-    was_offline: false, items: [{ product_id: product.id, quantity_milli: 1000 }], cash_tendered_idr: 5000,
+    was_offline: false, items: [{ product_id: product.id, quantity_milli: 1000 }],
+    order_discount_idr: 0, tax_bps: 0, cash_tendered_idr: 5000,
   }, 201);
   const tick = () => api('POST', '/__qa/webhooks/tick', null);
   const history = async () => (await api('GET', subscription + '/history', merchant.token)).deliveries[0];

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] — Kandidat rilis fondasi
+
+- Tambah CI dengan format, lint, unit, audit dependensi, build WASM, kontrak SDK, test D1/browser dan dry run.
+- Tambah Cloudflare staging dan sandbox terpisah, health dengan SHA aplikasi, Worker version dan skema D1, serta latihan backup dan restore terisolasi.
+- Tambah pembatas autentikasi platform per sumber, dukungan rotasi AES-GCM MFA, dan keyring verifikasi audit.
+- Uji Chrome untuk pembaruan Service Worker saat transaksi IndexedDB masih antre. Uji callback webhook bertanda tangan dengan kegagalan dan retry antara dua Worker QA.
+
 ## [0.2.0] - 2026-12-09 — Extended Digital Business Ecosystem (Phases A–F Local Milestone)
 ### Added
 - **Public Rust SSR Website & SEO (`crates/website-ssr`)**: Zero-WASM server-rendered HTML pages (`/`, `/features`, `/solutions/*`, `/pricing`, `/blog/*`, `/news/*`, `/learn/*`, `/tools/*`, `/templates`, `/developers`, `/privacy`, `/security`, `/status`), dynamic `/sitemap.xml`, `/robots.txt`, `/rss.xml`, CMS `301`/`302` redirects, custom `404`, and truthful JSON-LD.

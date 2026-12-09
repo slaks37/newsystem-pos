@@ -2,11 +2,13 @@
 
 Audit fitur New System POS menggunakan default branch `c853c4b`. Referensi EPOS menggambarkan alur fungsi untuk restoran, ritel, stok, pembayaran, loyalitas, perangkat dan pelaporan. Produk Indonesia yang memakai QRIS, penyedia lokal, laundry, carwash dan salon dinilai terhadap kebutuhan master prompt. [Fitur EPOS](https://www.epos.com.sg/features/), [Pusat Bantuan EPOS](https://www.epos.com.sg/knowledge-base/), [EPOS360](https://www.epos.com.sg/epos360/)
 
+Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfer dan pesanan pemasok. [Katalog fitur EPOS](https://www.epos.com.sg/features/)
+
 ## Kasir dan operasional universal
 
 | Kemampuan yang diminta | Status | Bukti atau pekerjaan tersisa |
 | --- | --- | --- |
-| Kasir tunai, barcode katalog, struk, pajak penjualan | LOCAL PASS | Desktop Chrome, API D1, perangkat kedua, struk dan jurnal. Pengaturan pajak per cabang dan biaya layanan masih PARTIAL. |
+| Kasir tunai, barcode katalog, struk, pajak penjualan | STAGING PASS | Desktop Chrome, Cloudflare D1, perangkat kedua, struk dan jurnal. Pengaturan pajak per cabang dan biaya layanan masih PARTIAL. |
 | QRIS dinamis terverifikasi | BLOCKED | Perlu merchant sandbox, kredensial, tanda tangan callback, pengecekan status serta rekonsiliasi penyedia pembayaran. Tidak ada bukti dana masuk. |
 | Pembayaran terpisah, pembayaran sebagian dan uang muka | NOT IMPLEMENTED | Checkout yang diuji memakai satu pembayaran tunai. |
 | Tahan dan lanjutkan transaksi | NOT IMPLEMENTED | Keranjang aktif belum menjadi draf transaksi yang dapat dilanjutkan lintas sesi. |

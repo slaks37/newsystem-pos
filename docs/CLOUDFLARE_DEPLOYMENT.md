@@ -1,28 +1,42 @@
-# KarsaOS — Cloudflare Deployment & Operations Guide
+# Operasi Cloudflare New System POS
 
-Untuk revisi P0, gunakan [persiapan operator dan migrasi keamanan](SECURITY_REMEDIATION.md). Uji `npm run test:p0` dengan D1 lokal terisolasi sebelum mencoba lingkungan hosted. [Bukti pengujian](TEST_EVIDENCE.md) memisahkan keduanya.
+## Lingkungan dan akses
 
+| Lingkungan | Worker | D1 | Rute |
+| --- | --- | --- | --- |
+| Lokal | Wrangler dan workerd | D1 SQLite lokal dengan penyimpanan sementara untuk tes | Loopback |
+| Staging | `newsystem-pos-staging` | `newsystem-pos-staging-db` | [Staging](https://staging-pos.newsystem.space) |
+| Integration sandbox | `newsystem-pos-sandbox` | `newsystem-pos-sandbox-db` | [Integration sandbox](https://sandbox-pos.newsystem.space) |
+| Salinan pemulihan QA | Tanpa Worker | `newsystem-pos-qa-restore-db` | Akses operator D1 |
+| Produksi | `karsa-os-api` | `karsa-os-db` | [Produksi](https://pos.newsystem.space) |
 
-## 1. Architecture Components
-- **Worker + Static Assets + Durable Object**: Single Rust Worker (`apps/cloud-api`, built via `worker-build 0.9.0`) configured by `infrastructure/cloudflare/wrangler.jsonc`.
-  - Serves Leptos WASM SPA + PWA assets via `assets.directory = "../../apps/web/dist"` (free unlimited static requests).
-  - Routes `/api/*` to Rust `workers-rs` handler (`run_worker_first: ["/api/*"]`).
-  - Binds Cloudflare D1 (`DB`) and SQLite-backed Durable Object (`OUTLET_COORDINATOR`, `new_sqlite_classes`).
-  - Enables `observability.enabled = true` and `observability.traces.enabled = true` with structured JSON logs.
+Binding, rahasia, lingkungan dan Durable Objects staging dan sandbox dipisahkan. Nama dan UUID D1 QA dikunci di `infrastructure/cloudflare/qa-targets.json`; skrip juga mencocokkan identitas D1 di Cloudflare. Semua permintaan QA menggunakan TLS dan autentikasi header operator atau cookie browser khusus host. Assets ikut melalui gate QA. Sandbox menerima callback hanya untuk fixture yang aktif dan lulus verifikasi tanda tangan. Worker QA menutup crawler dan menggunakan respons tanpa cache HTTP. Staging membatasi webhook outbound ke origin sandbox.
 
-## 2. Local Development & Emulated Edge Execution
+## Build, migrasi dan penerimaan QA
+
 ```bash
-npm install
+npm ci
 npm run build
-npm run db:migrate:local
-npm run dev
+npm run test:p0
+node scripts/cloud-qa.mjs staging credentials
+node scripts/cloud-qa.mjs staging dry-run
+node scripts/cloud-qa.mjs staging migrate
+node scripts/cloud-qa.mjs staging deploy
+node scripts/test-hosted-qa.mjs staging "$(git rev-parse HEAD)"
 ```
-This runs the real compiled Rust WASM Worker + real `workerd` runtime + local SQLite-emulated D1 + local SQLite Durable Objects with WebSocket Hibernation on `http://127.0.0.1:8787`.
 
-## 3. Production Deployment Steps (Cloudflare Free -> Paid Path)
-1. Authenticate Cloudflare CLI (`npx wrangler login` or set `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`).
-2. Create D1 database: `npx wrangler d1 create karsa-os-db` and set returned `database_id` in `infrastructure/cloudflare/wrangler.jsonc`.
-3. Provision secret (never commit to Git): `npx wrangler secret put AUTH_TOKEN_SECRET --config infrastructure/cloudflare/wrangler.jsonc`.
-4. Apply D1 migrations remotely: `npx wrangler d1 migrations apply karsa-os-db --remote --config infrastructure/cloudflare/wrangler.jsonc`.
-5. Build & deploy: `npm run build && npx wrangler deploy --config infrastructure/cloudflare/wrangler.jsonc`.
-6. Upgrade path: Moving from Cloudflare Free to Workers Paid (\$5/mo) requires **zero code changes** — only upgrading the Cloudflare account plan when D1 daily writes approach 75% of the 100k Free limit.
+Gunakan working tree bersih untuk mengunggah build. Build mencatat SHA terpisah untuk Worker dan aplikasi web. Stored secrets QA berada di direktori lokal privat `.wrangler/qa`. Simpan backup dan laporan rinci pada penyimpanan operator yang terkontrol.
+
+Sandbox pertama kali memakai `node scripts/cloud-qa.mjs sandbox legacy-schema` pada DB yang masih kosong. `node scripts/verify-d1-recovery.mjs` kemudian menanam fixture, mengekspor snapshot pra-migrasi, memulihkannya ke D1 QA kosong kedua, menjalankan migrasi dan mencocokkan hasil keuangan, persediaan dan event. Jalankan `node scripts/cloud-qa.mjs sandbox webhook-fixture` sesudah migrasi. Gunakan `sandbox deploy` dan `node scripts/test-hosted-qa.mjs sandbox "$(git rev-parse HEAD)"` untuk verifikasi API akun sintetis lama. Skrip pemulihan dapat melanjutkan setelah ekspor dan impor terverifikasi melalui nama direktori recovery yang sama. [Impor dan ekspor Cloudflare D1](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
+
+## Persiapan rilis produksi
+
+1. Cocokkan commit yang disetujui, persyaratan GitHub, hasil staging, Worker version ID aktif, dan daftar migrasi D1 aktual. Minta persetujuan produksi eksplisit untuk jadwal perubahan, backup, uji smoke dan rencana kembali.
+2. Catat skema, migration history dan saldo rekonsiliasi tanpa menyalin data produksi ke QA. Ambil bookmark D1 dan ekspor dengan akses operator yang disetujui. Verifikasi checksum dan tes impor di target terbatas. Pertimbangkan antrean browser yang belum terkirim. [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
+3. Cocokkan akun platform lama ke proses undangan MFA. Simpan rahasia pada secret store. Terapkan migrasi maju sesuai urutan pada jadwal yang disetujui. Terapkan versi Worker dan periksa SHA, versi aplikasi, versi Worker dan migrasi melalui health.
+4. Uji status login owner/staf dan MFA, transaksi cash terkontrol, sinkronisasi dan rekonsiliasi, serta halaman publik, canonical dan sitemap. Catat perubahan kuota, error dan selisih.
+5. Untuk gangguan Worker, kembalikan Worker ke version ID yang dipastikan kompatibel dengan skema aktif dan versi enkripsi/tanda tangan yang sudah tersimpan. Pertahankan data transaksi sejak rilis. Pemulihan database in-place memerlukan persetujuan insiden tersendiri setelah evaluasi transaksi yang sudah masuk semenjak snapshot dan antrean offline.
+
+## Setelan GitHub
+
+Jadikan **Lint and dependency security** dan **P0 acceptance and Worker dry run** sebagai required checks, minta review sebelum merge, dan lindungi `main` dari force push. Workflow PR menggunakan kredensial baca dan dry run lokal. Apabila deployment produksi lewat CI disetujui di masa depan, gunakan environment terproteksi, reviewer, dan token Cloudflare dengan scope minimum. Akses Administration yang berwenang diperlukan untuk menerapkan pengaturan branch protection pada repo privat. [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)

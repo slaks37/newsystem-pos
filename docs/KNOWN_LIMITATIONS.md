@@ -1,9 +1,9 @@
 # Keterbatasan yang diketahui
 
-- Verifikasi revisi ini menggunakan Worker lokal, D1 lokal, Durable Object lokal, dan Chrome desktop. Permintaan baca ke domain publik menguji deployment yang sudah ada. Verifikasi tidak mencakup perubahan baru di hosted.
-- Uji beban 1.000 pengguna aktif, kuota nyata, kebijakan retensi backup/audit dan pemulihan D1 hosted masih terbuka. Angka pemakaian sebelumnya berasal dari suite historis, bukan profil beban produksi.
-- Flag offline saat sinkronisasi masih berasal dari klien. Kebijakan stok yang menolak penjualan online masih menerima penjualan yang telah tersimpan offline agar antrean tidak hilang, dan menandai saldo stok negatif untuk rekonsiliasi. IndexedDB dapat dihapus oleh pengguna, browser atau sistem perangkat.
-- Pelajaran anggota dipagari di server dan bisa diakses melalui bearer sesi merchant yang berhak. Tampilan peserta dan distribusi akses dari aplikasi masih perlu penyelesaian.
-- API REST integrasi awal menyediakan persetujuan browser untuk aplikasi terdaftar. Sandbox hosted, client credentials, pemantauan koneksi dan adapter provider belum lengkap. Kontrak OpenAPI mencakup REST merchant/integrasi, sementara protokol WebSocket, MCP dan API internal platform terpisah.
-- Webhook outbound lulus uji lokal untuk empat event dan masih memerlukan konfigurasi serta pengujian hosted. QRIS dinamis sandbox/live, shift kasir, pengelolaan pelanggan, aplikasi Tauri/Local Hub, persediaan lanjutan dan alur industri belum memenuhi penerimaan terhadap master prompt.
-- Interoperabilitas MCP pihak ketiga, Search Console dan eksekusi provider AI belum diuji. Lihat [roadmap](UPDATED_ROADMAP.md) dan [audit repo](REPOSITORY_AUDIT.md).
+- Bukti untuk kandidat rilis berasal dari staging, sandbox dan salinan D1 QA di Cloudflare serta perangkat virtual lokal. Produksi publik masih versi 0.2.0. Migrasi produksi 0003–0005 menunggu persetujuan perubahan dan backup operator.
+- Audit eksternal, kebijakan retensi formal, uji beban 1.000 pengguna aktif dan profil Cloudflare Free selama 12 jam masih terbuka. Kuota paket akun dan efektivitas rate limit lintas lokasi memerlukan pengukuran beban representatif.
+- Klien mengirim sinyal offline. Penjualan offline tetap mengikuti rekonsiliasi untuk menjaga antrean tersimpan, termasuk ketika mendapati saldo stok negatif. Antrean IndexedDB tetap bergantung pada penyimpanan perangkat.
+- Academy memakai entitlement di server. Distribusi akses dan pengalaman peserta dari aplikasi masih perlu diselesaikan.
+- REST integrasi mendukung consent, refresh dan revoke untuk aplikasi terdaftar. Paket publik, Python/PHP, client credentials dan antarmuka koneksi masih terbuka. REST merchant, WebSocket, MCP dan API internal platform memakai kontrak dan izin masing-masing.
+- Dynamic QRIS belum terverifikasi. Prasyaratnya adalah merchant sandbox dari PJP resmi, konfigurasi QRIS yang aktif, kredensial API, endpoint callback dan data settlement uji. [DOKU SNAP QRIS](https://developers.doku.com/accept-payments/direct-api/snap/integration-guide/qris)
+- Penerimaan kasir fisik, perangkat native dan Local Hub, klien MCP eksternal, Search Console serta provider AI masih terbuka. Detail per fitur tersedia di [pelacak master](MASTER_IMPLEMENTATION_TRACKER.md).

@@ -17,4 +17,12 @@ Sediakan `AUTH_TOKEN_SECRET` dan `PLATFORM_MFA_SECRET` yang berbeda, dengan nila
 
 Pada instalasi yang sudah mempunyai akun platform, periksa pemilik dan staf sebelum migrasi. Setiap akun lama memerlukan undangan MFA dari operator karena flag sebelumnya tidak membuktikan enrollment. Untuk akun yang aktif dan belum memiliki TOTP, operator yang berwenang dapat memperbarui `enrollment_hash` dengan SHA-256 dari kode acak (base64url tanpa padding), `enrollment_expires_at` dengan Unix epoch UTC saat kedaluwarsa, serta mengosongkan `pending_totp` dan `pending_totp_expires_at`. Cocokkan satu ID akun dan kirim kode secara privat, terpisah dari kata sandi. Lakukan prosedur pertama kali pada salinan D1 terisolasi dan verifikasi login, backup dan restore sebelum perubahan produksi.
 
-Pengarsipan audit di luar D1 dan deteksi penghapusan oleh operator masih diperlukan. HMAC memakai secret autentikasi dengan pemisahan domain; evaluasi rotasi kunci verifikasi dan retensi sebelum produksi. Belum ada prosedur rotasi kunci TOTP yang mempertahankan enrollment lama. Login platform memiliki pembatas per akun. Infrastruktur untuk membatasi percobaan dari banyak sumber dan otomatisasi pemantauan masih perlu diverifikasi.
+## Rotasi dan retensi
+
+`PLATFORM_MFA_KEYS` dan `PLATFORM_AUDIT_KEYS` menggunakan JSON dengan `active` dan `keys`. Setiap nilai di `keys` adalah 32 byte acak dengan Base64 URL-safe tanpa padding. Kunci berbeda per tujuan dan per lingkungan. Simpan key ID lama selama masih ada rekening MFA atau log yang menunjuknya.
+
+Autentikator lama tetap dapat dibuka dengan `PLATFORM_MFA_SECRET`. Login TOTP yang berhasil membungkus ulang sekret ke kunci aktif dan mencabut sesi lama akun tersebut sebelum memasukkan sesi baru. Rotasi aktif membutuhkan versi rollback yang memahami envelope `v2`. Pertahankan rahasia MFA legacy hingga konfirmasi migrasi faktor aktif dan pending enrollment serta rencana pemulihan akun yang belum masuk.
+
+HMAC audit baru menggunakan key ID. Tetapkan `PLATFORM_AUDIT_LEGACY_SECRET` ke nilai signing sebelumnya sebelum mengubah `AUTH_TOKEN_SECRET`, sehingga tanda tangan lama tetap dapat diverifikasi. Riwayat audit tersimpan append-only. Penyimpanan eksternal, kebijakan retensi, dan deteksi penghapusan operator masih membutuhkan tujuan arsip yang disetujui.
+
+Login, bootstrap dan enrollment menggunakan rate limit Cloudflare per alamat sumber atau prefiks IPv6 /64 dan pembatas D1 atomik per akun. Counter Cloudflare bersifat perkiraan per lokasi edge. Verifikasi prakiraan kapasitas dan pola penggunaan bersama pemilik operasional sebelum rilis.

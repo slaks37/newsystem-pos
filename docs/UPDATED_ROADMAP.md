@@ -1,12 +1,10 @@
 # Roadmap implementasi master prompt
 
-| Prioritas | Cakupan | Status |
-| --- | --- | --- |
-| P0 fondasi | Audit default branch, hardening platform/Academy/Studio, audit transaksi, persaingan stok, OpenAPI REST, gateway, SDK Rust/TypeScript, fondasi webhook dan empat halaman publik | Revisi ini. Bukti lokal ada di TEST_EVIDENCE. |
-| P0 lanjutan | Pengujian hosted terisolasi, backup/restore, retensi dan ekspor audit eksternal, pengujian webhook hosted, sandbox integrasi, verifikasi QRIS, shift kasir, penyelesaian stok/keuangan dan desain website lanjutan | PARTIAL atau BLOCKED sesuai dependensi. Gunakan [keterbatasan](KNOWN_LIMITATIONS.md). |
-| P1 | Industri, Studio/Academy modern, mesin workflow node, Python/PHP, MCP independen, loyalty, procurement, laporan multi-cabang, SEO Center, adapter provider | Belum lengkap. Pertahankan fungsi lokal yang sudah terbukti. |
-| P2 | Ecommerce, marketplace, kios, hardware, Tauri, Local Hub, forecasting, OCR, market basket dan analisis lanjut | Belum lengkap. Mulai setelah kontrak operasional, akses mitra, perangkat dan pengujian tersedia. |
+| Prioritas | Cakupan dan status |
+| --- | --- |
+| P0 fondasi | CI PR, hardening keamanan dan integrasi, staging, sandbox, migrasi/restore QA dan tes hosted sudah dikerjakan. Review, persetujuan produksi, retensi eksternal dan verifikasi pada head terkini ada di [pelacak](MASTER_IMPLEMENTATION_TRACKER.md). |
+| P0 operasional | Shift kasir dan rekonsiliasi laci kas; payment engine dan dynamic QRIS terverifikasi; varian, BOM, PO/penerimaan dan costing; biaya operasional, utang/piutang, cash flow, laporan konsolidasi. Penerimaan provider pembayaran menunggu merchant sandbox resmi. |
+| P1 | Selesaikan alur lima sektor, Python/PHP dan SDK Studio, Developer Portal, MCP independen, editorial/marketing automation, administrasi dan SEO Center. |
+| P2 | Aplikasi native, hardware, Local Hub, AI dan market intelligence, kemampuan integrasi lanjutan, uji kapasitas dan batas Cloudflare Free. |
 
-## Kriteria tahap rilis
-
-Jalankan migrasi ke salinan D1 terisolasi, ujikan ulang jalur auth perangkat dan transaksi, pulihkan dari backup, ukur Worker dan D1 per operasi, lalu jalankan pengujian hosted terhadap versi teridentifikasi. Ukur beban kasir, admin, webhook dan analitik secara terpisah. Perkirakan penggunaan harian dari data beban riil sebelum memutuskan kelayakan Cloudflare Free untuk 1.000 pengguna aktif hingga 12 jam. Perubahan paket berbayar memerlukan persetujuan.
+Rilis produksi mengikuti [prosedur Cloudflare](CLOUDFLARE_DEPLOYMENT.md), termasuk verifikasi SHA, backup, kompatibilitas data dan antrean offline, kriteria rollback, persetujuan serta pengukuran penggunaan yang representatif.

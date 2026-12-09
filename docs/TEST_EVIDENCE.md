@@ -1,5 +1,20 @@
 # Bukti Penerimaan Fondasi P0
 
+## Penerimaan Cloudflare 0.3.0 pada 9 Desember 2026 WIB
+
+| Target | SHA build | Worker version | Skema |
+| --- | --- | --- | --- |
+| Staging | `98bd04d22cf44be474bed16843a2f84fe28b309d` | `b29b028b-ec70-4ca7-91b6-8728c688fdb0` | `0005_webhook_outbox.sql` |
+| Sandbox integrasi | `98bd04d22cf44be474bed16843a2f84fe28b309d` | `b788fab7-5b11-40d3-ae42-b10bb121ac7a` | `0005_webhook_outbox.sql` |
+
+Staging lulus 12 skenario multi-device dan 7 skenario Chrome, pengecekan stok terakhir dan deduplikasi konkuren, serta 8 skenario hosted untuk autentikasi, MFA, recovery, Academy, Studio, audit dan SSR. Staging memvalidasi 38 operasi OpenAPI, consent OAuth pada Chrome, pertukaran kode tunggal, PKCE, refresh dan revoke, serta SDK Rust dan TypeScript. Browser Chrome mendemonstrasikan antrian offline, reload, penundaan saat batas layanan, dan sinkronisasi ke perangkat kedua. Penolakan tanpa kredensial berlaku juga untuk static assets. Halaman QA menggunakan noindex dan robots tertutup.
+
+Webhook dari staging dikirim melalui HTTPS ke receiver terisolasi di sandbox. Challenge dan tanda tangan diverifikasi. Respons 503 menghasilkan percobaan ulang terjadwal pada D1. Percobaan sebelum jatuh tempo tidak dikirim. Fixture memajukan waktu jatuh tempo untuk memverifikasi retry dengan ID yang sama dan status delivered. Pemicu uji memanggil handler pengiriman yang sama dengan scheduler.
+
+Ekspor D1 dari sandbox pra-migrasi dipulihkan ke `newsystem-pos-qa-restore-db`. Kedua D1 menjalankan 0003–0005 dan mengembalikan snapshot identik. Fixture berisi penjualan Rp6.000, satu item, pembayaran Rp6.000, debit dan kredit Rp8.000, saldo/ledger 3.000 milli-unit, dan event urutan 1. Sesi platform lama dicabut. Akun platform lama enroll dengan autentikator yang valid. Owner dan kasir merchant lama masuk ke sandbox dan membaca katalog dan event yang dipertahankan.
+
+Lokal lulus 33 tes Rust termasuk pemeriksaan native dan WASM, tujuh kelompok pada `npm run test:p0`, contract checker, lint dan dry run QA. Uji Chrome membuktikan Service Worker v3 ke v4 mempertahankan transaksi IndexedDB yang menunggu sinkronisasi. Audit npm kosong. RustSec melaporkan dua advisori pemeliharaan pada `chrono` dan `paste` dengan nol advisori kerentanan yang terdeteksi.
+
 Tanggal 9 Desember 2026. Baseline default branch `c853c4b36ab877fe24d56dd6af62ab78921f85a0` diuji sebelum perubahan source. Rust 32 tes unit, POS API multi-perangkat 12/12, ekosistem 10/10, serta Chrome desktop 7/7 lulus di Worker lokal. Revisi P0 memakai salinan D1 sementara dan data uji.
 
 ## Hasil milestone
