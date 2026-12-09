@@ -331,10 +331,11 @@ fn PurchaseDraft(workspace: Workspace) -> impl IntoView {
 #[component]
 fn DraftProduct(line: DraftLine, rows: RwSignal<Vec<DraftLine>>, app: AppState) -> impl IntoView {
     let product_field = format!("purchase-product-{}", line.key);
+    let labelled_product_field = product_field.clone();
     let key = line.key;
     view! {
         <fieldset class="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3" aria-label="Baris pembelian">
-            <label for=product_field.clone() class="col-span-2 grid gap-1 text-sm">"Produk"
+            <label for=labelled_product_field class="col-span-2 grid gap-1 text-sm">"Produk"
                 <select id=product_field data-testid="purchase-product" class=FIELD required prop:value=move || line.product_id.get()
                     on:change=move |event| {
                         let id = event_target_value(&event);
