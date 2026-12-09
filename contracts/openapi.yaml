@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "New System POS Merchant API",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "description": "Kontrak REST merchant dan integrasi. Data kegiatan terkait usaha dan cabang yang terikat pada kredensial. Tanggal/waktu API menggunakan RFC 3339. Tampilan dapat memakai zona IANA cabang, dengan Asia/Jakarta sebagai nilai awal. Perubahan yang kompatibel ditambahkan ke /api/v1. Penghapusan atau perubahan yang merusak klien memerlukan versi mayor baru dan pengumuman di changelog. REST merchant, protokol sinkronisasi WebSocket, MCP, dan API internal platform memiliki otorisasi terpisah."
   },
   "servers": [
@@ -4833,6 +4833,15 @@
             "format": "uuid",
             "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
             "description": "Referensi shift milik kasir dan cabang yang sama. Penjualan offline yang diterima setelah tutup terlihat terpisah pada laporan shift."
+          },
+          "held_cart_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
+            "description": "Siapkan hanya saat melanjutkan keranjang lokal. Nilai sama dengan transaction_id dan idempotency_key."
           }
         }
       },
@@ -5017,6 +5026,15 @@
             "items": {
               "$ref": "#/components/schemas/SaleItemReceiptDto"
             }
+          },
+          "held_cart_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
+            "description": "ID asal keranjang tertahan bila transaksi berasal dari fitur tersebut."
           }
         }
       },

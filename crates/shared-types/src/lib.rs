@@ -2,12 +2,14 @@
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
 mod expenses;
+mod held_carts;
 mod payables;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
 pub use expenses::*;
+pub use held_carts::*;
 pub use payables::*;
 pub use purchases::*;
 pub use shifts::*;
@@ -593,6 +595,9 @@ pub struct PushCashSaleCommand {
     /// Optional reference saved with new offline receipts. Legacy queued receipts remain valid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cashier_shift_id: Option<String>,
+    /// The local held cart becomes this transaction when checkout is durably committed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_cart_id: Option<String>,
     pub was_offline: bool,
     pub items: Vec<SaleLineInputDto>,
     pub order_discount_idr: i64,
@@ -625,6 +630,8 @@ pub struct SaleTransactionDto {
     pub device_id: String,
     pub cashier_user_id: String,
     pub idempotency_key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_cart_id: Option<String>,
     pub status: String,
     pub sync_state: OfflineTxState,
     pub payment_method: PaymentMethod,

@@ -1264,6 +1264,11 @@ export interface components {
              * @description Referensi shift milik kasir dan cabang yang sama. Penjualan offline yang diterima setelah tutup terlihat terpisah pada laporan shift.
              */
             cashier_shift_id?: string;
+            /**
+             * Format: uuid
+             * @description Siapkan hanya saat melanjutkan keranjang lokal. Nilai sama dengan transaction_id dan idempotency_key.
+             */
+            held_cart_id?: string | null;
         };
         SaleItemReceiptDto: {
             /** @default Asia/Jakarta */
@@ -1319,6 +1324,11 @@ export interface components {
             /** Format: int64 */
             outlet_seq: number;
             items: components["schemas"]["SaleItemReceiptDto"][];
+            /**
+             * Format: uuid
+             * @description ID asal keranjang tertahan bila transaksi berasal dari fitur tersebut.
+             */
+            held_cart_id?: string | null;
         };
         PushSaleResponse: {
             deduplicated: boolean;

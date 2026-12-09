@@ -2,12 +2,14 @@
 //! input validation, and domain conflict-resolution policy catalog.
 
 mod expenses;
+mod held_carts;
 mod payables;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
 pub use expenses::*;
+pub use held_carts::*;
 pub use payables::*;
 pub use purchases::*;
 pub use shifts::*;
@@ -325,6 +327,7 @@ mod tests {
             idempotency_key: new_uuid_v7(),
             client_created_at: "2026-12-09T01:00:00Z".into(),
             cashier_shift_id: None,
+            held_cart_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),
@@ -353,6 +356,7 @@ mod tests {
             idempotency_key: new_uuid_v7(),
             client_created_at: "2026-12-09T01:00:00Z".into(),
             cashier_shift_id: None,
+            held_cart_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),

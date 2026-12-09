@@ -1410,6 +1410,15 @@ pub async fn push_cash_sale(
     if let Some(id) = cmd.cashier_shift_id.as_deref() {
         validate_shift_id(id)?;
     }
+    if let Some(id) = cmd.held_cart_id.as_deref() {
+        let canonical_id =
+            uuid::Uuid::parse_str(id).is_ok_and(|uuid| !uuid.is_nil() && uuid.to_string() == id);
+        if !canonical_id || id != cmd.transaction_id || id != cmd.idempotency_key {
+            return Err(ApiFailure::bad_request(
+                "ID keranjang tertahan harus sama dengan ID dan kunci transaksi",
+            ));
+        }
+    }
 
     let product_ids = serde_json::to_string(
         &cmd.items
@@ -1562,6 +1571,7 @@ pub async fn push_cash_sale(
             device_id: claims.device_id.clone(),
             cashier_user_id: claims.user_id.clone(),
             idempotency_key: cmd.idempotency_key.clone(),
+            held_cart_id: cmd.held_cart_id.clone(),
             status: "COMPLETED".into(),
             sync_state: if any_reconciliation_required {
                 OfflineTxState::ReconciliationRequired
@@ -1639,8 +1649,8 @@ pub async fn push_cash_sale(
         );
         stmts.push(
             db.prepare(
-                "INSERT INTO sales_transactions (id, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, receipt_number, status, payment_method, payment_verification, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, client_created_at, accepted_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', 'CASH', 'PAID_VERIFIED', ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
+                "INSERT INTO sales_transactions (id, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, receipt_number, status, payment_method, payment_verification, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, client_created_at, accepted_at, held_cart_id) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', 'CASH', 'PAID_VERIFIED', ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
             )
             .bind(&[
                 d1_str(&cmd.transaction_id),
@@ -1664,6 +1674,7 @@ pub async fn push_cash_sale(
                 d1_i64(next_seq)?,
                 d1_str(&cmd.client_created_at),
                 d1_str(&accepted_at),
+                d1_opt_str(cmd.held_cart_id.as_deref()),
             ])?,
         );
 
@@ -1824,6 +1835,7 @@ pub async fn push_cash_sale(
                         "receipt_number": receipt_number,
                         "grand_total_idr": quote.grand_total_idr.0,
                         "was_offline": cmd.was_offline,
+                        "held_cart_id": cmd.held_cart_id,
                         "reconciliation_required": any_reconciliation_required
                     })
                     .to_string(),
@@ -2266,6 +2278,7 @@ pub async fn list_sales(
         device_id: String,
         cashier_user_id: String,
         idempotency_key: String,
+        held_cart_id: Option<String>,
         status: String,
         subtotal_idr: i64,
         discount_idr: i64,
@@ -2284,7 +2297,7 @@ pub async fn list_sales(
     }
     let rows = db
         .prepare(
-            "SELECT id, receipt_number, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, status, \
+            "SELECT id, receipt_number, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, held_cart_id, status, \
                     subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, \
                     cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, \
                     client_created_at, accepted_at \
@@ -2363,6 +2376,7 @@ pub async fn list_sales(
             device_id: r.device_id,
             cashier_user_id: r.cashier_user_id,
             idempotency_key: r.idempotency_key,
+            held_cart_id: r.held_cart_id,
             payment_verification: if r.status == "REFUNDED" {
                 PaymentVerificationState::Refunded
             } else {

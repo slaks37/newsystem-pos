@@ -4,14 +4,15 @@ import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { PosClient } from '../../sdk/typescript/dist/index.js';
 import { fixtureD1, sqlString } from '../support/local-d1.mjs';
-import { approveSupplierPurchase, apiFixture, receiveSupplierPurchase, registerSupplierFixture } from '../support/supplier-payable.mjs';
+import { apiFixture, registerMerchantFixture } from '../support/merchant-fixtures.mjs';
+import { approveSupplierPurchase, receiveSupplierPurchase } from '../support/supplier-payable.mjs';
 import { testTarget } from '../support/test-target.mjs';
 
 const { base, request } = await testTarget('http://127.0.0.1:8797');
 const api = apiFixture(request);
 const route = '/api/v1/finance/supplier-payables';
-const { token: owner } = await registerSupplierFixture(api, 'Merchant pembayar');
-const { token: outsider } = await registerSupplierFixture(api, 'Merchant lain');
+const { token: owner } = await registerMerchantFixture(api, 'Merchant pembayar');
+const { token: outsider } = await registerMerchantFixture(api, 'Merchant lain');
 async function staff(role) {
   const result = await api('/api/v1/auth/devices/pair', owner, {
     name: role, role, email: `payable-staff-${randomUUID()}@karsa.test`,

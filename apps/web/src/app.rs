@@ -3,12 +3,14 @@
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
 mod expenses;
+mod held_carts;
 mod payables;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
 use expenses::ExpensesView;
+use held_carts::{HeldCarts, HeldCartsView};
 use payables::SupplierPayablesView;
 use purchases::PurchasesView;
 use shifts::CashierShiftsView;
@@ -20,11 +22,11 @@ use std::cell::RefCell;
 use karsa_domain::{price_cash_sale, CatalogItemSnapshot};
 use karsa_shared_types::{
     format_wib_timestamp, new_uuid_v7, now_utc_rfc3339, AuthContextDto, CreateProductRequest,
-    CreateStaffDeviceRequest, FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto,
-    LoginRequest, MoneyIdr, OfflineTxState, PaymentMethod, PaymentVerificationState, Permission,
-    ProductDto, PushCashSaleCommand, QuantityMilli, RealtimeServerMessage, RefundSaleRequest,
-    RegisterMerchantRequest, Role, SaleLineInputDto, SaleTransactionDto, SectorCode,
-    StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
+    CreateStaffDeviceRequest, FinancialReportSummaryDto, HeldCart, InventoryMovementDto,
+    JournalEntryDto, LoginRequest, MoneyIdr, OfflineTxState, PaymentMethod,
+    PaymentVerificationState, Permission, ProductDto, PushCashSaleCommand, QuantityMilli,
+    RealtimeServerMessage, RefundSaleRequest, RegisterMerchantRequest, Role, SaleLineInputDto,
+    SaleTransactionDto, SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
 };
 use karsa_storage_indexeddb::LocalStore;
 use karsa_sync_engine::OutboxRecord;
@@ -68,6 +70,29 @@ struct CartItem {
     quantity_milli: i64,
 }
 
+impl CartItem {
+    fn from_product(product: ProductDto, quantity_milli: i64) -> Self {
+        Self {
+            product_id: product.id,
+            sku: product.sku,
+            name: product.name,
+            unit: product.unit,
+            unit_price_idr: product.price_idr,
+            unit_cost_idr: product.cost_idr,
+            quantity_milli,
+        }
+    }
+
+    fn sale_line(&self) -> SaleLineInputDto {
+        SaleLineInputDto {
+            product_id: self.product_id.clone(),
+            quantity_milli: self.quantity_milli,
+            discount_idr: 0,
+            custom_unit_price_idr: None,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct AppState {
     lang: RwSignal<Lang>,
@@ -86,6 +111,8 @@ struct AppState {
     ledger: RwSignal<Vec<InventoryMovementDto>>,
     journals: RwSignal<Vec<JournalEntryDto>>,
     cart: RwSignal<Vec<CartItem>>,
+    resumed_cart: RwSignal<Option<HeldCart>>,
+    cart_apply_ppn: RwSignal<bool>,
     receipt_modal: RwSignal<Option<SaleTransactionDto>>,
     toast: RwSignal<Option<(String, bool)>>,
 }
@@ -109,6 +136,8 @@ impl AppState {
             ledger: RwSignal::new(Vec::new()),
             journals: RwSignal::new(Vec::new()),
             cart: RwSignal::new(Vec::new()),
+            resumed_cart: RwSignal::new(None),
+            cart_apply_ppn: RwSignal::new(false),
             receipt_modal: RwSignal::new(None),
             toast: RwSignal::new(None),
         }
@@ -887,6 +916,8 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             state.products.set(Vec::new());
             state.transactions.set(Vec::new());
             state.cart.set(Vec::new());
+            state.resumed_cart.set(None);
+            state.cart_apply_ppn.set(false);
             state.report.set(None);
         });
     };
@@ -1101,9 +1132,17 @@ fn NavTab(
 fn CashierView() -> impl IntoView {
     let state = expect_context::<AppState>();
     let search_q = RwSignal::new(String::new());
-    let apply_ppn = RwSignal::new(false);
+    let apply_ppn = state.cart_apply_ppn;
     let cash_input = RwSignal::new(String::new());
     let checkout_busy = RwSignal::new(false);
+    let can_sell = state
+        .auth
+        .get_untracked()
+        .is_some_and(|auth| auth.role.has_permission(Permission::SalesCreate));
+    let held = HeldCarts::new(state, checkout_busy, cash_input);
+    if can_sell {
+        Effect::new(move |_| held.reload());
+    }
 
     let filtered_products = Memo::new(move |_| {
         let q = search_q.get().trim().to_lowercase();
@@ -1140,24 +1179,22 @@ fn CashierView() -> impl IntoView {
     });
 
     let add_to_cart = move |p: ProductDto| {
+        if checkout_busy.get_untracked() {
+            return;
+        }
         state.cart.update(|items| {
             if let Some(existing) = items.iter_mut().find(|c| c.product_id == p.id) {
                 existing.quantity_milli += 1_000;
             } else {
-                items.push(CartItem {
-                    product_id: p.id,
-                    sku: p.sku,
-                    name: p.name,
-                    unit: p.unit,
-                    unit_price_idr: p.price_idr,
-                    unit_cost_idr: p.cost_idr,
-                    quantity_milli: 1_000,
-                });
+                items.push(CartItem::from_product(p, 1_000));
             }
         });
     };
 
     let complete_cash_sale = move |_| {
+        if checkout_busy.get_untracked() || !can_sell {
+            return;
+        }
         let Some(auth) = state.auth.get_untracked() else {
             return;
         };
@@ -1186,7 +1223,10 @@ fn CashierView() -> impl IntoView {
         }
 
         checkout_busy.set(true);
-        let tx_id = new_uuid_v7();
+        let resumed = state.resumed_cart.get_untracked().map(|cart| cart.version);
+        let tx_id = resumed
+            .as_ref()
+            .map_or_else(new_uuid_v7, |version| version.id.clone());
         let idempotency_key = tx_id.clone();
         let client_ts = now_utc_rfc3339();
         let is_online = browser_is_online();
@@ -1195,16 +1235,9 @@ fn CashierView() -> impl IntoView {
             idempotency_key: idempotency_key.clone(),
             client_created_at: client_ts.clone(),
             cashier_shift_id: state.shift_id.get_untracked(),
+            held_cart_id: resumed.as_ref().map(|version| version.id.clone()),
             was_offline: !is_online,
-            items: cart_items
-                .iter()
-                .map(|c| SaleLineInputDto {
-                    product_id: c.product_id.clone(),
-                    quantity_milli: c.quantity_milli,
-                    discount_idr: 0,
-                    custom_unit_price_idr: None,
-                })
-                .collect(),
+            items: cart_items.iter().map(CartItem::sale_line).collect(),
             order_discount_idr: 0,
             tax_bps,
             cash_tendered_idr: tendered,
@@ -1249,6 +1282,7 @@ fn CashierView() -> impl IntoView {
                 device_id: auth.device_id.clone(),
                 cashier_user_id: auth.user_id.clone(),
                 idempotency_key: idempotency_key.clone(),
+                held_cart_id: cmd.held_cart_id.clone(),
                 status: "COMPLETED".into(),
                 sync_state: OfflineTxState::PendingCloudSync,
                 payment_method: PaymentMethod::Cash,
@@ -1284,8 +1318,14 @@ fn CashierView() -> impl IntoView {
             };
 
             // MANDATORY DURABILITY RULE: Persist to IndexedDB BEFORE acknowledging local completion!
-            if let Err(e) = store.record_local_sale(&outbox_record).await {
+            let stored = if let Some(version) = resumed.as_ref() {
+                store.record_held_sale(&auth, version, &outbox_record).await
+            } else {
+                store.record_local_sale(&outbox_record).await
+            };
+            if let Err(e) = stored {
                 checkout_busy.set(false);
+                held.reload();
                 state.notify(format!("Gagal menyimpan transaksi ke lokal: {e}"), true);
                 return;
             }
@@ -1308,6 +1348,11 @@ fn CashierView() -> impl IntoView {
 
             // Clear cart & display printable receipt immediately
             state.cart.set(Vec::new());
+            if resumed.is_some() {
+                state.resumed_cart.set(None);
+                apply_ppn.set(false);
+                held.reload();
+            }
             cash_input.set(String::new());
             state.receipt_modal.set(Some(local_receipt));
             checkout_busy.set(false);
@@ -1420,7 +1465,15 @@ fn CashierView() -> impl IntoView {
                         <button
                             type="button"
                             class="text-xs text-slate-500 hover:text-rose-600"
-                            on:click=move |_| state.cart.set(Vec::new())
+                            disabled=move || checkout_busy.get()
+                            on:click=move |_| {
+                                state.cart.set(Vec::new());
+                                cash_input.set(String::new());
+                                if state.resumed_cart.with_untracked(Option::is_some) {
+                                    state.resumed_cart.set(None);
+                                    apply_ppn.set(false);
+                                }
+                            }
                         >"Kosongkan"</button>
                     </div>
 
@@ -1456,6 +1509,7 @@ fn CashierView() -> impl IntoView {
                                                         <button
                                                             type="button"
                                                             class="h-7 w-7 rounded-lg border border-slate-200 text-sm font-bold hover:bg-slate-100"
+                                                            disabled=move || checkout_busy.get()
                                                             on:click=move |_| {
                                                                 state.cart.update(|v| {
                                                                     if let Some(item) = v.iter_mut().find(|x| x.product_id == pid_dec) {
@@ -1471,6 +1525,7 @@ fn CashierView() -> impl IntoView {
                                                         <button
                                                             type="button"
                                                             class="h-7 w-7 rounded-lg border border-slate-200 text-sm font-bold hover:bg-slate-100"
+                                                            disabled=move || checkout_busy.get()
                                                             on:click=move |_| {
                                                                 state.cart.update(|v| {
                                                                     if let Some(item) = v.iter_mut().find(|x| x.product_id == pid_inc) {
@@ -1493,13 +1548,16 @@ fn CashierView() -> impl IntoView {
                     }}
                 </div>
 
+                {can_sell.then(|| view! { <HeldCartsView workspace=held /> })}
                 <div class="border-t border-slate-200 pt-3 space-y-3">
                     <label class="flex items-center justify-between text-xs text-slate-600 cursor-pointer">
                         <span>"Tambahkan PPN 11%"</span>
                         <input
                             type="checkbox"
                             class="h-4 w-4 accent-teal-700"
+                            data-testid="pos-apply-ppn"
                             prop:checked=move || apply_ppn.get()
+                            disabled=move || checkout_busy.get()
                             on:change=move |ev| apply_ppn.set(event_target_checked(&ev))
                         />
                     </label>
@@ -1560,7 +1618,7 @@ fn CashierView() -> impl IntoView {
                     <button
                         type="button"
                         data-testid="btn-checkout-cash"
-                        disabled=move || checkout_busy.get() || state.cart.get().is_empty()
+                        disabled=move || !can_sell || checkout_busy.get() || state.cart.with(Vec::is_empty)
                         class="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40 transition"
                         on:click=complete_cash_sale
                     >

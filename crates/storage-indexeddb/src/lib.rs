@@ -12,6 +12,10 @@ pub enum StorageError {
     IndexedDb(String),
     #[error("serialization error: {0}")]
     Serde(#[from] serde_json::Error),
+    #[error("Keranjang sudah berubah, dibayar, atau dibatalkan. Muat ulang daftar keranjang.")]
+    HeldCartChanged,
+    #[error("Maksimal 50 keranjang tertahan per kasir pada browser ini.")]
+    HeldCartLimit,
     #[error("indexeddb is only available on wasm32 browser targets")]
     UnsupportedTarget,
 }
@@ -19,7 +23,8 @@ pub enum StorageError {
 #[cfg(target_arch = "wasm32")]
 mod wasm_impl {
     use super::*;
-    use rexie::{ObjectStore, Rexie, TransactionMode};
+    use karsa_shared_types::{HeldCart, HeldCartVersion, MAX_HELD_CARTS};
+    use rexie::{ObjectStore, Rexie, Store, TransactionMode};
     use serde::{de::DeserializeOwned, Serialize};
     use wasm_bindgen::JsValue;
 
@@ -30,6 +35,13 @@ mod wasm_impl {
     const STORE_OUTBOX: &str = "tx_outbox";
     const STORE_TRANSACTIONS: &str = "transactions";
     const STORE_EVENTS: &str = "applied_events";
+    const HELD_CART_PREFIX: &str = "held_carts:";
+
+    impl From<rexie::Error> for StorageError {
+        fn from(error: rexie::Error) -> Self {
+            Self::IndexedDb(format!("{error:?}"))
+        }
+    }
 
     pub struct LocalStore {
         db: Rexie,
@@ -226,6 +238,113 @@ mod wasm_impl {
                 .unwrap_or_else(|| "id".to_string()))
         }
 
+        fn held_cart_key(auth: &AuthContextDto) -> JsValue {
+            JsValue::from_str(&format!(
+                "{HELD_CART_PREFIX}{}:{}:{}",
+                auth.merchant_id, auth.outlet_id, auth.user_id
+            ))
+        }
+
+        async fn read_held_carts(
+            store: &Store,
+            key: &JsValue,
+        ) -> Result<Vec<HeldCart>, StorageError> {
+            let Some(value) = store.get(key.clone()).await? else {
+                return Ok(Vec::new());
+            };
+            let raw = value
+                .as_string()
+                .ok_or_else(|| StorageError::IndexedDb("Invalid held carts value".into()))?;
+            Ok(serde_json::from_str(&raw)?)
+        }
+
+        pub async fn list_held_carts(
+            &self,
+            auth: &AuthContextDto,
+        ) -> Result<Vec<HeldCart>, StorageError> {
+            let transaction = self
+                .db
+                .transaction(&[STORE_META], TransactionMode::ReadOnly)?;
+            let store = transaction.store(STORE_META)?;
+            Self::read_held_carts(&store, &Self::held_cart_key(auth)).await
+        }
+
+        async fn change_held_carts(
+            &self,
+            auth: &AuthContextDto,
+            edit: impl FnOnce(&mut Vec<HeldCart>) -> Result<(), StorageError>,
+        ) -> Result<(), StorageError> {
+            let transaction = self
+                .db
+                .transaction(&[STORE_META], TransactionMode::ReadWrite)?;
+            let result = async {
+                let store = transaction.store(STORE_META)?;
+                let key = Self::held_cart_key(auth);
+                let mut carts = Self::read_held_carts(&store, &key).await?;
+                edit(&mut carts)?;
+                store
+                    .put(
+                        &JsValue::from_str(&serde_json::to_string(&carts)?),
+                        Some(&key),
+                    )
+                    .await?;
+                Ok::<_, StorageError>(())
+            }
+            .await;
+            if let Err(error) = result {
+                let _ = transaction.abort().await;
+                return Err(error);
+            }
+            transaction.done().await?;
+            Ok(())
+        }
+
+        pub async fn save_held_cart(
+            &self,
+            auth: &AuthContextDto,
+            mut cart: HeldCart,
+        ) -> Result<(), StorageError> {
+            self.change_held_carts(auth, |carts| {
+                let existing = carts
+                    .iter()
+                    .position(|saved| saved.version.id == cart.version.id);
+                if let Some(index) = existing {
+                    if carts[index].version != cart.version {
+                        return Err(StorageError::HeldCartChanged);
+                    }
+                    carts.remove(index);
+                } else if cart.version.revision != 0 {
+                    return Err(StorageError::HeldCartChanged);
+                } else if carts.len() >= MAX_HELD_CARTS {
+                    return Err(StorageError::HeldCartLimit);
+                }
+                cart.version.revision = cart
+                    .version
+                    .revision
+                    .checked_add(1)
+                    .ok_or(StorageError::HeldCartChanged)?;
+                carts.insert(0, cart);
+                Ok(())
+            })
+            .await
+        }
+
+        pub async fn cancel_held_cart(
+            &self,
+            auth: &AuthContextDto,
+            version: &HeldCartVersion,
+        ) -> Result<(), StorageError> {
+            self.change_held_carts(auth, |carts| {
+                let index = carts
+                    .iter()
+                    .position(|cart| &cart.version == version)
+                    .ok_or(StorageError::HeldCartChanged)?;
+                carts.remove(index);
+                Ok(())
+            })
+            .await
+        }
+
         // ---- Product Catalog ----
 
         pub async fn replace_catalog(&self, products: &[ProductDto]) -> Result<(), StorageError> {
@@ -271,33 +390,69 @@ mod wasm_impl {
 
         /// Commit the pending transaction and its local receipt together.
         pub async fn record_local_sale(&self, record: &OutboxRecord) -> Result<(), StorageError> {
+            self.persist_local_sale(record, None).await
+        }
+
+        /// Consume the saved cart in the same IndexedDB transaction as checkout.
+        pub async fn record_held_sale(
+            &self,
+            auth: &AuthContextDto,
+            version: &HeldCartVersion,
+            record: &OutboxRecord,
+        ) -> Result<(), StorageError> {
+            if record.id != version.id
+                || record.command.held_cart_id.as_deref() != Some(version.id.as_str())
+            {
+                return Err(StorageError::HeldCartChanged);
+            }
+            self.persist_local_sale(record, Some((auth, version))).await
+        }
+
+        async fn persist_local_sale(
+            &self,
+            record: &OutboxRecord,
+            held: Option<(&AuthContextDto, &HeldCartVersion)>,
+        ) -> Result<(), StorageError> {
             let pending = serde_json::to_string(record)?;
             let receipt = serde_json::to_string(&record.local_receipt_preview)?;
             let key = JsValue::from_str(&record.id);
-            let tx = self
-                .db
-                .transaction(
-                    &[STORE_OUTBOX, STORE_TRANSACTIONS],
-                    TransactionMode::ReadWrite,
-                )
-                .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            let stores: &[&str] = if held.is_some() {
+                &[STORE_META, STORE_OUTBOX, STORE_TRANSACTIONS]
+            } else {
+                &[STORE_OUTBOX, STORE_TRANSACTIONS]
+            };
+            let tx = self.db.transaction(stores, TransactionMode::ReadWrite)?;
             let result = async {
+                if let Some((auth, version)) = held {
+                    let store = tx.store(STORE_META)?;
+                    let held_key = Self::held_cart_key(auth);
+                    let mut carts = Self::read_held_carts(&store, &held_key).await?;
+                    let row = carts
+                        .iter()
+                        .position(|cart| &cart.version == version)
+                        .ok_or(StorageError::HeldCartChanged)?;
+                    carts.remove(row);
+                    store
+                        .put(
+                            &JsValue::from_str(&serde_json::to_string(&carts)?),
+                            Some(&held_key),
+                        )
+                        .await?;
+                }
                 tx.store(STORE_OUTBOX)?
                     .put(&JsValue::from_str(&pending), Some(&key))
                     .await?;
                 tx.store(STORE_TRANSACTIONS)?
                     .put(&JsValue::from_str(&receipt), Some(&key))
                     .await?;
-                Ok::<(), rexie::Error>(())
+                Ok::<_, StorageError>(())
             }
             .await;
             if let Err(error) = result {
                 let _ = tx.abort().await;
-                return Err(StorageError::IndexedDb(format!("{error:?}")));
+                return Err(error);
             }
-            tx.done()
-                .await
-                .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            tx.done().await?;
             Ok(())
         }
 
@@ -382,12 +537,21 @@ mod wasm_impl {
                 .db
                 .transaction(&stores, TransactionMode::ReadWrite)
                 .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
-            for s in stores {
-                tx.store(s)
-                    .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?
-                    .clear()
-                    .await
-                    .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            for name in stores {
+                let store = tx.store(name)?;
+                if name == STORE_META {
+                    // Held carts are explicitly bound to merchant, outlet and cashier.
+                    for key in store.get_all_keys(None, None).await? {
+                        if !key
+                            .as_string()
+                            .is_some_and(|key| key.starts_with(HELD_CART_PREFIX))
+                        {
+                            store.delete(key).await?;
+                        }
+                    }
+                } else {
+                    store.clear().await?;
+                }
             }
             tx.done()
                 .await

@@ -115,6 +115,7 @@ PushCashSaleCommand = TypedDict('PushCashSaleCommand', {
     'cash_tendered_idr': 'MoneyIdr',
     'note': NotRequired[Union[str, None]],
     'cashier_shift_id': NotRequired[str],
+    'held_cart_id': NotRequired[Union[str, None]],
 })
 
 SaleItemReceiptDto = TypedDict('SaleItemReceiptDto', {
@@ -157,6 +158,7 @@ SaleTransactionDto = TypedDict('SaleTransactionDto', {
     'accepted_at': str,
     'outlet_seq': int,
     'items': list['SaleItemReceiptDto'],
+    'held_cart_id': NotRequired[Union[str, None]],
 })
 
 PushSaleResponse = TypedDict('PushSaleResponse', {

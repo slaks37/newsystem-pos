@@ -1,10 +1,11 @@
 import { chromium } from 'playwright-core';
-import { approveSupplierPurchase, apiFixture, receiveSupplierPurchase, registerSupplierFixture } from '../support/supplier-payable.mjs';
+import { apiFixture, registerMerchantFixture } from '../support/merchant-fixtures.mjs';
+import { approveSupplierPurchase, receiveSupplierPurchase } from '../support/supplier-payable.mjs';
 import { testTarget } from '../support/test-target.mjs';
 
 const target = await testTarget('http://127.0.0.1:8797');
 const api = apiFixture(target.request);
-const { email, password, token } = await registerSupplierFixture(api, 'Pembayaran Browser QA');
+const { email, password, token } = await registerMerchantFixture(api, 'Pembayaran Browser QA');
 const id = await approveSupplierPurchase(api, token);
 await receiveSupplierPurchase(api, token, id);
 const browser = await chromium.launch({

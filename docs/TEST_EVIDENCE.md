@@ -1,5 +1,9 @@
 # Bukti penerimaan New System POS
 
+## Keranjang tertahan 0.10.0
+
+Chrome menguji penyimpanan tanpa jaringan, reload, pemulihan PPN, simpan ulang, checkout serentak pada dua tab, sinkronisasi dan isolasi setelah ganti akun. P0 juga menguji antrean lama melalui pembaruan Service Worker v3 ke v5. Fixture D1 mencocokkan satu penjualan, pembayaran, mutasi stok, jurnal dan audit untuk ID keranjang yang sama. OpenAPI 1.7 mempertahankan 69 operasi dan kompatibilitas payload tanpa atribut `held_cart_id`. Hasil sandbox dicatat setelah verifikasi SHA.
+
 ## SDK merchant Python 0.1.0
 
 69 metode dan model Python dibuat dari kontrak OpenAPI 1.6. Sembilan tes unit memeriksa konfigurasi origin, redirection, metadata, retry aman, kunci idempotensi, PKCE, OAuth state dan progres kursor. Build menghasilkan wheel serta distribusi sumber.

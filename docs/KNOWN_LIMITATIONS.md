@@ -17,3 +17,5 @@
 - Biaya 0.8.0 mencatat pembayaran bank yang sudah dilakukan di luar aplikasi atau beban yang masih terutang. Koreksi jurnal tercatat pada tanggal pembalik. Ringkasan WIB terbatas pada satu cabang dan 366 hari, dengan perubahan neto dari buku kas dan bank. Rekonsiliasi rekening bank dan penyelesaian utang memerlukan alur lanjutan.
 
 - Utang pemasok 0.9.0 berasal dari penerimaan pembelian. Petugas keuangan mencatat referensi transfer yang sudah dilakukan. Alokasi lintas pesanan, pembayaran biaya terutang, jadwal pembayaran dan rekonsiliasi bank otomatis masih terbuka.
+
+- Keranjang tertahan bergantung pada IndexedDB dan dapat dilanjutkan dari browser, merchant, cabang dan akun kasir yang sama. Harga saat melanjutkan berasal dari katalog yang tersedia. Data draf belum direplikasi lintas perangkat. Penjualan yang sudah diantrekan tetap mengikuti rekonsiliasi biasa.

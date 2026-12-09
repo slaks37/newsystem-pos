@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.0] — Kandidat keranjang tertahan
+
+- Tahan, perbarui, lanjutkan, atau batalkan keranjang dari browser kasir, termasuk saat offline dan setelah reload.
+- Simpan keranjang per merchant, cabang dan kasir. Checkout keranjang tertahan menyimpan struk dan transaksi dalam satu commit IndexedDB.
+- Catat referensi keranjang pada penjualan yang diterima di D1. REST, SDK Rust, TypeScript dan Python mengenali atribut opsional. Service Worker v5 mempertahankan format basis data browser.
+
 ## SDK Python 0.1.0
 
 - Tambah SDK merchant Python dengan 69 metode dan model dari kontrak OpenAPI, OAuth PKCE, rotasi refresh, pencabutan akses, paginasi dan penanganan retry yang dibatasi.

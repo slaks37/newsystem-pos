@@ -67,6 +67,8 @@ node scripts/run-check.mjs expenses node tests/integration/operating_expenses.mj
 node scripts/run-check.mjs expenses-browser node tests/e2e/operating_expenses.mjs
 node scripts/run-check.mjs supplier-payments node tests/integration/supplier_payments.mjs
 node scripts/run-check.mjs supplier-payments-browser node tests/e2e/supplier_payments.mjs
+node scripts/run-check.mjs held-carts node tests/integration/held_carts.mjs
+node scripts/run-check.mjs held-carts-browser node tests/e2e/held_carts.mjs
 node scripts/run-check.mjs webhooks node tests/integration/webhooks.mjs
 
 # Stop the runtime before copying its disposable SQLite state.
