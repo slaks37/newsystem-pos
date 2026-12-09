@@ -2,7 +2,9 @@
 
 ## Pembelian dan penerimaan 0.7.0
 
-Suite penerimaan mencakup akses cabang, pemasok dan produk aktif, hak persetujuan, pengulangan penerimaan, biaya rata-rata, satu jurnal utang usaha dan audit. Chrome menjalankan kuantitas desimal dan referensi penerimaan. Kontrak OpenAPI 1.4 mencakup 60 operasi. Hasil sandbox dicatat setelah verifikasi exact SHA.
+Suite penerimaan mencakup akses cabang, pemasok dan produk aktif, hak persetujuan, pengulangan penerimaan, biaya rata-rata, satu jurnal utang usaha dan audit. Chrome menjalankan kuantitas desimal dan referensi penerimaan. Kontrak OpenAPI 1.4 mencakup 60 operasi. Suite P0 lokal lulus seluruh 15 kelompok pemeriksaan, termasuk migrasi data lama dan pemulihan D1. Dry run menggunakan binding D1 sandbox.
+
+Cloudflare integration sandbox menjalankan v0.7.0, Worker `24323ecd-c24b-48fb-b16a-589c9cb4922b`, SHA `7b7632fb9723a69293afc1c24c3f88a5c5d24ef1` dan skema `0009_purchases.sql`. Legacy MFA dan snapshot lama, API/D1, Chrome 390 px dan kontrak kedua SDK lulus. Dua penerimaan serentak menambah 5.000 milli-unit tepat satu kali, memperbarui biaya unit menjadi Rp2.000 dan menghasilkan satu jurnal dengan debit persediaan dan kredit utang masing-masing Rp15.000. [PR #5](https://github.com/slaks37/newsystem-pos/pull/5), [CI kandidat](https://github.com/slaks37/newsystem-pos/actions/runs/48330791087)
 
 ## Master pemasok 0.6.0
 
