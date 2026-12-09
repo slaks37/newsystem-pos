@@ -2,7 +2,9 @@
 
 ## Pembayaran pemasok 0.9.0
 
-Suite mencatat pembayaran bank parsial, dua upaya pelunasan serentak, referensi aktif ganda, pembalik dan pencatatan koreksi. Pengujian membandingkan saldo utang, jurnal akun bank/utang, audit dan isolasi cabang. Chrome menjalankan pembayaran parsial dan pembalik dari daftar penerimaan. OpenAPI 1.6 berisi 69 operasi. Bukti sandbox dicatat setelah verifikasi SHA.
+Suite mencatat pembayaran bank parsial, dua upaya pelunasan serentak, referensi aktif ganda, pembalik dan pencatatan koreksi. Pengujian membandingkan saldo utang, jurnal akun bank/utang, audit dan isolasi cabang. Chrome menjalankan pembayaran parsial dan pembalik dari daftar penerimaan. OpenAPI 1.6 berisi 69 operasi. Suite P0 lokal lulus ke-20 pemeriksaan dan dry run binding sandbox.
+
+Sandbox menjalankan v0.9.0, SHA `ac7bacecc5f326894c04c2d9f97cf5163409b486`, Worker `407b195f-6b93-4115-9c48-63cb6c46fd02` dan D1 `0011_supplier_payments.sql`. Keempat kelompok legacy, pembayaran pemasok, Chrome 390 px, dan OpenAPI serta SDK lulus. Pembayaran uji Rp6.000 dari Rp15.000 menyisakan Rp9.000. Dua upaya bayar Rp9.000 serentak menghasilkan satu penerimaan. Jurnal pembalik membuka kembali Rp9.000 dengan riwayat dan audit lengkap. [PR #7](https://github.com/slaks37/newsystem-pos/pull/7)
 
 ## Biaya operasional 0.8.0
 
