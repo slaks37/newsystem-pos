@@ -19,7 +19,9 @@ pub fn now_utc_rfc3339() -> String {
 }
 
 /// Exact fixed-point Indonesian Rupiah amount (integer minor units, zero IEEE-754 floats).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash, Serialize, Deserialize,
+)]
 #[serde(transparent)]
 pub struct MoneyIdr(pub i64);
 
@@ -97,7 +99,9 @@ impl MoneyIdr {
 }
 
 /// Exact fixed-point quantity in milli-units (`1_000 == 1.000` unit, `250 == 0.250` kg).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash, Serialize, Deserialize,
+)]
 #[serde(transparent)]
 pub struct QuantityMilli(pub i64);
 

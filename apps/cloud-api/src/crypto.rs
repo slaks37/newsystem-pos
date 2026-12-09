@@ -41,8 +41,12 @@ async fn derive_pbkdf2_sha256(
 
     let salt_u8 = Uint8Array::from(salt);
     let params = Object::new();
-    Reflect::set(&params, &JsValue::from_str("name"), &JsValue::from_str("PBKDF2"))
-        .map_err(|e| format!("params set name: {e:?}"))?;
+    Reflect::set(
+        &params,
+        &JsValue::from_str("name"),
+        &JsValue::from_str("PBKDF2"),
+    )
+    .map_err(|e| format!("params set name: {e:?}"))?;
     Reflect::set(&params, &JsValue::from_str("salt"), &salt_u8)
         .map_err(|e| format!("params set salt: {e:?}"))?;
     Reflect::set(
@@ -120,6 +124,8 @@ pub async fn encrypt_or_decrypt_secret(
         crypto.decrypt_with_object_and_buffer_source(&params, &key, &data)
     };
     let promise = result.map_err(|_| "Operasi rahasia MFA gagal")?;
-    let result = JsFuture::from(promise).await.map_err(|_| "Operasi rahasia MFA gagal")?;
+    let result = JsFuture::from(promise)
+        .await
+        .map_err(|_| "Operasi rahasia MFA gagal")?;
     Ok(Uint8Array::new(&result).to_vec())
 }

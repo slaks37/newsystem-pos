@@ -197,7 +197,9 @@ pub async fn create_article_draft(
 ) -> Result<ContentItemDto, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_create_draft() {
-        return Err(ApiFailure::forbidden("Peran Anda tidak diizinkan membuat draf konten"));
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak diizinkan membuat draf konten",
+        ));
     }
     let slug = normalize_slug(&req.slug).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
     if req.title.trim().is_empty() || req.body_markdown.trim().is_empty() {
@@ -276,7 +278,9 @@ pub async fn update_article_content(
 ) -> Result<ContentItemDto, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_create_draft() {
-        return Err(ApiFailure::forbidden("Tidak memiliki izin menyunting konten"));
+        return Err(ApiFailure::forbidden(
+            "Tidak memiliki izin menyunting konten",
+        ));
     }
     let existing = get_content_by_id(db, content_id).await?;
     let next_ver = existing.version + 1;
@@ -364,7 +368,9 @@ pub async fn restore_article_revision(
 ) -> Result<ContentItemDto, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_approve_editorial() {
-        return Err(ApiFailure::forbidden("Hanya Editor/Marketing Admin yang dapat memulihkan revisi"));
+        return Err(ApiFailure::forbidden(
+            "Hanya Editor/Marketing Admin yang dapat memulihkan revisi",
+        ));
     }
     #[derive(Deserialize)]
     struct RevRow {
@@ -439,10 +445,14 @@ pub async fn create_seo_redirect(
 ) -> Result<serde_json::Value, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_manage_seo() {
-        return Err(ApiFailure::forbidden("Tidak memiliki izin mengelola redirect SEO"));
+        return Err(ApiFailure::forbidden(
+            "Tidak memiliki izin mengelola redirect SEO",
+        ));
     }
     if !req.from_path.starts_with('/') || !req.to_path.starts_with('/') {
-        return Err(ApiFailure::bad_request("from_path dan to_path harus diawali '/'"));
+        return Err(ApiFailure::bad_request(
+            "from_path dan to_path harus diawali '/'",
+        ));
     }
     let code = if req.status_code == 302 { 302 } else { 301 };
     let id = new_uuid_v7();
@@ -484,7 +494,9 @@ pub async fn create_seo_keyword(
 ) -> Result<serde_json::Value, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_manage_seo() {
-        return Err(ApiFailure::forbidden("Tidak memiliki izin mengelola SEO keywords"));
+        return Err(ApiFailure::forbidden(
+            "Tidak memiliki izin mengelola SEO keywords",
+        ));
     }
     let id = new_uuid_v7();
     let now = now_utc_rfc3339();
@@ -540,7 +552,9 @@ pub async fn create_learning_course(
         return Err(ApiFailure::forbidden("Tidak memiliki izin membuat kursus"));
     }
     if req.published && !mrole.can_publish_content() {
-        return Err(ApiFailure::forbidden("Anda tidak memiliki izin menerbitkan materi belajar"));
+        return Err(ApiFailure::forbidden(
+            "Anda tidak memiliki izin menerbitkan materi belajar",
+        ));
     }
     let slug = normalize_slug(&req.slug).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
     let id = new_uuid_v7();
@@ -607,21 +621,33 @@ pub async fn create_learning_lesson(
 ) -> Result<serde_json::Value, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_create_draft() {
-        return Err(ApiFailure::forbidden("Tidak memiliki izin membuat pelajaran"));
+        return Err(ApiFailure::forbidden(
+            "Tidak memiliki izin membuat pelajaran",
+        ));
     }
     if req.published && !mrole.can_publish_content() {
-        return Err(ApiFailure::forbidden("Anda tidak memiliki izin menerbitkan materi belajar"));
+        return Err(ApiFailure::forbidden(
+            "Anda tidak memiliki izin menerbitkan materi belajar",
+        ));
     }
     let slug = normalize_slug(&req.slug).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
     let access = match req.access_level.as_str() {
         "PUBLIC" => "PUBLIC",
         "MEMBER" => "MEMBER",
-        _ => return Err(ApiFailure::bad_request("Tingkat akses pelajaran tidak valid")),
+        _ => {
+            return Err(ApiFailure::bad_request(
+                "Tingkat akses pelajaran tidak valid",
+            ))
+        }
     };
     let id = new_uuid_v7();
     let now = now_utc_rfc3339();
     let quiz_json = serde_json::to_string(&req.quiz).unwrap_or_else(|_| "[]".into());
-    let pub_at = if req.published { Some(now.as_str()) } else { None };
+    let pub_at = if req.published {
+        Some(now.as_str())
+    } else {
+        None
+    };
 
     db.prepare(
         "INSERT INTO academy_lessons (id, course_id, slug, title, summary, body_markdown, access_level, sort_order, published, quiz_json, passing_score_pct, published_at, updated_at) \
@@ -667,8 +693,13 @@ pub async fn set_course_entitlement(
     actor: &PlatformSessionClaims,
     request: CourseEntitlementRequest,
 ) -> Result<serde_json::Value, ApiFailure> {
-    if !matches!(actor.role, PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin) {
-        return Err(ApiFailure::forbidden("Anda tidak memiliki izin mengatur akses kursus"));
+    if !matches!(
+        actor.role,
+        PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin
+    ) {
+        return Err(ApiFailure::forbidden(
+            "Anda tidak memiliki izin mengatur akses kursus",
+        ));
     }
     let now = now_utc_rfc3339();
     let id = db.prepare("INSERT INTO academy_course_entitlements
@@ -682,14 +713,24 @@ pub async fn set_course_entitlement(
         .first::<String>(Some("course_id"))
         .await?;
     id.ok_or_else(|| ApiFailure::not_found("Kursus atau usaha tidak ditemukan"))?;
-    Ok(serde_json::json!({"course_id": request.course_id, "merchant_id": request.merchant_id, "enabled": request.enabled}))
+    Ok(
+        serde_json::json!({"course_id": request.course_id, "merchant_id": request.merchant_id, "enabled": request.enabled}),
+    )
 }
 
-async fn verify_course_entitlement(db: &D1Database, course_id: &str, merchant_id: &str) -> Result<(), ApiFailure> {
-    let active = db.prepare("SELECT merchant_id FROM academy_course_entitlements
-        WHERE course_id = ?1 AND merchant_id = ?2 AND revoked_at IS NULL")
+async fn verify_course_entitlement(
+    db: &D1Database,
+    course_id: &str,
+    merchant_id: &str,
+) -> Result<(), ApiFailure> {
+    let active = db
+        .prepare(
+            "SELECT merchant_id FROM academy_course_entitlements
+        WHERE course_id = ?1 AND merchant_id = ?2 AND revoked_at IS NULL",
+        )
         .bind(&[d1_str(course_id), d1_str(merchant_id)])?
-        .first::<String>(Some("merchant_id")).await?;
+        .first::<String>(Some("merchant_id"))
+        .await?;
     active.ok_or_else(|| ApiFailure::forbidden("Usaha Anda belum memiliki akses ke kursus ini"))?;
     Ok(())
 }
@@ -713,9 +754,11 @@ pub async fn submit_lesson_quiz(
         access_level: String,
     }
     let row = db
-        .prepare("SELECT l.course_id, l.quiz_json, l.passing_score_pct, l.access_level
+        .prepare(
+            "SELECT l.course_id, l.quiz_json, l.passing_score_pct, l.access_level
              FROM academy_lessons l JOIN academy_courses c ON c.id = l.course_id
-             WHERE l.id = ?1 AND l.published = 1 AND c.published = 1 LIMIT 1")
+             WHERE l.id = ?1 AND l.published = 1 AND c.published = 1 LIMIT 1",
+        )
         .bind(&[d1_str(lesson_id)])?
         .first::<LessonQuizRow>(None)
         .await?
@@ -725,8 +768,8 @@ pub async fn submit_lesson_quiz(
         verify_course_entitlement(db, &row.course_id, &learner.merchant_id).await?;
     }
     let learner_id = &learner.user_id;
-    let questions: Vec<QuizQuestionSpec> = serde_json::from_str(&row.quiz_json)
-        .map_err(|e| ApiFailure::internal(e.to_string()))?;
+    let questions: Vec<QuizQuestionSpec> =
+        serde_json::from_str(&row.quiz_json).map_err(|e| ApiFailure::internal(e.to_string()))?;
     let graded = grade_quiz_submission(&questions, &req.answers, row.passing_score_pct as u32)
         .map_err(|e| ApiFailure::bad_request(e.to_string()))?;
 
@@ -772,7 +815,9 @@ pub async fn create_marketing_workflow(
 ) -> Result<serde_json::Value, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_manage_workflows() {
-        return Err(ApiFailure::forbidden("Peran Anda tidak diizinkan membuat workflow pemasaran"));
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak diizinkan membuat workflow pemasaran",
+        ));
     }
     validate_marketing_workflow(&def).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
 
@@ -822,7 +867,9 @@ pub async fn execute_marketing_workflow(
 ) -> Result<serde_json::Value, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_manage_workflows() {
-        return Err(ApiFailure::forbidden("Tidak memiliki izin menjalankan workflow"));
+        return Err(ApiFailure::forbidden(
+            "Tidak memiliki izin menjalankan workflow",
+        ));
     }
     if req.idempotency_key.trim().is_empty() {
         return Err(ApiFailure::bad_request("idempotency_key wajib diisi"));
@@ -889,8 +936,8 @@ pub async fn execute_marketing_workflow(
         });
     }
 
-    let def: WorkflowDefinitionSpec =
-        serde_json::from_str(&wf.definition_json).map_err(|e| ApiFailure::internal(e.to_string()))?;
+    let def: WorkflowDefinitionSpec = serde_json::from_str(&wf.definition_json)
+        .map_err(|e| ApiFailure::internal(e.to_string()))?;
     let exec_id = new_uuid_v7();
     let now = now_utc_rfc3339();
 
@@ -1021,7 +1068,9 @@ pub async fn approve_workflow_execution(
 ) -> Result<serde_json::Value, ApiFailure> {
     let mrole = platform_to_marketing_role(actor.role)?;
     if !mrole.can_approve_editorial() {
-        return Err(ApiFailure::forbidden("Hanya Editor atau Marketing Admin yang dapat menyetujui eksekusi workflow"));
+        return Err(ApiFailure::forbidden(
+            "Hanya Editor atau Marketing Admin yang dapat menyetujui eksekusi workflow",
+        ));
     }
     #[derive(Deserialize)]
     struct ExecRow {
@@ -1035,7 +1084,9 @@ pub async fn approve_workflow_execution(
         .await?
         .ok_or_else(|| ApiFailure::not_found("Eksekusi workflow tidak ditemukan"))?;
     if row.status != "AWAITING_APPROVAL" {
-        return Err(ApiFailure::conflict("Eksekusi tidak dalam status AWAITING_APPROVAL"));
+        return Err(ApiFailure::conflict(
+            "Eksekusi tidak dalam status AWAITING_APPROVAL",
+        ));
     }
 
     let mut res_val: serde_json::Value =
@@ -1075,11 +1126,18 @@ fn html_response(status: u16, html: String, cache_control: &str) -> worker::Resu
     Ok(resp)
 }
 
-fn text_response(status: u16, body: String, content_type: &str, cache_control: &str) -> worker::Result<Response> {
+fn text_response(
+    status: u16,
+    body: String,
+    content_type: &str,
+    cache_control: &str,
+) -> worker::Result<Response> {
     let headers = Headers::new();
     let _ = headers.set("Content-Type", content_type);
     let _ = headers.set("Cache-Control", cache_control);
-    Ok(Response::ok(body)?.with_status(status).with_headers(headers))
+    Ok(Response::ok(body)?
+        .with_status(status)
+        .with_headers(headers))
 }
 
 async fn load_published_articles(
@@ -1143,7 +1201,9 @@ pub async fn serve_public_website(
             let headers = Headers::new();
             let _ = headers.set("Location", &redir.to_path);
             let _ = headers.set("Cache-Control", "public, max-age=300");
-            return Ok(Response::empty()?.with_status(redir.status_code).with_headers(headers));
+            return Ok(Response::empty()?
+                .with_status(redir.status_code)
+                .with_headers(headers));
         }
     }
 
@@ -1236,11 +1296,19 @@ pub async fn serve_public_website(
         }
         "/blog" => {
             let articles = load_published_articles(db, Some("BLOG_ARTICLE")).await;
-            html_response(200, render_blog_index(origin, false, &articles), "public, max-age=60")
+            html_response(
+                200,
+                render_blog_index(origin, false, &articles),
+                "public, max-age=60",
+            )
         }
         "/news" => {
             let articles = load_published_articles(db, Some("BUSINESS_NEWS")).await;
-            html_response(200, render_blog_index(origin, true, &articles), "public, max-age=60")
+            html_response(
+                200,
+                render_blog_index(origin, true, &articles),
+                "public, max-age=60",
+            )
         }
         p if p.starts_with("/blog/") || p.starts_with("/news/") => {
             let (base_path, slug) = if let Some(s) = p.strip_prefix("/news/") {
@@ -1270,7 +1338,11 @@ pub async fn serve_public_website(
         }
         "/learn" => {
             let courses = load_published_courses(db).await;
-            html_response(200, render_academy_index(origin, &courses), "public, max-age=120")
+            html_response(
+                200,
+                render_academy_index(origin, &courses),
+                "public, max-age=120",
+            )
         }
         p if p.starts_with("/learn/") => {
             let rest = p.trim_start_matches("/learn/");
@@ -1295,23 +1367,47 @@ pub async fn serve_public_website(
                     Some(page) if page.lesson.access_level != "PUBLIC" => {
                         let access = async {
                             let claims = crate::authenticate_merchant(req, env, db, false).await?;
-                            verify_course_entitlement(db, &page.course_id, &claims.merchant_id).await
-                        }.await;
+                            verify_course_entitlement(db, &page.course_id, &claims.merchant_id)
+                                .await
+                        }
+                        .await;
                         let mut response = match access {
-                            Ok(()) => html_response(200, render_lesson_page(origin, &page.lesson), "private, no-store")?,
-                            Err(error) => html_response(error.status, render_not_found(origin, "Materi khusus anggota dengan akses kursus"), "private, no-store")?,
+                            Ok(()) => html_response(
+                                200,
+                                render_lesson_page(origin, &page.lesson),
+                                "private, no-store",
+                            )?,
+                            Err(error) => html_response(
+                                error.status,
+                                render_not_found(
+                                    origin,
+                                    "Materi khusus anggota dengan akses kursus",
+                                ),
+                                "private, no-store",
+                            )?,
                         };
                         response.headers_mut().set("Vary", "Authorization")?;
-                        response.headers_mut().set("X-Robots-Tag", "noindex, nofollow")?;
+                        response
+                            .headers_mut()
+                            .set("X-Robots-Tag", "noindex, nofollow")?;
                         Ok(response)
                     }
-                    Some(page) => html_response(200, render_lesson_page(origin, &page.lesson), "no-store"),
+                    Some(page) => {
+                        html_response(200, render_lesson_page(origin, &page.lesson), "no-store")
+                    }
                     None => html_response(404, render_not_found(origin, path), "no-store"),
                 }
             } else {
                 let courses = load_published_courses(db).await;
-                if courses.iter().any(|c| c.slug == segs.first().copied().unwrap_or("")) {
-                    html_response(200, render_academy_index(origin, &courses), "public, max-age=120")
+                if courses
+                    .iter()
+                    .any(|c| c.slug == segs.first().copied().unwrap_or(""))
+                {
+                    html_response(
+                        200,
+                        render_academy_index(origin, &courses),
+                        "public, max-age=120",
+                    )
                 } else {
                     html_response(404, render_not_found(origin, path), "no-store")
                 }

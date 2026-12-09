@@ -196,7 +196,10 @@ pub fn enforce_tenant_scope(
 }
 
 /// Enforce server-side RBAC permission check.
-pub fn enforce_permission(claims: &SessionClaims, permission: Permission) -> Result<(), SecurityError> {
+pub fn enforce_permission(
+    claims: &SessionClaims,
+    permission: Permission,
+) -> Result<(), SecurityError> {
     if !claims.role.has_permission(permission) {
         return Err(SecurityError::Forbidden(permission));
     }

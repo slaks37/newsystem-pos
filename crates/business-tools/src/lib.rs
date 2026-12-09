@@ -51,7 +51,9 @@ pub struct ProductCostResult {
     pub disclaimer: &'static str,
 }
 
-pub fn calculate_product_cost(input: &ProductCostInput) -> Result<ProductCostResult, CalculatorError> {
+pub fn calculate_product_cost(
+    input: &ProductCostInput,
+) -> Result<ProductCostResult, CalculatorError> {
     if input.material_cost_idr < 0
         || input.packaging_cost_idr < 0
         || input.direct_labor_idr < 0
@@ -124,7 +126,8 @@ pub fn calculate_profit_margin(
         ));
     }
     let profit = input.selling_price_idr - input.cost_idr;
-    let margin_pct = (Decimal::from(profit) * Decimal::from(100)) / Decimal::from(input.selling_price_idr);
+    let margin_pct =
+        (Decimal::from(profit) * Decimal::from(100)) / Decimal::from(input.selling_price_idr);
     let margin_bps = round_pct_x100(margin_pct);
 
     let markup_bps = if input.cost_idr > 0 {
@@ -174,7 +177,10 @@ pub struct BreakEvenResult {
 pub fn calculate_break_even_target(
     input: &BreakEvenInput,
 ) -> Result<BreakEvenResult, CalculatorError> {
-    if input.monthly_fixed_cost_idr < 0 || input.selling_price_per_unit_idr <= 0 || input.variable_cost_per_unit_idr < 0 {
+    if input.monthly_fixed_cost_idr < 0
+        || input.selling_price_per_unit_idr <= 0
+        || input.variable_cost_per_unit_idr < 0
+    {
         return Err(CalculatorError::InvalidInput(
             "Biaya tetap >= 0, harga jual > 0, dan biaya variabel >= 0".into(),
         ));
@@ -286,7 +292,9 @@ pub fn calculate_employee_commission(
     input: &CommissionInput,
 ) -> Result<CommissionResult, CalculatorError> {
     if input.gross_sales_idr < 0 || input.fixed_bonus_idr < 0 {
-        return Err(CalculatorError::InvalidInput("Nilai penjualan dan bonus harus >= 0".into()));
+        return Err(CalculatorError::InvalidInput(
+            "Nilai penjualan dan bonus harus >= 0".into(),
+        ));
     }
     let pct = MoneyIdr(input.gross_sales_idr)
         .apply_bps(input.commission_bps)

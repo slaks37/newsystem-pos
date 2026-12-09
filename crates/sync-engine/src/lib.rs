@@ -3,7 +3,9 @@
 
 use std::collections::HashSet;
 
-use karsa_shared_types::{OfflineTxState, PushCashSaleCommand, SaleTransactionDto, SyncEventEnvelope};
+use karsa_shared_types::{
+    OfflineTxState, PushCashSaleCommand, SaleTransactionDto, SyncEventEnvelope,
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -50,7 +52,11 @@ impl OutboxRecord {
         )
     }
 
-    pub fn transition_to(&mut self, next: OfflineTxState, now_iso: String) -> Result<(), SyncError> {
+    pub fn transition_to(
+        &mut self,
+        next: OfflineTxState,
+        now_iso: String,
+    ) -> Result<(), SyncError> {
         if !Self::can_transition(self.state, next) {
             return Err(SyncError::IllegalTransition {
                 from: self.state,
@@ -98,7 +104,9 @@ impl SyncCursorTracker {
     }
 
     pub fn classify(&self, event: &SyncEventEnvelope) -> SequenceAction {
-        if self.applied_event_ids.contains(&event.event_id) || event.outlet_seq <= self.last_outlet_seq {
+        if self.applied_event_ids.contains(&event.event_id)
+            || event.outlet_seq <= self.last_outlet_seq
+        {
             return SequenceAction::DuplicateIgnore;
         }
         if event.outlet_seq == self.last_outlet_seq + 1 {
@@ -198,16 +206,24 @@ mod tests {
     fn outbox_blocks_skipping_local_commit_and_tracks_sync_lifecycle() {
         let mut rec = sample_outbox();
         // Illegal: cannot jump directly from Draft -> CloudConfirmed
-        assert!(rec.transition_to(OfflineTxState::CloudConfirmed, "t1".into()).is_err());
+        assert!(rec
+            .transition_to(OfflineTxState::CloudConfirmed, "t1".into())
+            .is_err());
 
-        rec.transition_to(OfflineTxState::LocallyCommitted, "t1".into()).unwrap();
+        rec.transition_to(OfflineTxState::LocallyCommitted, "t1".into())
+            .unwrap();
         assert!(rec.is_unsynchronized());
-        rec.transition_to(OfflineTxState::PendingCloudSync, "t2".into()).unwrap();
-        rec.transition_to(OfflineTxState::Syncing, "t3".into()).unwrap();
+        rec.transition_to(OfflineTxState::PendingCloudSync, "t2".into())
+            .unwrap();
+        rec.transition_to(OfflineTxState::Syncing, "t3".into())
+            .unwrap();
         // Simulated transient failure falls back to PendingCloudSync
-        rec.transition_to(OfflineTxState::PendingCloudSync, "t4".into()).unwrap();
-        rec.transition_to(OfflineTxState::Syncing, "t5".into()).unwrap();
-        rec.transition_to(OfflineTxState::CloudConfirmed, "t6".into()).unwrap();
+        rec.transition_to(OfflineTxState::PendingCloudSync, "t4".into())
+            .unwrap();
+        rec.transition_to(OfflineTxState::Syncing, "t5".into())
+            .unwrap();
+        rec.transition_to(OfflineTxState::CloudConfirmed, "t6".into())
+            .unwrap();
         assert!(!rec.is_unsynchronized());
     }
 
@@ -231,10 +247,19 @@ mod tests {
             payload: serde_json::json!({}),
         };
 
-        assert_eq!(tracker.classify(&mk_ev("e5", 5)), SequenceAction::DuplicateIgnore);
-        assert_eq!(tracker.classify(&mk_ev("e6", 6)), SequenceAction::ApplyImmediate);
+        assert_eq!(
+            tracker.classify(&mk_ev("e5", 5)),
+            SequenceAction::DuplicateIgnore
+        );
+        assert_eq!(
+            tracker.classify(&mk_ev("e6", 6)),
+            SequenceAction::ApplyImmediate
+        );
         tracker.mark_applied("e6".into(), 6);
-        assert_eq!(tracker.classify(&mk_ev("e6", 6)), SequenceAction::DuplicateIgnore);
+        assert_eq!(
+            tracker.classify(&mk_ev("e6", 6)),
+            SequenceAction::DuplicateIgnore
+        );
         assert_eq!(
             tracker.classify(&mk_ev("e9", 9)),
             SequenceAction::GapPullRequired { after_seq: 6 }

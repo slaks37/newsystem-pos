@@ -273,7 +273,13 @@ fn flush_outbox(state: AppState) {
                     break;
                 }
                 Err(other) => {
-                    capacity_limited = matches!(&other, api::ApiError::Server { status: 429 | 503, .. });
+                    capacity_limited = matches!(
+                        &other,
+                        api::ApiError::Server {
+                            status: 429 | 503,
+                            ..
+                        }
+                    );
                     let _ = rec.transition_to(OfflineTxState::PendingCloudSync, now_utc_rfc3339());
                     rec.retry_count += 1;
                     rec.last_error = Some(other.display_message());
@@ -384,31 +390,33 @@ fn open_realtime_ws(state: AppState, auth: AuthContextDto) {
     };
 
     let auth_msg = auth.clone();
-    let onmessage = Closure::<dyn FnMut(web_sys::MessageEvent)>::wrap(Box::new(move |e: web_sys::MessageEvent| {
-        let Some(text) = e.data().as_string() else {
-            return;
-        };
-        if text == "pong" {
-            return;
-        }
-        if let Ok(msg) = serde_json::from_str::<RealtimeServerMessage>(&text) {
-            match msg {
-                RealtimeServerMessage::Connected {
-                    connected_peers, ..
-                } => {
-                    state.ws_connected.set(true);
-                    state.connected_peers.set(connected_peers);
-                    state.sync_mode.set(SyncOperatingMode::CloudConnected);
-                }
-                RealtimeServerMessage::Event { event } => {
-                    apply_realtime_event(state, auth_msg.clone(), event);
-                }
-                RealtimeServerMessage::SyncRequired { .. } => {
-                    refresh_cloud_views(state, auth_msg.clone());
+    let onmessage = Closure::<dyn FnMut(web_sys::MessageEvent)>::wrap(Box::new(
+        move |e: web_sys::MessageEvent| {
+            let Some(text) = e.data().as_string() else {
+                return;
+            };
+            if text == "pong" {
+                return;
+            }
+            if let Ok(msg) = serde_json::from_str::<RealtimeServerMessage>(&text) {
+                match msg {
+                    RealtimeServerMessage::Connected {
+                        connected_peers, ..
+                    } => {
+                        state.ws_connected.set(true);
+                        state.connected_peers.set(connected_peers);
+                        state.sync_mode.set(SyncOperatingMode::CloudConnected);
+                    }
+                    RealtimeServerMessage::Event { event } => {
+                        apply_realtime_event(state, auth_msg.clone(), event);
+                    }
+                    RealtimeServerMessage::SyncRequired { .. } => {
+                        refresh_cloud_views(state, auth_msg.clone());
+                    }
                 }
             }
-        }
-    }));
+        },
+    ));
     ws.set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
     onmessage.forget();
 
@@ -458,10 +466,8 @@ pub fn App() -> impl IntoView {
                     connect_and_sync(state, auth);
                 }
             }));
-            let _ = win.add_event_listener_with_callback(
-                "online",
-                on_online.as_ref().unchecked_ref(),
-            );
+            let _ =
+                win.add_event_listener_with_callback("online", on_online.as_ref().unchecked_ref());
             on_online.forget();
 
             let on_offline = Closure::<dyn FnMut(web_sys::Event)>::wrap(Box::new(move |_| {
@@ -469,10 +475,8 @@ pub fn App() -> impl IntoView {
                 state.sync_mode.set(SyncOperatingMode::Offline);
                 close_active_ws();
             }));
-            let _ = win.add_event_listener_with_callback(
-                "offline",
-                on_offline.as_ref().unchecked_ref(),
-            );
+            let _ = win
+                .add_event_listener_with_callback("offline", on_offline.as_ref().unchecked_ref());
             on_offline.forget();
         }
 
@@ -545,7 +549,8 @@ fn ToastBanner() -> impl IntoView {
 #[component]
 fn AuthScreen() -> impl IntoView {
     let state = expect_context::<AppState>();
-    let open_login = web_sys::window().and_then(|window| window.location().pathname().ok())
+    let open_login = web_sys::window()
+        .and_then(|window| window.location().pathname().ok())
         .is_some_and(|path| path.trim_end_matches('/') == "/app/masuk");
     let mode_register = RwSignal::new(!open_login);
     let busy = RwSignal::new(false);
@@ -1124,8 +1129,10 @@ fn CashierView() -> impl IntoView {
 
         let catalog_snapshot = state.products.get_untracked();
         let quote = match price_cash_sale(&cmd, auth.role, |pid| {
-            catalog_snapshot.iter().find(|p| p.id == pid).map(|p| {
-                CatalogItemSnapshot {
+            catalog_snapshot
+                .iter()
+                .find(|p| p.id == pid)
+                .map(|p| CatalogItemSnapshot {
                     id: p.id.clone(),
                     sku: p.sku.clone(),
                     name: p.name.clone(),
@@ -1133,8 +1140,7 @@ fn CashierView() -> impl IntoView {
                     price_idr: MoneyIdr(p.price_idr),
                     cost_idr: MoneyIdr(p.cost_idr),
                     active: p.active,
-                }
-            })
+                })
         }) {
             Ok(q) => q,
             Err(e) => {

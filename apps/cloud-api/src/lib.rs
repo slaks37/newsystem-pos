@@ -22,7 +22,9 @@ pub use coordinator::OutletCoordinator;
 use chrono::Utc;
 use db::ApiFailure;
 use karsa_mcp_tools::JsonRpcRequest;
-use karsa_security::{enforce_permission, outlet_coordinator_key, verify_session_token, SessionClaims};
+use karsa_security::{
+    enforce_permission, outlet_coordinator_key, verify_session_token, SessionClaims,
+};
 use karsa_shared_types::{
     new_uuid_v7, now_utc_rfc3339, ApiErrorBody, CreateProductRequest, CreateStaffDeviceRequest,
     LoginRequest, Permission, PushCashSaleCommand, RefundSaleRequest, RegisterMerchantRequest,
@@ -64,7 +66,8 @@ fn console_response(html: String) -> Result<Response> {
     let nonce = URL_SAFE_NO_PAD.encode(
         karsa_security::random_bytes::<18>().map_err(|err| Error::RustError(err.to_string()))?,
     );
-    let mut response = Response::from_html(html.replace("<script>", &format!("<script nonce=\"{nonce}\">")))?;
+    let mut response =
+        Response::from_html(html.replace("<script>", &format!("<script nonce=\"{nonce}\">")))?;
     let headers = response.headers_mut();
     headers.set("Cache-Control", "private, no-store")?;
     headers.set("X-Content-Type-Options", "nosniff")?;
@@ -139,22 +142,29 @@ async fn broadcast_outlet_event(env: &Env, event: &SyncEventEnvelope) {
         let ns = env.durable_object("OUTLET_COORDINATOR")?;
         let room = outlet_coordinator_key(&event.merchant_id, &event.outlet_id);
         let stub = ns.id_from_name(&room)?.get_stub()?;
-        let body = serde_json::to_string(event).map_err(|error| Error::RustError(error.to_string()))?;
+        let body =
+            serde_json::to_string(event).map_err(|error| Error::RustError(error.to_string()))?;
         let mut init = RequestInit::new();
         init.with_method(Method::Post).with_body(Some(body.into()));
         let request = Request::new_with_init("https://outlet-coordinator/broadcast", &init)?;
         let response = stub.fetch_with_request(request).await?;
         if response.status_code() != 200 {
-            return Err(Error::RustError("Realtime coordinator rejected committed event".into()));
+            return Err(Error::RustError(
+                "Realtime coordinator rejected committed event".into(),
+            ));
         }
         Ok::<(), Error>(())
-    }.await;
+    }
+    .await;
     if delivery.is_err() {
-        console_error!("{}", serde_json::json!({
-            "event": "outlet_broadcast_failed",
-            "sync_event_id": event.event_id,
-            "outlet_seq": event.outlet_seq,
-        }));
+        console_error!(
+            "{}",
+            serde_json::json!({
+                "event": "outlet_broadcast_failed",
+                "sync_event_id": event.event_id,
+                "outlet_seq": event.outlet_seq,
+            })
+        );
     }
 }
 
@@ -214,8 +224,10 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     }
 
     if method == Method::Get && path == "/integrations/authorize" {
-        return console_response(include_str!("console/integration-consent.html")
-            .replace("/* INTEGRATION_CONSENT */", include_str!("console/integration-consent.js")));
+        return console_response(include_str!("console/integration-consent.html").replace(
+            "/* INTEGRATION_CONSENT */",
+            include_str!("console/integration-consent.js"),
+        ));
     }
 
     // 4. OAuth 2.1 Discovery for Remote Personal Merchant MCP Server
@@ -293,22 +305,31 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Ok(r) => r,
         Err(api_err) => {
             let retry_after = if api_err.status == 429 {
-                let period = if api_err.code == "DAILY_QUOTA" { 86_400 } else if path.starts_with("/api/v1/platform/") { 300 } else { 60 };
+                let period = if api_err.code == "DAILY_QUOTA" {
+                    86_400
+                } else if path.starts_with("/api/v1/platform/") {
+                    300
+                } else {
+                    60
+                };
                 Some(period - Utc::now().timestamp().rem_euclid(period))
             } else {
                 None
             };
             let mut response = failure_response(api_err)?;
             if let Some(seconds) = retry_after {
-                response.headers_mut().set("Retry-After", &seconds.to_string())?;
+                response
+                    .headers_mut()
+                    .set("Retry-After", &seconds.to_string())?;
             }
             response
-        },
+        }
     };
 
     if resp.status_code() != 101 {
         resp.headers_mut().set("X-Request-ID", &request_id)?;
-        resp.headers_mut().set("Access-Control-Expose-Headers", "X-Request-ID, Retry-After")?;
+        resp.headers_mut()
+            .set("Access-Control-Expose-Headers", "X-Request-ID, Retry-After")?;
     }
     let elapsed_ms = Date::now().as_millis().saturating_sub(start_ms);
     console_log!(
@@ -401,29 +422,50 @@ async fn handle_api_request(
     }
 
     if method == &Method::Post && path == "/api/v1/integrations/oauth/token" {
-        let content_type = req.headers().get("Content-Type").map_err(ApiFailure::from)?.unwrap_or_default();
+        let content_type = req
+            .headers()
+            .get("Content-Type")
+            .map_err(ApiFailure::from)?
+            .unwrap_or_default();
         if content_type.split(';').next() != Some("application/x-www-form-urlencoded") {
-            return json_response(400, &serde_json::json!({"error": "invalid_request",
-                "error_description": "Kirim formulir application/x-www-form-urlencoded"})).map_err(ApiFailure::from);
+            return json_response(
+                400,
+                &serde_json::json!({"error": "invalid_request",
+                "error_description": "Kirim formulir application/x-www-form-urlencoded"}),
+            )
+            .map_err(ApiFailure::from);
         }
         let form = req.text().await.map_err(ApiFailure::from)?;
         if form.len() > 4096 {
-            return json_response(400, &serde_json::json!({"error": "invalid_request"})).map_err(ApiFailure::from);
+            return json_response(400, &serde_json::json!({"error": "invalid_request"}))
+                .map_err(ApiFailure::from);
         }
         let mut fields = serde_json::Map::new();
         for (key, value) in url::form_urlencoded::parse(form.as_bytes()) {
-            if fields.insert(key.into_owned(), serde_json::Value::String(value.into_owned())).is_some() {
-                return json_response(400, &serde_json::json!({"error": "invalid_request"})).map_err(ApiFailure::from);
+            if fields
+                .insert(
+                    key.into_owned(),
+                    serde_json::Value::String(value.into_owned()),
+                )
+                .is_some()
+            {
+                return json_response(400, &serde_json::json!({"error": "invalid_request"}))
+                    .map_err(ApiFailure::from);
             }
         }
         let Ok(body) = serde_json::from_value(serde_json::Value::Object(fields)) else {
-            return json_response(400, &serde_json::json!({"error": "invalid_request"})).map_err(ApiFailure::from);
+            return json_response(400, &serde_json::json!({"error": "invalid_request"}))
+                .map_err(ApiFailure::from);
         };
         let token = match integrations::exchange(&db, body).await {
             Ok(token) => token,
             Err(error) if error.status == 400 => {
-                return json_response(400, &serde_json::json!({"error": "invalid_grant",
-                    "error_description": error.message})).map_err(ApiFailure::from);
+                return json_response(
+                    400,
+                    &serde_json::json!({"error": "invalid_grant",
+                    "error_description": error.message}),
+                )
+                .map_err(ApiFailure::from);
             }
             Err(error) => return Err(error),
         };
@@ -453,19 +495,31 @@ async fn handle_api_request(
 
     // Isolated platform login and second-factor enrollment.
     if method == &Method::Post && path == "/api/v1/platform/auth/bootstrap" {
-        let body = req.json().await.map_err(|_| ApiFailure::bad_request("Data penyiapan tidak valid"))?;
-        let header = req.headers().get("Authorization").map_err(ApiFailure::from)?;
+        let body = req
+            .json()
+            .await
+            .map_err(|_| ApiFailure::bad_request("Data penyiapan tidak valid"))?;
+        let header = req
+            .headers()
+            .get("Authorization")
+            .map_err(ApiFailure::from)?;
         let invitation = platform_auth::bootstrap_platform_owner(&db, env, header, body).await?;
         return json_response(201, &invitation).map_err(ApiFailure::from);
     }
     if method == &Method::Post && path == "/api/v1/platform/auth/login" {
-        let body = req.json().await.map_err(|_| ApiFailure::bad_request("Data masuk tidak valid"))?;
+        let body = req
+            .json()
+            .await
+            .map_err(|_| ApiFailure::bad_request("Data masuk tidak valid"))?;
         let secret = token_secret(env)?;
         let session = platform_auth::login_platform_user(&db, env, body, &secret).await?;
         return json_response(200, &session).map_err(ApiFailure::from);
     }
     if method == &Method::Post && path == "/api/v1/platform/auth/mfa/enroll" {
-        let body = req.json().await.map_err(|_| ApiFailure::bad_request("Data penyiapan tidak valid"))?;
+        let body = req
+            .json()
+            .await
+            .map_err(|_| ApiFailure::bad_request("Data penyiapan tidak valid"))?;
         let result = platform_auth::enroll(&db, env, body).await?;
         return json_response(200, &result).map_err(ApiFailure::from);
     }
@@ -481,12 +535,17 @@ async fn handle_api_request(
         match (method, path) {
             (&Method::Post, "/api/v1/platform/auth/logout") => {
                 platform_auth::revoke_session(&db, &actor).await?;
-                return json_response(200, &serde_json::json!({"revoked": true})).map_err(ApiFailure::from);
+                return json_response(200, &serde_json::json!({"revoked": true}))
+                    .map_err(ApiFailure::from);
             }
             (&Method::Post, "/api/v1/platform/auth/mfa/step-up") => {
-                let body = req.json().await.map_err(|_| ApiFailure::bad_request("Kode autentikator wajib diisi"))?;
+                let body = req
+                    .json()
+                    .await
+                    .map_err(|_| ApiFailure::bad_request("Kode autentikator wajib diisi"))?;
                 platform_auth::step_up(&db, env, &actor, body).await?;
-                return json_response(200, &serde_json::json!({"verified": true})).map_err(ApiFailure::from);
+                return json_response(200, &serde_json::json!({"verified": true}))
+                    .map_err(ApiFailure::from);
             }
             (&Method::Post, "/api/v1/platform/auth/mfa/recover") => {
                 let result = platform_auth::recover(&db, &actor).await?;
@@ -496,7 +555,8 @@ async fn handle_api_request(
         }
 
         actor.authorize_route(path, method.clone())?;
-        return handle_platform_and_studio_api(req, &db, &actor.claims, &secret, path, method).await;
+        return handle_platform_and_studio_api(req, &db, &actor.claims, &secret, path, method)
+            .await;
     }
 
     // ---- Authenticated WebSocket Upgrade (OutletCoordinator Durable Object) ----
@@ -505,10 +565,14 @@ async fn handle_api_request(
         if let Ok(url) = req.url() {
             for (k, v) in url.query_pairs() {
                 if k == "merchant_id" && v != claims.merchant_id {
-                    return Err(ApiFailure::forbidden("Cross-tenant WebSocket subscription denied"));
+                    return Err(ApiFailure::forbidden(
+                        "Cross-tenant WebSocket subscription denied",
+                    ));
                 }
                 if k == "outlet_id" && v != claims.outlet_id {
-                    return Err(ApiFailure::forbidden("Cross-outlet WebSocket subscription denied"));
+                    return Err(ApiFailure::forbidden(
+                        "Cross-outlet WebSocket subscription denied",
+                    ));
                 }
             }
         }
@@ -532,12 +596,20 @@ async fn handle_api_request(
             claims.merchant_id, claims.outlet_id, claims.device_id
         );
         let do_req = Request::new_with_init(&connect_url, &init).map_err(ApiFailure::from)?;
-        return stub.fetch_with_request(do_req).await.map_err(ApiFailure::from);
+        return stub
+            .fetch_with_request(do_req)
+            .await
+            .map_err(ApiFailure::from);
     }
 
     // ---- Authenticated Merchant Business OS APIs ----
-    let auth = req.headers().get("Authorization").map_err(ApiFailure::from)?;
-    let integration_token = auth.as_deref().and_then(|header| header.strip_prefix("Bearer "))
+    let auth = req
+        .headers()
+        .get("Authorization")
+        .map_err(ApiFailure::from)?;
+    let integration_token = auth
+        .as_deref()
+        .and_then(|header| header.strip_prefix("Bearer "))
         .filter(|token| token.starts_with(integrations::ACCESS_PREFIX));
     let claims = if let Some(token) = integration_token {
         integrations::authenticate(&db, token, method, path, request_id).await?
@@ -605,7 +677,9 @@ async fn handle_api_request(
         }
 
         // Business Academy Quiz Submission by Authenticated Merchant Learner
-        (&Method::Post, p) if p.starts_with("/api/v1/learning/lessons/") && p.ends_with("/quiz") => {
+        (&Method::Post, p)
+            if p.starts_with("/api/v1/learning/lessons/") && p.ends_with("/quiz") =>
+        {
             let lesson_id = p
                 .trim_start_matches("/api/v1/learning/lessons/")
                 .trim_end_matches("/quiz");
@@ -631,13 +705,18 @@ async fn handle_api_request(
             json_response(200, &serde_json::json!({ "connections": conns }))
                 .map_err(ApiFailure::from)
         }
-        (&Method::Post, p) if p.starts_with("/api/v1/mcp/connections/") && p.ends_with("/revoke") => {
+        (&Method::Post, p)
+            if p.starts_with("/api/v1/mcp/connections/") && p.ends_with("/revoke") =>
+        {
             let cid = p
                 .trim_start_matches("/api/v1/mcp/connections/")
                 .trim_end_matches("/revoke");
             mcp_api::revoke_mcp_connection(&db, &claims, cid).await?;
-            json_response(200, &serde_json::json!({ "revoked": true, "connection_id": cid }))
-                .map_err(ApiFailure::from)
+            json_response(
+                200,
+                &serde_json::json!({ "revoked": true, "connection_id": cid }),
+            )
+            .map_err(ApiFailure::from)
         }
 
         (&Method::Get, "/api/v1/integrations/apps") => {
@@ -645,7 +724,10 @@ async fn handle_api_request(
             json_response(200, &serde_json::json!({"apps": apps})).map_err(ApiFailure::from)
         }
         (&Method::Post, "/api/v1/integrations/apps") => {
-            let body = req.json().await.map_err(|_| ApiFailure::bad_request("Data aplikasi tidak valid"))?;
+            let body = req
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data aplikasi tidak valid"))?;
             let app = integrations::register_app(&db, &claims, body).await?;
             json_response(201, &app).map_err(ApiFailure::from)
         }
@@ -654,35 +736,55 @@ async fn handle_api_request(
             let app = integrations::get_app(&db, &claims, id).await?;
             json_response(200, &app).map_err(ApiFailure::from)
         }
-        (&Method::Post, p) if p.starts_with("/api/v1/integrations/apps/") && p.ends_with("/revoke") => {
-            let id = p.trim_start_matches("/api/v1/integrations/apps/").trim_end_matches("/revoke");
+        (&Method::Post, p)
+            if p.starts_with("/api/v1/integrations/apps/") && p.ends_with("/revoke") =>
+        {
+            let id = p
+                .trim_start_matches("/api/v1/integrations/apps/")
+                .trim_end_matches("/revoke");
             integrations::revoke_app(&db, &claims, id).await?;
             json_response(200, &serde_json::json!({"revoked": true})).map_err(ApiFailure::from)
         }
         (&Method::Post, "/api/v1/integrations/oauth/authorize") => {
-            let body = req.json().await.map_err(|_| ApiFailure::bad_request("Data persetujuan tidak valid"))?;
+            let body = req
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data persetujuan tidak valid"))?;
             let result = integrations::authorize(&db, &claims, body).await?;
             json_response(201, &result).map_err(ApiFailure::from)
         }
         (&Method::Get, "/api/v1/integrations/connections") => {
             let connections = integrations::list_connections(&db, &claims).await?;
-            json_response(200, &serde_json::json!({"connections": connections})).map_err(ApiFailure::from)
+            json_response(200, &serde_json::json!({"connections": connections}))
+                .map_err(ApiFailure::from)
         }
-        (&Method::Post, p) if p.starts_with("/api/v1/integrations/connections/") && p.ends_with("/revoke") => {
-            let id = p.trim_start_matches("/api/v1/integrations/connections/").trim_end_matches("/revoke");
+        (&Method::Post, p)
+            if p.starts_with("/api/v1/integrations/connections/") && p.ends_with("/revoke") =>
+        {
+            let id = p
+                .trim_start_matches("/api/v1/integrations/connections/")
+                .trim_end_matches("/revoke");
             integrations::revoke_connection(&db, &claims, id).await?;
             json_response(200, &serde_json::json!({"revoked": true})).map_err(ApiFailure::from)
         }
 
         (&Method::Post, "/api/v1/webhooks") => {
-            let body = req.json().await.map_err(|_| ApiFailure::bad_request("Data webhook tidak valid"))?;
+            let body = req
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data webhook tidak valid"))?;
             let registration = webhooks::register(&db, env, &claims, body).await?;
             json_response(201, &registration).map_err(ApiFailure::from)
         }
         (method, path) if path.starts_with("/api/v1/webhooks/") => {
-            let suffix = path.trim_start_matches("/api/v1/webhooks/").split('/').collect::<Vec<_>>();
+            let suffix = path
+                .trim_start_matches("/api/v1/webhooks/")
+                .split('/')
+                .collect::<Vec<_>>();
             let value = match (method, suffix.as_slice()) {
-                (&Method::Get, [id, "history"]) => webhooks::controls(&db, env, &claims, id, "history").await?,
+                (&Method::Get, [id, "history"]) => {
+                    webhooks::controls(&db, env, &claims, id, "history").await?
+                }
                 (&Method::Post, [id, action @ ("verify" | "rotate" | "disable")]) => {
                     webhooks::controls(&db, env, &claims, id, action).await?
                 }
@@ -791,12 +893,24 @@ async fn handle_api_request(
             for (key, value) in url.query_pairs() {
                 match key.as_ref() {
                     "before_seq" => {
-                        before_seq = Some(value.parse::<i64>().ok().filter(|seq| *seq > 0)
-                            .ok_or_else(|| ApiFailure::bad_request("Kursor transaksi tidak valid"))?);
+                        before_seq = Some(
+                            value
+                                .parse::<i64>()
+                                .ok()
+                                .filter(|seq| *seq > 0)
+                                .ok_or_else(|| {
+                                    ApiFailure::bad_request("Kursor transaksi tidak valid")
+                                })?,
+                        );
                     }
                     "limit" => {
-                        limit = value.parse::<i64>().ok().filter(|limit| (1..=100).contains(limit))
-                            .ok_or_else(|| ApiFailure::bad_request("Batas hasil harus antara 1 dan 100"))?;
+                        limit = value
+                            .parse::<i64>()
+                            .ok()
+                            .filter(|limit| (1..=100).contains(limit))
+                            .ok_or_else(|| {
+                                ApiFailure::bad_request("Batas hasil harus antara 1 dan 100")
+                            })?;
                     }
                     _ => {}
                 }
@@ -805,14 +919,20 @@ async fn handle_api_request(
             let more = sales.len() > limit as usize;
             sales.truncate(limit as usize);
             let next = sales.last().filter(|_| more).map(|sale| sale.outlet_seq);
-            json_response(200, &serde_json::json!({ "sales": sales, "next_before_seq": next })).map_err(ApiFailure::from)
+            json_response(
+                200,
+                &serde_json::json!({ "sales": sales, "next_before_seq": next }),
+            )
+            .map_err(ApiFailure::from)
         }
         (&Method::Get, p) if p.starts_with("/api/v1/sales/") => {
             enforce_permission(&claims, Permission::SalesRead)
                 .map_err(|e| ApiFailure::forbidden(e.to_string()))?;
             let sale_id = p.trim_start_matches("/api/v1/sales/");
             let mut sales = db::list_sales(&db, &claims, None, 1, Some(sale_id)).await?;
-            let sale = sales.pop().ok_or_else(|| ApiFailure::not_found("Transaksi tidak ditemukan di cabang ini"))?;
+            let sale = sales
+                .pop()
+                .ok_or_else(|| ApiFailure::not_found("Transaksi tidak ditemukan di cabang ini"))?;
             json_response(200, &sale).map_err(ApiFailure::from)
         }
         (&Method::Get, "/api/v1/inventory/summary") => {
@@ -905,10 +1025,16 @@ async fn handle_platform_and_studio_api(
                 .trim_start_matches("/api/v1/platform/support/grants/")
                 .trim_end_matches("/revoke");
             platform_api::revoke_support_access_grant(db, actor, audit_key, gid).await?;
-            json_response(200, &serde_json::json!({ "revoked": true, "grant_id": gid }))
-                .map_err(ApiFailure::from)
+            json_response(
+                200,
+                &serde_json::json!({ "revoked": true, "grant_id": gid }),
+            )
+            .map_err(ApiFailure::from)
         }
-        (&Method::Get, p) if p == "/api/v1/platform/transactions" || p.starts_with("/api/v1/platform/transactions/") => {
+        (&Method::Get, p)
+            if p == "/api/v1/platform/transactions"
+                || p.starts_with("/api/v1/platform/transactions/") =>
+        {
             let url = req.url().map_err(ApiFailure::from)?;
             let mut filters = platform_api::TransactionFilters::default();
             for (key, value) in url.query_pairs() {
@@ -925,12 +1051,20 @@ async fn handle_platform_and_studio_api(
                     "category" => filters.category = Some(value),
                     "payment_status" => filters.payment_status = Some(value),
                     "sync_status" => filters.sync_status = Some(value),
-                    "limit" => filters.limit = Some(value.parse().map_err(|_| ApiFailure::bad_request("Batas hasil tidak valid"))?),
+                    "limit" => {
+                        filters.limit = Some(
+                            value
+                                .parse()
+                                .map_err(|_| ApiFailure::bad_request("Batas hasil tidak valid"))?,
+                        )
+                    }
                     _ => {}
                 }
             }
             let sale_id = p.strip_prefix("/api/v1/platform/transactions/");
-            let res = platform_api::explore_merchant_transactions(db, actor, audit_key, filters, sale_id).await?;
+            let res =
+                platform_api::explore_merchant_transactions(db, actor, audit_key, filters, sale_id)
+                    .await?;
             json_response(200, &res).map_err(ApiFailure::from)
         }
         (&Method::Get, "/api/v1/platform/audit-logs") => {
@@ -1008,7 +1142,10 @@ async fn handle_platform_and_studio_api(
         }
 
         (&Method::Put, "/api/v1/platform/academy/entitlements") => {
-            let body = req.json().await.map_err(|_| ApiFailure::bad_request("Data akses kursus tidak valid"))?;
+            let body = req
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data akses kursus tidak valid"))?;
             let result = ecosystem_api::set_course_entitlement(db, actor, body).await?;
             json_response(200, &result).map_err(ApiFailure::from)
         }

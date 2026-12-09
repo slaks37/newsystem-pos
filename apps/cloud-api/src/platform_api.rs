@@ -5,15 +5,14 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
 use hmac::{Hmac, Mac};
-use sha2::Sha256;
 use karsa_platform_intelligence::{
-    aggregate_market_sales, classify_product_category, generate_market_benchmark,
-    mask_email, EligibleSaleSample,
-    MarketIntelligenceSummary, PlatformRole, PlatformSessionClaims, SectorBenchmarkResult,
-    DEFAULT_MIN_COHORT_MERCHANTS,
+    aggregate_market_sales, classify_product_category, generate_market_benchmark, mask_email,
+    EligibleSaleSample, MarketIntelligenceSummary, PlatformRole, PlatformSessionClaims,
+    SectorBenchmarkResult, DEFAULT_MIN_COHORT_MERCHANTS,
 };
 use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use serde::{Deserialize, Serialize};
+use sha2::Sha256;
 use wasm_bindgen::JsValue;
 use worker::D1Database;
 
@@ -49,7 +48,8 @@ struct AccessAudit {
 
 impl AccessAudit {
     fn mac(&self, key: &[u8]) -> Result<String, ApiFailure> {
-        let data = serde_json::to_vec(self).map_err(|_| ApiFailure::internal("Log audit tidak valid"))?;
+        let data =
+            serde_json::to_vec(self).map_err(|_| ApiFailure::internal("Log audit tidak valid"))?;
         let mut signer = Hmac::<Sha256>::new_from_slice(key)
             .map_err(|_| ApiFailure::internal("Kunci audit tidak valid"))?;
         signer.update(b"new-system-pos/privileged-access/v1:");
@@ -70,10 +70,17 @@ async fn record_admin_data_access(
     grant_id: Option<&str>,
 ) -> Result<(), ApiFailure> {
     let entry = AccessAudit {
-        id: new_uuid_v7(), actor_user_id: actor.platform_user_id.clone(), actor_role: actor.role.as_str().to_owned(),
-        action: action.into(), purpose: purpose.into(), merchant_id: merchant_id.map(str::to_owned),
-        outlet_id: outlet_id.map(str::to_owned), entity_id: entity_id.map(str::to_owned),
-        grant_id: grant_id.map(str::to_owned), exported: 0, created_at: now_utc_rfc3339(),
+        id: new_uuid_v7(),
+        actor_user_id: actor.platform_user_id.clone(),
+        actor_role: actor.role.as_str().to_owned(),
+        action: action.into(),
+        purpose: purpose.into(),
+        merchant_id: merchant_id.map(str::to_owned),
+        outlet_id: outlet_id.map(str::to_owned),
+        entity_id: entity_id.map(str::to_owned),
+        grant_id: grant_id.map(str::to_owned),
+        exported: 0,
+        created_at: now_utc_rfc3339(),
     };
     let signature = entry.mac(audit_key)?;
     let now = Utc::now().timestamp();
@@ -109,7 +116,9 @@ pub async fn get_platform_overview(
     actor: &PlatformSessionClaims,
 ) -> Result<serde_json::Value, ApiFailure> {
     if !actor.role.can_view_platform_overview() {
-        return Err(ApiFailure::forbidden("Peran Anda tidak diizinkan melihat ringkasan operasional platform"));
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak diizinkan melihat ringkasan operasional platform",
+        ));
     }
 
     #[derive(Deserialize)]
@@ -176,10 +185,14 @@ pub async fn create_support_access_grant(
     req: CreateSupportGrantRequest,
 ) -> Result<serde_json::Value, ApiFailure> {
     if !actor.role.can_manage_support_grants() {
-        return Err(ApiFailure::forbidden("Hanya Platform Owner/Admin yang dapat menerbitkan izin dukungan"));
+        return Err(ApiFailure::forbidden(
+            "Hanya Platform Owner/Admin yang dapat menerbitkan izin dukungan",
+        ));
     }
     if req.purpose.trim().len() < 5 {
-        return Err(ApiFailure::bad_request("Alasan akses dukungan (purpose) wajib didokumentasikan"));
+        return Err(ApiFailure::bad_request(
+            "Alasan akses dukungan (purpose) wajib didokumentasikan",
+        ));
     }
     let gid = new_uuid_v7();
     let now = Utc::now();
@@ -232,7 +245,9 @@ pub async fn revoke_support_access_grant(
     grant_id: &str,
 ) -> Result<(), ApiFailure> {
     if !actor.role.can_manage_support_grants() {
-        return Err(ApiFailure::forbidden("Tidak memiliki izin mencabut support grant"));
+        return Err(ApiFailure::forbidden(
+            "Tidak memiliki izin mencabut support grant",
+        ));
     }
     let now = now_utc_rfc3339();
     db.prepare("UPDATE support_access_grants SET revoked_at = ?1 WHERE id = ?2")
@@ -267,18 +282,31 @@ async fn verify_active_support_grant(
     outlet_id: Option<&str>,
 ) -> Result<Option<SupportScope>, ApiFailure> {
     if !actor.role.can_inspect_transactions_with_grant() {
-        return Err(ApiFailure::forbidden("Peran Anda tidak diizinkan memeriksa transaksi usaha"));
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak diizinkan memeriksa transaksi usaha",
+        ));
     }
     if !actor.role.requires_explicit_support_grant() {
         return Ok(None);
     }
-    let grant = db.prepare("SELECT id, outlet_id FROM support_access_grants
+    let grant = db
+        .prepare(
+            "SELECT id, outlet_id FROM support_access_grants
         WHERE support_user_id = ?1 AND merchant_id = ?2 AND revoked_at IS NULL AND read_only = 1
           AND unixepoch(expires_at) > ?3 AND (?4 IS NULL OR outlet_id IS NULL OR outlet_id = ?4)
-        ORDER BY (outlet_id IS NOT NULL), created_at DESC LIMIT 1")
-        .bind(&[d1_str(&actor.platform_user_id), d1_str(merchant_id), d1_i64(Utc::now().timestamp()), d1_opt_str(outlet_id)])?
-        .first::<SupportScope>(None).await?
-        .ok_or_else(|| ApiFailure::forbidden("Izin dukungan aktif untuk usaha dan cabang ini diperlukan"))?;
+        ORDER BY (outlet_id IS NOT NULL), created_at DESC LIMIT 1",
+        )
+        .bind(&[
+            d1_str(&actor.platform_user_id),
+            d1_str(merchant_id),
+            d1_i64(Utc::now().timestamp()),
+            d1_opt_str(outlet_id),
+        ])?
+        .first::<SupportScope>(None)
+        .await?
+        .ok_or_else(|| {
+            ApiFailure::forbidden("Izin dukungan aktif untuk usaha dan cabang ini diperlukan")
+        })?;
     Ok(Some(grant))
 }
 
@@ -354,9 +382,15 @@ pub async fn explore_merchant_transactions(
     let merchant_id = filters.merchant_id.trim();
     let purpose = filters.purpose.trim();
     if merchant_id.is_empty() || !(5..=240).contains(&purpose.chars().count()) {
-        return Err(ApiFailure::bad_request("Isi ID usaha dan alasan akses yang jelas (5–240 karakter)"));
+        return Err(ApiFailure::bad_request(
+            "Isi ID usaha dan alasan akses yang jelas (5–240 karakter)",
+        ));
     }
-    let from = filters.from.as_deref().map(normalize_timestamp).transpose()?;
+    let from = filters
+        .from
+        .as_deref()
+        .map(normalize_timestamp)
+        .transpose()?;
     let to = filters.to.as_deref().map(normalize_timestamp).transpose()?;
     let sync_flag = match filters.sync_status.as_deref() {
         None => None,
@@ -365,16 +399,25 @@ pub async fn explore_merchant_transactions(
         _ => return Err(ApiFailure::bad_request("Status sinkronisasi tidak valid")),
     };
     let (cursor_time, cursor_id) = if let Some(cursor) = &filters.after {
-        let (time, id) = cursor.split_once('|').ok_or_else(|| ApiFailure::bad_request("Kursor transaksi tidak valid"))?;
+        let (time, id) = cursor
+            .split_once('|')
+            .ok_or_else(|| ApiFailure::bad_request("Kursor transaksi tidak valid"))?;
         (Some(normalize_timestamp(time)?), Some(id))
     } else {
         (None, None)
     };
-    let scope = verify_active_support_grant(db, actor, merchant_id, filters.outlet_id.as_deref()).await?;
-    let outlet_id = filters.outlet_id.as_deref()
+    let scope =
+        verify_active_support_grant(db, actor, merchant_id, filters.outlet_id.as_deref()).await?;
+    let outlet_id = filters
+        .outlet_id
+        .as_deref()
         .or_else(|| scope.as_ref().and_then(|grant| grant.outlet_id.as_deref()));
     let grant_id = scope.as_ref().map(|grant| grant.id.as_str());
-    let limit = if sale_id.is_some() { 1 } else { filters.limit.unwrap_or(25).clamp(1, 50) };
+    let limit = if sale_id.is_some() {
+        1
+    } else {
+        filters.limit.unwrap_or(25).clamp(1, 50)
+    };
     let mut rows = db.prepare("SELECT t.id, t.receipt_number, t.outlet_id, t.device_id, t.status,
         t.payment_method, t.payment_verification, t.grand_total_idr, t.subtotal_idr, t.discount_idr,
         t.tax_idr, t.was_offline, t.reconciliation_required, t.note, t.client_created_at, t.accepted_at,
@@ -406,7 +449,9 @@ pub async fn explore_merchant_transactions(
         ])?.all().await?.results::<ExplorerTransaction>()?;
 
     if let Some(sale_id) = sale_id {
-        let sale = rows.first().ok_or_else(|| ApiFailure::not_found("Transaksi tidak ditemukan untuk lingkup akses ini"))?;
+        let sale = rows.first().ok_or_else(|| {
+            ApiFailure::not_found("Transaksi tidak ditemukan untuk lingkup akses ini")
+        })?;
         let detail = db.batch(vec![
             db.prepare("SELECT product_id, sku, product_name, unit, quantity_milli, unit_price_idr,
                 discount_idr, line_total_idr FROM sales_transaction_items
@@ -433,17 +478,43 @@ pub async fn explore_merchant_transactions(
             "journal_references": detail[3].results::<serde_json::Value>()?,
             "risk_indicators": detail[4].results::<serde_json::Value>()?,
         });
-        record_admin_data_access(db, actor, audit_key, "TRANSACTION_EXPLORER_DETAIL", purpose, Some(merchant_id),
-            Some(&sale.outlet_id), Some(sale_id), grant_id).await?;
+        record_admin_data_access(
+            db,
+            actor,
+            audit_key,
+            "TRANSACTION_EXPLORER_DETAIL",
+            purpose,
+            Some(merchant_id),
+            Some(&sale.outlet_id),
+            Some(sale_id),
+            grant_id,
+        )
+        .await?;
         return Ok(response);
     }
 
     let more = rows.len() > limit as usize;
     rows.truncate(limit as usize);
-    let next_cursor = rows.last().filter(|_| more).map(|row| format!("{}|{}", row.accepted_at, row.id));
-    let transactions = rows.iter().map(ExplorerTransaction::masked).collect::<Result<Vec<_>, _>>()?;
-    record_admin_data_access(db, actor, audit_key, "TRANSACTION_EXPLORER_VIEW", purpose, Some(merchant_id),
-        outlet_id, None, grant_id).await?;
+    let next_cursor = rows
+        .last()
+        .filter(|_| more)
+        .map(|row| format!("{}|{}", row.accepted_at, row.id));
+    let transactions = rows
+        .iter()
+        .map(ExplorerTransaction::masked)
+        .collect::<Result<Vec<_>, _>>()?;
+    record_admin_data_access(
+        db,
+        actor,
+        audit_key,
+        "TRANSACTION_EXPLORER_VIEW",
+        purpose,
+        Some(merchant_id),
+        outlet_id,
+        None,
+        grant_id,
+    )
+    .await?;
     Ok(serde_json::json!({
         "merchant_id": merchant_id, "support_grant_id": grant_id, "audited": true,
         "offline_limitation": "Hanya menampilkan transaksi yang sudah tersinkronisasi ke cloud.",
@@ -460,7 +531,9 @@ pub async fn list_privileged_audit_logs(
         actor.role,
         PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin | PlatformRole::SecurityAnalyst
     ) {
-        return Err(ApiFailure::forbidden("Tidak memiliki akses melihat log audit privilese"));
+        return Err(ApiFailure::forbidden(
+            "Tidak memiliki akses melihat log audit privilese",
+        ));
     }
     #[derive(Deserialize)]
     struct StoredAudit {
@@ -468,26 +541,34 @@ pub async fn list_privileged_audit_logs(
         entry: AccessAudit,
         integrity_mac: Option<String>,
     }
-    let rows = db.prepare("SELECT id, actor_user_id, actor_role, action, purpose, merchant_id, outlet_id,
+    let rows = db
+        .prepare(
+            "SELECT id, actor_user_id, actor_role, action, purpose, merchant_id, outlet_id,
         entity_id, grant_id, exported, created_at, integrity_mac
-        FROM privileged_access_logs ORDER BY created_at DESC LIMIT 100")
-        .all().await?.results::<StoredAudit>()?;
-    let logs = rows.into_iter().map(|row| {
-        let state = if let Some(stored) = row.integrity_mac {
-            let expected = row.entry.mac(audit_key)?;
-            if karsa_security::constant_time_eq(expected.as_bytes(), stored.as_bytes()) {
-                "verified"
+        FROM privileged_access_logs ORDER BY created_at DESC LIMIT 100",
+        )
+        .all()
+        .await?
+        .results::<StoredAudit>()?;
+    let logs = rows
+        .into_iter()
+        .map(|row| {
+            let state = if let Some(stored) = row.integrity_mac {
+                let expected = row.entry.mac(audit_key)?;
+                if karsa_security::constant_time_eq(expected.as_bytes(), stored.as_bytes()) {
+                    "verified"
+                } else {
+                    "failed"
+                }
             } else {
-                "failed"
-            }
-        } else {
-            "legacy_unsigned"
-        };
-        let mut entry = serde_json::to_value(row.entry)
-            .map_err(|_| ApiFailure::internal("Log audit tidak valid"))?;
-        entry["integrity"] = serde_json::Value::String(state.into());
-        Ok(entry)
-    }).collect::<Result<Vec<_>, ApiFailure>>()?;
+                "legacy_unsigned"
+            };
+            let mut entry = serde_json::to_value(row.entry)
+                .map_err(|_| ApiFailure::internal("Log audit tidak valid"))?;
+            entry["integrity"] = serde_json::Value::String(state.into());
+            Ok(entry)
+        })
+        .collect::<Result<Vec<_>, ApiFailure>>()?;
     Ok(serde_json::json!({ "logs": logs }))
 }
 
@@ -529,7 +610,9 @@ pub async fn run_product_taxonomy_classification(
     actor: &PlatformSessionClaims,
 ) -> Result<serde_json::Value, ApiFailure> {
     if !actor.role.can_view_market_intelligence() {
-        return Err(ApiFailure::forbidden("Peran Anda tidak diizinkan menjalankan klasifikasi produk"));
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak diizinkan menjalankan klasifikasi produk",
+        ));
     }
     #[derive(Deserialize)]
     struct ProdRow {
@@ -650,10 +733,15 @@ pub async fn get_market_trends(
     actor: &PlatformSessionClaims,
 ) -> Result<MarketIntelligenceSummary, ApiFailure> {
     if !actor.role.can_view_market_intelligence() {
-        return Err(ApiFailure::forbidden("Peran Anda tidak memiliki akses ke Market Intelligence"));
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak memiliki akses ke Market Intelligence",
+        ));
     }
     let samples = load_eligible_samples(db).await?;
-    Ok(aggregate_market_sales(&samples, DEFAULT_MIN_COHORT_MERCHANTS))
+    Ok(aggregate_market_sales(
+        &samples,
+        DEFAULT_MIN_COHORT_MERCHANTS,
+    ))
 }
 
 pub async fn get_sector_benchmark_for_merchant(

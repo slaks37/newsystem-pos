@@ -51,7 +51,9 @@ pub struct PricedSaleQuote {
 /// Validate a new product creation command before persisting to D1.
 pub fn validate_create_product(req: &CreateProductRequest) -> Result<(), DomainError> {
     if req.idempotency_key.trim().is_empty() {
-        return Err(DomainError::Validation("idempotency_key is required".into()));
+        return Err(DomainError::Validation(
+            "idempotency_key is required".into(),
+        ));
     }
     if req.sku.trim().is_empty() || req.sku.trim().len() > 64 {
         return Err(DomainError::Validation(

@@ -543,18 +543,31 @@ mod tests {
         // Even if finance:read is requested or present, cashier backend permission blocks it!
         let filtered = filter_scopes_for_role(
             Role::Cashier,
-            &["sales:read".into(), "finance:read".into(), "procurement:draft".into()],
+            &[
+                "sales:read".into(),
+                "finance:read".into(),
+                "procurement:draft".into(),
+            ],
         )
         .unwrap();
         assert_eq!(filtered, vec![McpScope::SalesRead]);
 
         // Even if someone forces FinanceRead into granted_scopes, validate_mcp_permission rejects Cashier!
-        let err = validate_mcp_permission(Role::Cashier, &[McpScope::FinanceRead], "get_profit_summary")
-            .unwrap_err();
+        let err = validate_mcp_permission(
+            Role::Cashier,
+            &[McpScope::FinanceRead],
+            "get_profit_summary",
+        )
+        .unwrap_err();
         assert!(matches!(err, McpError::Forbidden(_)));
 
         // Owner with FinanceRead succeeds
-        assert!(validate_mcp_permission(Role::Owner, &[McpScope::FinanceRead], "get_profit_summary").is_ok());
+        assert!(validate_mcp_permission(
+            Role::Owner,
+            &[McpScope::FinanceRead],
+            "get_profit_summary"
+        )
+        .is_ok());
     }
 
     #[test]
@@ -562,7 +575,11 @@ mod tests {
         let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk123456";
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
         assert!(verify_pkce_s256(verifier, &challenge).is_ok());
-        assert!(verify_pkce_s256("wrong_verifier_of_sufficient_length_0123456789abc", &challenge).is_err());
+        assert!(verify_pkce_s256(
+            "wrong_verifier_of_sufficient_length_0123456789abc",
+            &challenge
+        )
+        .is_err());
 
         let h1 = hash_mcp_token("karsa_mcp_token_abc");
         let h2 = hash_mcp_token("karsa_mcp_token_abc");

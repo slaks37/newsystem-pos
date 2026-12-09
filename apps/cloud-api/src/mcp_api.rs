@@ -106,8 +106,8 @@ pub async fn authorize_ai_connection(
     }
 
     let granted_strs: Vec<String> = allowed.iter().map(|s| s.as_str().to_string()).collect();
-    let scopes_json = serde_json::to_string(&granted_strs)
-        .map_err(|e| ApiFailure::internal(e.to_string()))?;
+    let scopes_json =
+        serde_json::to_string(&granted_strs).map_err(|e| ApiFailure::internal(e.to_string()))?;
     let raw_bytes = random_bytes::<24>().map_err(|e| ApiFailure::internal(e.to_string()))?;
     let code = format!("kcode_{}", URL_SAFE_NO_PAD.encode(raw_bytes));
     let now = Utc::now();
@@ -376,7 +376,9 @@ async fn authenticate_mcp_bearer(
         .ok_or_else(|| ApiFailure::unauthorized("Token MCP tidak valid"))?;
 
     if row.revoked_at.is_some() || row.user_active != 1 {
-        return Err(ApiFailure::unauthorized("Koneksi MCP telah dicabut atau akun tidak aktif"));
+        return Err(ApiFailure::unauthorized(
+            "Koneksi MCP telah dicabut atau akun tidak aktif",
+        ));
     }
     if let Ok(exp) = DateTime::parse_from_rfc3339(&row.expires_at) {
         if exp.with_timezone(&Utc) <= Utc::now() {
@@ -393,7 +395,8 @@ async fn authenticate_mcp_bearer(
 
     let role = Role::parse(&row.live_user_role)
         .ok_or_else(|| ApiFailure::internal("Unknown user role"))?;
-    let raw_scopes: Vec<String> = serde_json::from_str(&row.granted_scopes_json).unwrap_or_default();
+    let raw_scopes: Vec<String> =
+        serde_json::from_str(&row.granted_scopes_json).unwrap_or_default();
     let granted_scopes: Vec<McpScope> = raw_scopes
         .into_iter()
         .filter_map(|s| McpScope::parse(&s))
@@ -415,7 +418,11 @@ pub async fn handle_mcp_jsonrpc(
     rpc: JsonRpcRequest,
 ) -> Result<JsonRpcResponse, ApiFailure> {
     if rpc.jsonrpc != "2.0" {
-        return Ok(JsonRpcResponse::err(rpc.id, -32600, "Invalid JSON-RPC version"));
+        return Ok(JsonRpcResponse::err(
+            rpc.id,
+            -32600,
+            "Invalid JSON-RPC version",
+        ));
     }
 
     let conn = authenticate_mcp_bearer(db, raw_token).await?;
@@ -434,7 +441,9 @@ pub async fn handle_mcp_jsonrpc(
                 }
             }),
         )),
-        "notifications/initialized" | "ping" => Ok(JsonRpcResponse::ok(rpc.id, serde_json::json!({}))),
+        "notifications/initialized" | "ping" => {
+            Ok(JsonRpcResponse::ok(rpc.id, serde_json::json!({})))
+        }
         "tools/list" => {
             let tools = list_authorized_mcp_tools(conn.role, &conn.granted_scopes);
             let wire: Vec<serde_json::Value> = tools
@@ -453,7 +462,10 @@ pub async fn handle_mcp_jsonrpc(
                     })
                 })
                 .collect();
-            Ok(JsonRpcResponse::ok(rpc.id, serde_json::json!({ "tools": wire })))
+            Ok(JsonRpcResponse::ok(
+                rpc.id,
+                serde_json::json!({ "tools": wire }),
+            ))
         }
         "tools/call" => {
             let tool_name = rpc
@@ -586,7 +598,11 @@ async fn execute_merchant_tool(
             Ok(McpAnalyticalEnvelope::new(
                 &claims.merchant_id,
                 &claims.outlet_id,
-                if tool_name == "get_today_sales" { "today_wib" } else { "all_confirmed" },
+                if tool_name == "get_today_sales" {
+                    "today_wib"
+                } else {
+                    "all_confirmed"
+                },
                 now,
                 rep.latest_outlet_seq,
                 data,
@@ -594,7 +610,11 @@ async fn execute_merchant_tool(
             ))
         }
         "list_transactions" => {
-            let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(20).min(50) as usize;
+            let limit = args
+                .get("limit")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(20)
+                .min(50) as usize;
             let sales = db::list_sales(db, claims, None, limit as i64, None).await?;
             let latest_seq = sales.first().map(|s| s.outlet_seq).unwrap_or(0);
             Ok(McpAnalyticalEnvelope::new(
@@ -612,9 +632,12 @@ async fn execute_merchant_tool(
                 .get("transaction_id")
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| ApiFailure::bad_request("transaction_id is required"))?;
-            let found = db::list_sales(db, claims, None, 1, Some(tx_id)).await?
+            let found = db::list_sales(db, claims, None, 1, Some(tx_id))
+                .await?
                 .pop()
-                .ok_or_else(|| ApiFailure::not_found("Transaction not found in authorized outlet"))?;
+                .ok_or_else(|| {
+                    ApiFailure::not_found("Transaction not found in authorized outlet")
+                })?;
             let seq = found.outlet_seq;
             Ok(McpAnalyticalEnvelope::new(
                 &claims.merchant_id,
@@ -637,7 +660,11 @@ async fn execute_merchant_tool(
                 total_cogs_idr: i64,
                 gross_profit_idr: i64,
             }
-            let limit = args.get("limit").and_then(|v| v.as_i64()).unwrap_or(10).clamp(1, 25);
+            let limit = args
+                .get("limit")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(10)
+                .clamp(1, 25);
             let rows = db
                 .prepare(
                     "SELECT i.product_id, i.sku, i.product_name, \
@@ -686,14 +713,22 @@ async fn execute_merchant_tool(
                     let found = cat
                         .products
                         .into_iter()
-                        .find(|p| sku.map(|s| p.sku == s).unwrap_or(false) || pid.map(|id| p.id == id).unwrap_or(false))
+                        .find(|p| {
+                            sku.map(|s| p.sku == s).unwrap_or(false)
+                                || pid.map(|id| p.id == id).unwrap_or(false)
+                        })
                         .ok_or_else(|| ApiFailure::not_found("Product not found"))?;
                     serde_json::to_value(found).unwrap_or_default()
                 }
                 _ => {
                     let total_skus = cat.products.len();
-                    let low_stock_count = cat.products.iter().filter(|p| p.stock_milli <= p.min_stock_milli).count();
-                    let out_of_stock_count = cat.products.iter().filter(|p| p.stock_milli <= 0).count();
+                    let low_stock_count = cat
+                        .products
+                        .iter()
+                        .filter(|p| p.stock_milli <= p.min_stock_milli)
+                        .count();
+                    let out_of_stock_count =
+                        cat.products.iter().filter(|p| p.stock_milli <= 0).count();
                     serde_json::json!({
                         "total_skus": total_skus,
                         "low_stock_count": low_stock_count,
@@ -713,7 +748,11 @@ async fn execute_merchant_tool(
             ))
         }
         "get_stock_movements" => {
-            let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(20).min(50) as usize;
+            let limit = args
+                .get("limit")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(20)
+                .min(50) as usize;
             let mut movs = db::list_inventory_ledger(db, claims).await?;
             movs.truncate(limit);
             Ok(McpAnalyticalEnvelope::new(
@@ -819,7 +858,11 @@ async fn execute_merchant_tool(
                 0
             };
             let financial_score = if rep.trial_balance_balanced { 100 } else { 0 };
-            let inventory_score = if rep.inventory_ledger_reconciled { 100 } else { 40 };
+            let inventory_score = if rep.inventory_ledger_reconciled {
+                100
+            } else {
+                40
+            };
             let margin_score = margin_pct.clamp(0, 100);
             let overall = (financial_score * 35 + inventory_score * 35 + margin_score * 30) / 100;
             Ok(McpAnalyticalEnvelope::new(
@@ -903,6 +946,8 @@ async fn execute_merchant_tool(
                 vec!["Draf PO belum memengaruhi stok atau jurnal keuangan sampai disetujui oleh pemilik di Business OS.".into()],
             ))
         }
-        other => Err(ApiFailure::bad_request(format!("Unsupported tool: {other}"))),
+        other => Err(ApiFailure::bad_request(format!(
+            "Unsupported tool: {other}"
+        ))),
     }
 }

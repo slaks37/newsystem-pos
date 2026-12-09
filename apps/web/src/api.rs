@@ -30,9 +30,7 @@ impl ApiError {
 
     pub fn display_message(&self) -> String {
         match self {
-            Self::NetworkOffline(_) => {
-                "Tidak dapat terhubung ke cloud (Mode Offline)".to_string()
-            }
+            Self::NetworkOffline(_) => "Tidak dapat terhubung ke cloud (Mode Offline)".to_string(),
             Self::Server { message, .. } => message.clone(),
             Self::Decode(m) => format!("Kesalahan format respons: {m}"),
         }
@@ -76,7 +74,9 @@ async fn send_json<Req: Serialize, Resp: DeserializeOwned>(
             .json(b)
             .map_err(|e| ApiError::Decode(e.to_string()))?
     } else {
-        builder.build().map_err(|e| ApiError::Decode(e.to_string()))?
+        builder
+            .build()
+            .map_err(|e| ApiError::Decode(e.to_string()))?
     };
 
     let resp = req
@@ -163,10 +163,7 @@ pub async fn push_cash_sale(
     send_json("POST", "/api/v1/sync/push", Some(token), Some(cmd)).await
 }
 
-pub async fn pull_sync_events(
-    token: &str,
-    after_seq: i64,
-) -> Result<SyncPullResponse, ApiError> {
+pub async fn pull_sync_events(token: &str, after_seq: i64) -> Result<SyncPullResponse, ApiError> {
     let path = format!("/api/v1/sync/pull?after_seq={after_seq}&limit=100");
     send_json::<(), SyncPullResponse>("GET", &path, Some(token), None).await
 }
@@ -192,13 +189,8 @@ pub async fn fetch_sales(token: &str) -> Result<Vec<SaleTransactionDto>, ApiErro
 }
 
 pub async fn fetch_report_summary(token: &str) -> Result<FinancialReportSummaryDto, ApiError> {
-    send_json::<(), FinancialReportSummaryDto>(
-        "GET",
-        "/api/v1/reports/summary",
-        Some(token),
-        None,
-    )
-    .await
+    send_json::<(), FinancialReportSummaryDto>("GET", "/api/v1/reports/summary", Some(token), None)
+        .await
 }
 
 #[derive(Deserialize)]
@@ -250,7 +242,8 @@ pub async fn fetch_mcp_connections(token: &str) -> Result<Vec<McpConnectionItem>
 
 pub async fn revoke_mcp_connection(token: &str, connection_id: &str) -> Result<(), ApiError> {
     let path = format!("/api/v1/mcp/connections/{connection_id}/revoke");
-    let _: serde_json::Value = send_json::<(), serde_json::Value>("POST", &path, Some(token), None).await?;
+    let _: serde_json::Value =
+        send_json::<(), serde_json::Value>("POST", &path, Some(token), None).await?;
     Ok(())
 }
 

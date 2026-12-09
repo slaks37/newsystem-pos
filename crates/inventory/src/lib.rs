@@ -121,8 +121,8 @@ pub fn evaluate_stock_deduction(
     if requested_qty_milli <= 0 {
         return Err(InventoryError::ZeroQuantity(MovementType::SaleOut));
     }
-    let next = QuantityMilli(current_balance_milli)
-        .checked_sub(QuantityMilli(requested_qty_milli))?;
+    let next =
+        QuantityMilli(current_balance_milli).checked_sub(QuantityMilli(requested_qty_milli))?;
     let went_negative = next.0 < 0;
 
     if went_negative {
@@ -167,7 +167,10 @@ pub struct ReconciliationCheck {
     pub reconciled: bool,
 }
 
-pub fn reconcile_balance(movement_deltas_milli: &[i64], materialized_balance_milli: i64) -> ReconciliationCheck {
+pub fn reconcile_balance(
+    movement_deltas_milli: &[i64],
+    materialized_balance_milli: i64,
+) -> ReconciliationCheck {
     let ledger_sum: i64 = movement_deltas_milli.iter().copied().sum();
     let discrepancy = materialized_balance_milli - ledger_sum;
     ReconciliationCheck {
@@ -184,10 +187,42 @@ mod tests {
 
     #[test]
     fn movement_enforces_sign_invariants() {
-        assert!(ValidatedMovement::new("p1", MovementType::SaleOut, -2_000, MoneyIdr(5_000), "tx1", None).is_ok());
-        assert!(ValidatedMovement::new("p1", MovementType::SaleOut, 2_000, MoneyIdr(5_000), "tx1", None).is_err());
-        assert!(ValidatedMovement::new("p1", MovementType::RefundIn, 2_000, MoneyIdr(5_000), "tx1", None).is_ok());
-        assert!(ValidatedMovement::new("p1", MovementType::Opening, 0, MoneyIdr(5_000), "p1", None).is_err());
+        assert!(ValidatedMovement::new(
+            "p1",
+            MovementType::SaleOut,
+            -2_000,
+            MoneyIdr(5_000),
+            "tx1",
+            None
+        )
+        .is_ok());
+        assert!(ValidatedMovement::new(
+            "p1",
+            MovementType::SaleOut,
+            2_000,
+            MoneyIdr(5_000),
+            "tx1",
+            None
+        )
+        .is_err());
+        assert!(ValidatedMovement::new(
+            "p1",
+            MovementType::RefundIn,
+            2_000,
+            MoneyIdr(5_000),
+            "tx1",
+            None
+        )
+        .is_ok());
+        assert!(ValidatedMovement::new(
+            "p1",
+            MovementType::Opening,
+            0,
+            MoneyIdr(5_000),
+            "p1",
+            None
+        )
+        .is_err());
     }
 
     #[test]
@@ -200,7 +235,10 @@ mod tests {
             false,
             NegativeStockPolicy::BlockWhenOnlineAllowOffline,
         );
-        assert!(matches!(online, Err(InventoryError::InsufficientStock { .. })));
+        assert!(matches!(
+            online,
+            Err(InventoryError::InsufficientStock { .. })
+        ));
 
         // Offline accepted and flagged for reconciliation
         let offline = evaluate_stock_deduction(

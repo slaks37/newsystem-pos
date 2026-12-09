@@ -223,14 +223,20 @@ pub fn build_cash_sale_journal(
         lines.push(JournalLineSpec::debit(accounts::CASH_OUTLET, cash_received));
     }
     if net_revenue.0 > 0 {
-        lines.push(JournalLineSpec::credit(accounts::SALES_REVENUE, net_revenue));
+        lines.push(JournalLineSpec::credit(
+            accounts::SALES_REVENUE,
+            net_revenue,
+        ));
     }
     if tax.0 > 0 {
         lines.push(JournalLineSpec::credit(accounts::TAX_PAYABLE, tax));
     }
     if total_cogs.0 > 0 {
         lines.push(JournalLineSpec::debit(accounts::COGS_HPP, total_cogs));
-        lines.push(JournalLineSpec::credit(accounts::INVENTORY_ASSET, total_cogs));
+        lines.push(JournalLineSpec::credit(
+            accounts::INVENTORY_ASSET,
+            total_cogs,
+        ));
     }
     BalancedJournal::build(
         "CASH_SALE",
@@ -258,10 +264,16 @@ pub fn build_cash_refund_journal(
         lines.push(JournalLineSpec::debit(accounts::TAX_PAYABLE, tax));
     }
     if cash_returned.0 > 0 {
-        lines.push(JournalLineSpec::credit(accounts::CASH_OUTLET, cash_returned));
+        lines.push(JournalLineSpec::credit(
+            accounts::CASH_OUTLET,
+            cash_returned,
+        ));
     }
     if total_cogs.0 > 0 {
-        lines.push(JournalLineSpec::debit(accounts::INVENTORY_ASSET, total_cogs));
+        lines.push(JournalLineSpec::debit(
+            accounts::INVENTORY_ASSET,
+            total_cogs,
+        ));
         lines.push(JournalLineSpec::credit(accounts::COGS_HPP, total_cogs));
     }
     BalancedJournal::build(
@@ -374,7 +386,10 @@ mod tests {
         assert_eq!(sum_acct(accounts::COGS_HPP), 0);
         assert_eq!(sum_acct(accounts::TAX_PAYABLE), 0);
         // Gross sales (4000) stays intact as credit 100k while returns (4100) records debit 100k -> net revenue = 0
-        assert_eq!(sum_acct(accounts::SALES_REVENUE) + sum_acct(accounts::SALES_RETURNS), 0);
+        assert_eq!(
+            sum_acct(accounts::SALES_REVENUE) + sum_acct(accounts::SALES_RETURNS),
+            0
+        );
     }
 
     #[test]

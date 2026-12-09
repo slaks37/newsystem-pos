@@ -159,8 +159,13 @@ mod wasm_impl {
             self.delete_key(STORE_META, "auth_session").await
         }
 
-        pub async fn save_cursor(&self, outlet_seq: i64, last_sync_at: &str) -> Result<(), StorageError> {
-            self.put_json(STORE_META, "last_outlet_seq", &outlet_seq).await?;
+        pub async fn save_cursor(
+            &self,
+            outlet_seq: i64,
+            last_sync_at: &str,
+        ) -> Result<(), StorageError> {
+            self.put_json(STORE_META, "last_outlet_seq", &outlet_seq)
+                .await?;
             self.put_json(STORE_META, "last_sync_at", &last_sync_at.to_string())
                 .await
         }
@@ -243,37 +248,62 @@ mod wasm_impl {
             let pending = serde_json::to_string(record)?;
             let receipt = serde_json::to_string(&record.local_receipt_preview)?;
             let key = JsValue::from_str(&record.id);
-            let tx = self.db.transaction(&[STORE_OUTBOX, STORE_TRANSACTIONS], TransactionMode::ReadWrite)
+            let tx = self
+                .db
+                .transaction(
+                    &[STORE_OUTBOX, STORE_TRANSACTIONS],
+                    TransactionMode::ReadWrite,
+                )
                 .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
             let result = async {
-                tx.store(STORE_OUTBOX)?.put(&JsValue::from_str(&pending), Some(&key)).await?;
-                tx.store(STORE_TRANSACTIONS)?.put(&JsValue::from_str(&receipt), Some(&key)).await?;
+                tx.store(STORE_OUTBOX)?
+                    .put(&JsValue::from_str(&pending), Some(&key))
+                    .await?;
+                tx.store(STORE_TRANSACTIONS)?
+                    .put(&JsValue::from_str(&receipt), Some(&key))
+                    .await?;
                 Ok::<(), rexie::Error>(())
-            }.await;
+            }
+            .await;
             if let Err(error) = result {
                 let _ = tx.abort().await;
                 return Err(StorageError::IndexedDb(format!("{error:?}")));
             }
-            tx.done().await.map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            tx.done()
+                .await
+                .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
             Ok(())
         }
 
         /// Remove the queued sale only when its authoritative receipt is durable.
-        pub async fn acknowledge_sale(&self, receipt: &SaleTransactionDto) -> Result<(), StorageError> {
+        pub async fn acknowledge_sale(
+            &self,
+            receipt: &SaleTransactionDto,
+        ) -> Result<(), StorageError> {
             let json = serde_json::to_string(receipt)?;
             let key = JsValue::from_str(&receipt.id);
-            let tx = self.db.transaction(&[STORE_OUTBOX, STORE_TRANSACTIONS], TransactionMode::ReadWrite)
+            let tx = self
+                .db
+                .transaction(
+                    &[STORE_OUTBOX, STORE_TRANSACTIONS],
+                    TransactionMode::ReadWrite,
+                )
                 .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
             let result = async {
-                tx.store(STORE_TRANSACTIONS)?.put(&JsValue::from_str(&json), Some(&key)).await?;
+                tx.store(STORE_TRANSACTIONS)?
+                    .put(&JsValue::from_str(&json), Some(&key))
+                    .await?;
                 tx.store(STORE_OUTBOX)?.delete(key).await?;
                 Ok::<(), rexie::Error>(())
-            }.await;
+            }
+            .await;
             if let Err(error) = result {
                 let _ = tx.abort().await;
                 return Err(StorageError::IndexedDb(format!("{error:?}")));
             }
-            tx.done().await.map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
+            tx.done()
+                .await
+                .map_err(|e| StorageError::IndexedDb(format!("{e:?}")))?;
             Ok(())
         }
 
@@ -285,12 +315,17 @@ mod wasm_impl {
 
         // ---- Local Transaction History & Receipts ----
 
-        pub async fn put_transaction(&self, tx_dto: &SaleTransactionDto) -> Result<(), StorageError> {
+        pub async fn put_transaction(
+            &self,
+            tx_dto: &SaleTransactionDto,
+        ) -> Result<(), StorageError> {
             self.put_json(STORE_TRANSACTIONS, &tx_dto.id, tx_dto).await
         }
 
         pub async fn list_transactions(&self) -> Result<Vec<SaleTransactionDto>, StorageError> {
-            let mut items = self.get_all_json::<SaleTransactionDto>(STORE_TRANSACTIONS).await?;
+            let mut items = self
+                .get_all_json::<SaleTransactionDto>(STORE_TRANSACTIONS)
+                .await?;
             items.sort_by(|a, b| b.client_created_at.cmp(&a.client_created_at));
             Ok(items)
         }
@@ -298,7 +333,10 @@ mod wasm_impl {
         // ---- Applied Event Deduplication ----
 
         pub async fn has_applied_event(&self, event_id: &str) -> Result<bool, StorageError> {
-            Ok(self.get_json::<bool>(STORE_EVENTS, event_id).await?.is_some())
+            Ok(self
+                .get_json::<bool>(STORE_EVENTS, event_id)
+                .await?
+                .is_some())
         }
 
         pub async fn mark_event_applied(&self, event_id: &str) -> Result<(), StorageError> {

@@ -822,7 +822,11 @@ pub fn render_blog_index(origin: &str, is_news: bool, articles: &[PublicArticleS
     )
 }
 
-pub fn render_article_detail(origin: &str, base_path: &str, article: &PublicArticleSummary) -> String {
+pub fn render_article_detail(
+    origin: &str,
+    base_path: &str,
+    article: &PublicArticleSummary,
+) -> String {
     let canonical_path = format!("{}/{}", base_path, article.slug);
     let page_title = article
         .seo_title
@@ -979,7 +983,10 @@ pub fn render_lesson_page(origin: &str, lesson: &PublicLessonView) -> String {
     render_layout(
         origin,
         &PageMeta {
-            title: &format!("{} — {} | Akademi New System Pos", lesson.title, lesson.course_title),
+            title: &format!(
+                "{} — {} | Akademi New System Pos",
+                lesson.title, lesson.course_title
+            ),
             description: &lesson.summary,
             canonical_path: &canonical,
             og_type: "article",
@@ -1163,11 +1170,20 @@ mod tests {
     fn sitemap_and_robots_contain_canonical_urls() {
         let xml = render_sitemap_xml(
             "https://pos.newsystem.space",
-            &[("/blog".into(), "cara-hitung-hpp".into(), "2026-12-09".into())],
-            &[("keuangan-umkm".into(), "mengenal-laba-kotor".into(), "2026-12-09".into())],
+            &[(
+                "/blog".into(),
+                "cara-hitung-hpp".into(),
+                "2026-12-09".into(),
+            )],
+            &[(
+                "keuangan-umkm".into(),
+                "mengenal-laba-kotor".into(),
+                "2026-12-09".into(),
+            )],
         );
         assert!(xml.contains("https://pos.newsystem.space/blog/cara-hitung-hpp"));
         assert!(xml.contains("https://pos.newsystem.space/learn/keuangan-umkm/mengenal-laba-kotor"));
-        assert!(render_robots_txt("https://pos.newsystem.space").contains("Sitemap: https://pos.newsystem.space/sitemap.xml"));
+        assert!(render_robots_txt("https://pos.newsystem.space")
+            .contains("Sitemap: https://pos.newsystem.space/sitemap.xml"));
     }
 }

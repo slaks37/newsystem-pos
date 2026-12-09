@@ -287,7 +287,9 @@ pub fn grade_quiz_submission(
     passing_score_pct: u32,
 ) -> Result<QuizGradeResult, EcosystemError> {
     if questions.is_empty() {
-        return Err(EcosystemError::Validation("Kuis belum memiliki pertanyaan".into()));
+        return Err(EcosystemError::Validation(
+            "Kuis belum memiliki pertanyaan".into(),
+        ));
     }
     if selected_indices.len() != questions.len() {
         return Err(EcosystemError::Validation(format!(
@@ -434,7 +436,9 @@ pub fn validate_marketing_workflow(def: &WorkflowDefinitionSpec) -> Result<(), E
                     .get("url")
                     .and_then(|v| v.as_str())
                     .ok_or_else(|| {
-                        EcosystemError::Validation("Node send_webhook membutuhkan config.url".into())
+                        EcosystemError::Validation(
+                            "Node send_webhook membutuhkan config.url".into(),
+                        )
                     })?;
                 validate_outbound_webhook_url(target)?;
             }

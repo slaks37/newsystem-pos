@@ -258,25 +258,61 @@ pub fn classify_product_category(original_name: &str, sector: &str) -> ProductCl
         .collect::<Vec<_>>()
         .join(" ");
 
-    let (cat, sub, conf) = if (normalized.contains("kopi") || normalized.contains("coffee") || normalized.contains("latte"))
-        && (normalized.contains("susu") || normalized.contains("milk") || normalized.contains("aren") || normalized.contains("latte"))
+    let (cat, sub, conf) = if (normalized.contains("kopi")
+        || normalized.contains("coffee")
+        || normalized.contains("latte"))
+        && (normalized.contains("susu")
+            || normalized.contains("milk")
+            || normalized.contains("aren")
+            || normalized.contains("latte"))
     {
         ("Minuman", "Kopi Susu", 9_400)
-    } else if normalized.contains("kopi") || normalized.contains("espresso") || normalized.contains("americano") || normalized.contains("tubruk") {
+    } else if normalized.contains("kopi")
+        || normalized.contains("espresso")
+        || normalized.contains("americano")
+        || normalized.contains("tubruk")
+    {
         ("Minuman", "Kopi Hitam & Seduh", 9_100)
-    } else if normalized.contains("teh") || normalized.contains("matcha") || normalized.contains("tea") {
+    } else if normalized.contains("teh")
+        || normalized.contains("matcha")
+        || normalized.contains("tea")
+    {
         ("Minuman", "Teh & Non-Kopi", 9_000)
-    } else if normalized.contains("roti") || normalized.contains("croissant") || normalized.contains("kue") || normalized.contains("cake") {
+    } else if normalized.contains("roti")
+        || normalized.contains("croissant")
+        || normalized.contains("kue")
+        || normalized.contains("cake")
+    {
         ("Makanan", "Bakery & Camilan", 8_900)
-    } else if normalized.contains("nasi") || normalized.contains("mie") || normalized.contains("ayam") || normalized.contains("bakso") {
+    } else if normalized.contains("nasi")
+        || normalized.contains("mie")
+        || normalized.contains("ayam")
+        || normalized.contains("bakso")
+    {
         ("Makanan", "Makanan Berat", 9_000)
-    } else if normalized.contains("cuci") && (sector == "laundry" || normalized.contains("kilo") || normalized.contains("setrika")) {
+    } else if normalized.contains("cuci")
+        && (sector == "laundry" || normalized.contains("kilo") || normalized.contains("setrika"))
+    {
         ("Jasa Laundry", "Cuci & Setrika", 9_300)
-    } else if normalized.contains("cuci") && (sector == "carwash" || normalized.contains("mobil") || normalized.contains("motor") || normalized.contains("wax")) {
+    } else if normalized.contains("cuci")
+        && (sector == "carwash"
+            || normalized.contains("mobil")
+            || normalized.contains("motor")
+            || normalized.contains("wax"))
+    {
         ("Otomotif", "Cuci & Detailing Kendaraan", 9_300)
-    } else if normalized.contains("potong") || normalized.contains("haircut") || normalized.contains("cukur") || normalized.contains("creambath") {
+    } else if normalized.contains("potong")
+        || normalized.contains("haircut")
+        || normalized.contains("cukur")
+        || normalized.contains("creambath")
+    {
         ("Perawatan Diri", "Potong & Perawatan Rambut", 9_200)
-    } else if normalized.contains("air mineral") || normalized.contains("aqua") || normalized.contains("minyak") || normalized.contains("beras") || normalized.contains("gula") {
+    } else if normalized.contains("air mineral")
+        || normalized.contains("aqua")
+        || normalized.contains("minyak")
+        || normalized.contains("beras")
+        || normalized.contains("gula")
+    {
         ("Sembako & Ritel", "Kebutuhan Harian", 8_800)
     } else {
         ("Lainnya", "Belum Terklasifikasi", 4_500)
@@ -428,7 +464,9 @@ pub fn generate_market_benchmark(
             target_gp += s.gross_profit_idr;
         }
         if s.analytics_opt_in {
-            let e = merchant_totals.entry(s.merchant_id.clone()).or_insert((0, 0));
+            let e = merchant_totals
+                .entry(s.merchant_id.clone())
+                .or_insert((0, 0));
             e.0 += s.revenue_idr;
             e.1 += s.gross_profit_idr;
         }
