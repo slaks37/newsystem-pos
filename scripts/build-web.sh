@@ -3,6 +3,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+BUILD_COMMIT="$(git rev-parse HEAD)"
+mkdir -p .wrangler
+rm -f .wrangler/build-web.commit
 
 if [ -n "${SSL_CERT_FILE:-}" ]; then
   export CARGO_HTTP_CAINFO="$SSL_CERT_FILE"
@@ -72,3 +75,7 @@ npx tailwindcss -i apps/web/styles/input.css -o apps/web/dist/styles.css --minif
 
 WASM_SIZE=$(wc -c < apps/web/dist/pkg/karsa_web_bg.wasm | tr -d ' ')
 echo "[karsa-web] Done! WASM size: ${WASM_SIZE} bytes -> apps/web/dist/"
+if [ "$PROFILE" = "release" ] && [ "$BUILD_COMMIT" = "$(git rev-parse HEAD)" ] &&
+  [ -z "$(git status --porcelain)" ]; then
+  printf '%s\n' "$BUILD_COMMIT" > .wrangler/build-web.commit
+fi

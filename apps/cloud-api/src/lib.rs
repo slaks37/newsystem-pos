@@ -186,8 +186,69 @@ async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
     }
 }
 
+fn private_qa_response(response: Response) -> Result<Response> {
+    let mut headers = response.headers().clone();
+    headers.set("Cache-Control", "private, no-store")?;
+    headers.set("X-Robots-Tag", "noindex, nofollow")?;
+    Ok(response.with_headers(headers))
+}
+
+fn qa_request_authorized(req: &Request, env: &Env) -> Result<bool> {
+    use sha2::{Digest, Sha256};
+
+    let url = req.url()?;
+    let Ok(host) = env.var("QA_HOST") else {
+        return Ok(false);
+    };
+    let Ok(secret) = env.secret("QA_ACCESS_SECRET") else {
+        return Ok(false);
+    };
+    let secret = secret.to_string();
+    if url.scheme() != "https"
+        || url.host_str() != Some(host.to_string().as_str())
+        || secret.len() < 32
+    {
+        return Ok(false);
+    }
+    let expected = Sha256::digest(secret.as_bytes());
+    let matches = |value: &str| karsa_security::constant_time_eq(&Sha256::digest(value), &expected);
+    if let Some(token) = req.headers().get("X-NewSystem-QA-Token")? {
+        return Ok(matches(&token));
+    }
+    Ok(req.headers().get("Cookie")?.is_some_and(|cookies| {
+        cookies.split(';').any(|cookie| {
+            cookie
+                .trim()
+                .strip_prefix("__Host-pos-qa=")
+                .is_some_and(matches)
+        })
+    }))
+}
+
 #[event(fetch)]
-async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
+async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    let app_env = env.var("APP_ENV").map(|value| value.to_string());
+    if !matches!(app_env.as_deref(), Ok("staging" | "sandbox")) {
+        return dispatch(req, env).await;
+    }
+    if !qa_request_authorized(&req, &env)? {
+        return private_qa_response(Response::error("Not found", 404)?);
+    }
+    if req.method() == Method::Get && req.path() == "/robots.txt" {
+        let mut response = Response::ok("User-agent: *\nDisallow: /\n")?;
+        response
+            .headers_mut()
+            .set("Content-Type", "text/plain; charset=utf-8")?;
+        return private_qa_response(response);
+    }
+    let response = dispatch(req, env).await?;
+    if response.status_code() == 101 {
+        return Ok(response);
+    }
+    private_qa_response(response)
+}
+
+async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
     let url = req.url()?;
     let path = url.path().to_string();
     let origin = origin_from_url(&url);
@@ -363,18 +424,46 @@ async fn handle_api_request(
         let version = env
             .var("APP_VERSION")
             .map(|v| v.to_string())
-            .unwrap_or_else(|_| "0.2.0".into());
+            .unwrap_or_else(|_| "0.3.0".into());
+        let environment = env
+            .var("APP_ENV")
+            .map(|v| v.to_string())
+            .unwrap_or_else(|_| "unconfigured".into());
+        let worker_version = env
+            .get_binding::<WorkerVersionMetadata>("CF_VERSION_METADATA")
+            .ok()
+            .map(|metadata| metadata.id());
         let _ = db
             .prepare("SELECT 1 AS ok")
             .first::<serde_json::Value>(None)
             .await
             .map_err(ApiFailure::from)?;
+        let has_migration_history = db
+            .prepare(
+                "SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'd1_migrations'",
+            )
+            .first::<i64>(Some("ok"))
+            .await
+            .map_err(ApiFailure::from)?
+            .is_some();
+        let schema_migration = if has_migration_history {
+            db.prepare("SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 1")
+                .first::<String>(Some("name"))
+                .await
+                .map_err(ApiFailure::from)?
+        } else {
+            None
+        };
         return json_response(
             200,
             &serde_json::json!({
                 "status": "ok",
                 "service": "new-system-pos",
                 "version": version,
+                "environment": environment,
+                "git_commit": option_env!("NEWSYSTEM_POS_BUILD_COMMIT"),
+                "worker_version": worker_version,
+                "schema_migration": schema_migration,
                 "server_time": now_utc_rfc3339(),
                 "d1_connected": true
             }),

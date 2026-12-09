@@ -1,0 +1,15 @@
+{
+  "account_id": "3944342a0882bdb5e02808d587dafa56",
+  "staging": {
+    "worker": "newsystem-pos-staging",
+    "host": "staging-pos.newsystem.space",
+    "database_name": "newsystem-pos-staging-db",
+    "database_id": "8835ccdc-300f-429e-8c2a-1c8879c93407"
+  },
+  "sandbox": {
+    "worker": "newsystem-pos-sandbox",
+    "host": "sandbox-pos.newsystem.space",
+    "database_name": "newsystem-pos-sandbox-db",
+    "database_id": "a8035791-6aaf-47ba-bdc8-f8e7b7394e37"
+  }
+}

@@ -3944,8 +3944,23 @@
             ]
           },
           "version": {
+            "type": "string"
+          },
+          "environment": {
             "type": "string",
-            "default": "Asia/Jakarta"
+            "description": "Configuration environment that served the request"
+          },
+          "git_commit": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "worker_version": {
+            "type": ["string", "null"],
+            "description": "Cloudflare Worker version identifier when available"
+          },
+          "schema_migration": {
+            "type": ["string", "null"],
+            "description": "Latest applied D1 migration filename when history exists"
           },
           "server_time": {
             "type": "string",

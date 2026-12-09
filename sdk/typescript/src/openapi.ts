@@ -1129,8 +1129,14 @@ export interface components {
             status: "ok";
             /** @enum {string} */
             service: "new-system-pos";
-            /** @default Asia/Jakarta */
             version: string;
+            /** @description Configuration environment that served the request */
+            environment?: string;
+            git_commit?: string | null;
+            /** @description Cloudflare Worker version identifier when available */
+            worker_version?: string | null;
+            /** @description Latest applied D1 migration filename when history exists */
+            schema_migration?: string | null;
             /** Format: date-time */
             server_time: string;
             d1_connected: boolean;
