@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "newsystem-pos"
+dynamic = ["version"]
+description = "Typed merchant REST SDK for New System POS"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.package-data]
+newsystem_pos = ["py.typed"]
+
+[tool.setuptools.dynamic]
+version = {attr = "newsystem_pos._version.__version__"}

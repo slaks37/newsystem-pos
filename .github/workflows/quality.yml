@@ -56,6 +56,8 @@ jobs:
           node scripts/run-check.mjs rust-unit npm run test:rust
           node scripts/run-check.mjs openapi npm run check:contract
           node scripts/run-check.mjs typescript npm run build:sdk
+          node scripts/run-check.mjs python-sdk-types bash scripts/run-python-sdk.sh sdk/python/generate_contract.py --check
+          node scripts/run-check.mjs python-sdk-unit bash scripts/run-python-sdk.sh -m unittest discover -s sdk/python/tests
       - name: Audit locked dependencies
         run: |
           node scripts/run-check.mjs cargo-audit cargo audit

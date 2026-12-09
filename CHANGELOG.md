@@ -1,5 +1,10 @@
 # Changelog
 
+## SDK Python 0.1.0
+
+- Tambah SDK merchant Python dengan 69 metode dan model dari kontrak OpenAPI, OAuth PKCE, rotasi refresh, pencabutan akses, paginasi dan penanganan retry yang dibatasi.
+- Siapkan paket wheel dan sumber serta uji lokal, Cloudflare sandbox dan CI.
+
 ## [0.9.0] — Kandidat pembayaran pemasok
 
 - Lihat total, pembayaran dan sisa utang dari setiap penerimaan pembelian dengan jurnal utang.

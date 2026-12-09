@@ -15,6 +15,7 @@ const checks = {
   'pos-concurrency': ['node', 'tests/integration/pos_concurrency.mjs'],
   'offline-browser': ['node', 'tests/e2e/phase1_browser_e2e.mjs'],
   'sdk-contract': ['npm', 'run', 'test:contract'],
+  'python-sdk-api': ['bash', 'scripts/run-python-sdk.sh', 'sdk/python/tests/api_contract_test.py'],
   'cashier-shifts': ['node', 'tests/integration/cashier_shifts.mjs'],
   'cashier-shifts-browser': ['node', 'tests/e2e/cashier_shifts.mjs'],
   'stocktake': ['node', 'tests/integration/stocktake.mjs'],

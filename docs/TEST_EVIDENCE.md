@@ -1,5 +1,11 @@
 # Bukti penerimaan New System POS
 
+## SDK merchant Python 0.1.0
+
+69 metode dan model Python dibuat dari kontrak OpenAPI 1.6. Sembilan tes unit memeriksa konfigurasi origin, redirection, metadata, retry aman, kunci idempotensi, PKCE, OAuth state dan progres kursor. Build menghasilkan wheel serta distribusi sumber.
+
+Fixture Python lulus pada Worker loopback dan melalui HTTPS menuju Cloudflare sandbox v0.9.0, Worker `407b195f-6b93-4115-9c48-63cb6c46fd02` serta SHA aplikasi `ac7bacecc5f326894c04c2d9f97cf5163409b486`. Alur fixture mencakup produk idempoten, kode PKCE satu kali, rotasi refresh, dua halaman transaksi, pembacaan stok/jurnal, penolakan hak tulis dan cabut koneksi. Persetujuan fixture memakai REST merchant. Consent browser diuji pada suite OpenAPI. Wheel belum dipublikasikan.
+
 ## Pembayaran pemasok 0.9.0
 
 Suite mencatat pembayaran bank parsial, dua upaya pelunasan serentak, referensi aktif ganda, pembalik dan pencatatan koreksi. Pengujian membandingkan saldo utang, jurnal akun bank/utang, audit dan isolasi cabang. Chrome menjalankan pembayaran parsial dan pembalik dari daftar penerimaan. OpenAPI 1.6 berisi 69 operasi. Suite P0 lokal lulus ke-20 pemeriksaan dan dry run binding sandbox.
