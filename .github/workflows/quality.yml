@@ -52,7 +52,7 @@ jobs:
       - name: Format, Clippy, units and contract
         run: |
           node scripts/run-check.mjs rustfmt cargo fmt --all -- --check
-          node scripts/run-check.mjs clippy-native cargo clippy --locked --workspace --all-targets -- -D clippy::correctness
+          node scripts/run-check.mjs clippy-native cargo clippy --locked --workspace --exclude karsa-web --all-targets -- -D clippy::correctness
           node scripts/run-check.mjs clippy-wasm cargo clippy --locked -p karsa-web -p karsa-cloud-api --target wasm32-unknown-unknown -- -D clippy::correctness
           node scripts/run-check.mjs rust-unit npm run test:rust
           node scripts/run-check.mjs openapi npm run check:contract
