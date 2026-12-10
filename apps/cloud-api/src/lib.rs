@@ -457,7 +457,7 @@ async fn handle_api_request(
         let version = env
             .var("APP_VERSION")
             .map(|v| v.to_string())
-            .unwrap_or_else(|_| "0.8.0".into());
+            .unwrap_or_else(|_| "0.12.0".into());
         let environment = env
             .var("APP_ENV")
             .map(|v| v.to_string())

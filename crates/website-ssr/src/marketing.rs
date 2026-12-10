@@ -152,7 +152,8 @@ impl SiteLink {
     fn valid(&self) -> bool {
         valid_text(&self.label, 55)
             && (ALLOWED_LINKS.contains(&self.path.as_str())
-                || pages().iter().any(|page| page.path == self.path))
+                || pages().iter().any(|page| page.path == self.path)
+                || crate::planning::paths().any(|path| path == self.path))
     }
 
     fn render(&self, class: &str) -> String {
@@ -182,6 +183,7 @@ const ALLOWED_LINKS: &[&str] = &[
     "/learn",
     "/tools",
     "/tools/kalkulator-hpp",
+    "/tools/kalkulator-margin",
     "/tools/kalkulator-restock",
     "/templates",
     "/blog",

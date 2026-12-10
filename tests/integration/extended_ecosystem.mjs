@@ -80,7 +80,8 @@ async function main() {
 
     const fnb = await reqRaw("GET", "/solutions/restoran");
     assert.equal(fnb.status, 200);
-    assert.match(fnb.text, /Aplikasi Kasir &amp; Sistem Bisnis untuk Restoran dan Kafe/);
+    assert.match(fnb.text, /<h1>Kasir Restoran &amp; Kafe<\/h1>/);
+    assert.match(fnb.text, /dapur, dan resep bahan masih dalam pengembangan/);
 
     const robots = await reqRaw("GET", "/robots.txt");
     assert.equal(robots.status, 200);
@@ -131,6 +132,38 @@ async function main() {
     assert.match(csv.headers.get("content-type"), /text\/csv/);
     assert.match(csv.text, /harga_satuan_idr/);
     return "HPP=Rp10.000, BEP=400 units, CSV template downloadable";
+  });
+
+  await step('Six public planning tools calculate deterministic estimates without merchant access', async () => {
+    const cases = [
+      ['cash-flow', {opening_cash_idr: 2_000_000, inflows_idr: 4_000_000, outflows_idr: 8_000_000},
+        {net_cash_flow_idr: -4_000_000, closing_cash_idr: -2_000_000, shortfall_idr: 2_000_000}],
+      ['cash-runway', {available_cash_idr: 30_000_000, monthly_inflows_idr: 8_000_000, monthly_outflows_idr: 12_000_000},
+        {monthly_burn_idr: 4_000_000, runway_months_x100: 750}],
+      ['revenue-target', {monthly_fixed_cost_idr: 10_000_000, target_operating_profit_idr: 5_000_000, contribution_margin_pct: 40},
+        {minimum_monthly_revenue_idr: 37_500_000, required_contribution_idr: 15_000_000}],
+      ['daily-sales-target', {monthly_revenue_target_idr: 30_000_000, average_ticket_idr: 50_000, trading_days: 26},
+        {minimum_daily_revenue_idr: 1_153_847, minimum_daily_transactions: 24}],
+      ['outlet-expansion', {setup_idr: 50_000_000, initial_stock_idr: 10_000_000, monthly_revenue_idr: 30_000_000,
+        monthly_fixed_cost_idr: 8_000_000, contribution_margin_pct: 40},
+        {initial_cost_idr: 60_000_000, projected_monthly_operating_profit_idr: 4_000_000, estimated_payback_months: 15}],
+      ['capital-requirement', {opening_cost_idr: 40_000_000, available_cash_idr: 15_000_000,
+        monthly_inflows_idr: 7_000_000, monthly_outflows_idr: 10_000_000, reserve_months: 3},
+        {operating_reserve_idr: 9_000_000, total_capital_needed_idr: 49_000_000, funding_gap_idr: 34_000_000}],
+    ];
+    for (const [tool, input, expected] of cases) {
+      const reply = await reqRaw('POST', '/api/v1/public/tools/' + tool, null, input);
+      assert.equal(reply.status, 200, reply.text);
+      assert.deepEqual(reply.json, expected);
+    }
+    const invalid = await reqRaw('POST', '/api/v1/public/tools/revenue-target', null, {
+      monthly_fixed_cost_idr: 10_000, target_operating_profit_idr: 0, contribution_margin_pct: 0,
+    });
+    assert.equal(invalid.status, 400);
+    const noDecline = await reqRaw('POST', '/api/v1/public/tools/cash-runway', null, {
+      available_cash_idr: 5_000, monthly_inflows_idr: 10_000, monthly_outflows_idr: 10_000,
+    });
+    assert.equal(noDecline.json.runway_months_x100, null);
   });
 
   // ==========================================================================
@@ -231,6 +264,8 @@ async function main() {
       (await reqRaw("POST", `/api/v1/content/${articleId}/transition`, editorTok, { target_status: "APPROVED" })).status,
       200
     );
+    const attemptedEdit = {title: "Draf setelah persetujuan", excerpt: "Uji peran", body_markdown: "Konten baru"};
+    assert.equal((await reqRaw("PUT", '/api/v1/content/' + articleId, writerTok, attemptedEdit)).status, 409);
     // Writer CANNOT publish approved article!
     assert.equal(
       (await reqRaw("POST", `/api/v1/content/${articleId}/transition`, writerTok, { target_status: "PUBLISHED" })).status,
@@ -246,6 +281,8 @@ async function main() {
     assert.match(pubPage.text, /Cara Menghitung HPP Kopi Susu Gula Aren v1/);
     assert.ok((await reqRaw("GET", "/sitemap.xml")).text.includes(`/blog/${articleSlug}`));
     assert.ok((await reqRaw("GET", "/rss.xml")).text.includes(articleSlug));
+
+    assert.equal((await reqRaw("PUT", '/api/v1/content/' + articleId, writerTok, attemptedEdit)).status, 403);
 
     // Edit v2 then restore v1 revision
     await reqRaw("PUT", `/api/v1/content/${articleId}`, editorTok, {

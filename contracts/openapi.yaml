@@ -1721,6 +1721,24 @@
                     },
                     {
                       "$ref": "#/components/schemas/CommissionResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CashFlowPlanResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CashRunwayResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RevenueTargetPlanResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DailySalesTargetPlanResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OutletExpansionPlanResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CapitalRequirementPlanResult"
                     }
                   ]
                 }
@@ -1750,7 +1768,13 @@
                 "margin",
                 "bep",
                 "reorder",
-                "commission"
+                "commission",
+                "cash-flow",
+                "cash-runway",
+                "revenue-target",
+                "daily-sales-target",
+                "outlet-expansion",
+                "capital-requirement"
               ]
             }
           }
@@ -1775,6 +1799,24 @@
                   },
                   {
                     "$ref": "#/components/schemas/CommissionInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CashFlowPlanInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CashRunwayInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RevenueTargetPlanInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DailySalesTargetPlanInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/OutletExpansionPlanInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CapitalRequirementPlanInput"
                   }
                 ]
               }
@@ -8199,6 +8241,315 @@
             "items": {
               "$ref": "#/components/schemas/GrowthTarget"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CashFlowPlanInput": {
+        "type": "object",
+        "required": [
+          "opening_cash_idr",
+          "inflows_idr",
+          "outflows_idr"
+        ],
+        "properties": {
+          "opening_cash_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "inflows_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "outflows_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          }
+        },
+        "additionalProperties": false
+      },
+      "CashFlowPlanResult": {
+        "type": "object",
+        "required": [
+          "net_cash_flow_idr",
+          "closing_cash_idr",
+          "shortfall_idr"
+        ],
+        "properties": {
+          "net_cash_flow_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "closing_cash_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shortfall_idr": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CashRunwayInput": {
+        "type": "object",
+        "required": [
+          "available_cash_idr",
+          "monthly_inflows_idr",
+          "monthly_outflows_idr"
+        ],
+        "properties": {
+          "available_cash_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "monthly_inflows_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "monthly_outflows_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          }
+        },
+        "additionalProperties": false
+      },
+      "CashRunwayResult": {
+        "type": "object",
+        "required": [
+          "monthly_burn_idr",
+          "runway_months_x100"
+        ],
+        "properties": {
+          "monthly_burn_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "runway_months_x100": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueTargetPlanInput": {
+        "type": "object",
+        "required": [
+          "monthly_fixed_cost_idr",
+          "target_operating_profit_idr",
+          "contribution_margin_pct"
+        ],
+        "properties": {
+          "monthly_fixed_cost_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "target_operating_profit_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "contribution_margin_pct": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "RevenueTargetPlanResult": {
+        "type": "object",
+        "required": [
+          "minimum_monthly_revenue_idr",
+          "required_contribution_idr"
+        ],
+        "properties": {
+          "minimum_monthly_revenue_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "required_contribution_idr": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DailySalesTargetPlanInput": {
+        "type": "object",
+        "required": [
+          "monthly_revenue_target_idr",
+          "average_ticket_idr",
+          "trading_days"
+        ],
+        "properties": {
+          "monthly_revenue_target_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "average_ticket_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "trading_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          }
+        },
+        "additionalProperties": false
+      },
+      "DailySalesTargetPlanResult": {
+        "type": "object",
+        "required": [
+          "minimum_daily_revenue_idr",
+          "minimum_daily_transactions"
+        ],
+        "properties": {
+          "minimum_daily_revenue_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minimum_daily_transactions": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OutletExpansionPlanInput": {
+        "type": "object",
+        "required": [
+          "setup_idr",
+          "initial_stock_idr",
+          "monthly_revenue_idr",
+          "monthly_fixed_cost_idr",
+          "contribution_margin_pct"
+        ],
+        "properties": {
+          "setup_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "initial_stock_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "monthly_revenue_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "monthly_fixed_cost_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "contribution_margin_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "OutletExpansionPlanResult": {
+        "type": "object",
+        "required": [
+          "initial_cost_idr",
+          "projected_monthly_operating_profit_idr",
+          "estimated_payback_months"
+        ],
+        "properties": {
+          "initial_cost_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "projected_monthly_operating_profit_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimated_payback_months": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CapitalRequirementPlanInput": {
+        "type": "object",
+        "required": [
+          "opening_cost_idr",
+          "available_cash_idr",
+          "monthly_inflows_idr",
+          "monthly_outflows_idr",
+          "reserve_months"
+        ],
+        "properties": {
+          "opening_cost_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "available_cash_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "monthly_inflows_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "monthly_outflows_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          },
+          "reserve_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          }
+        },
+        "additionalProperties": false
+      },
+      "CapitalRequirementPlanResult": {
+        "type": "object",
+        "required": [
+          "operating_reserve_idr",
+          "total_capital_needed_idr",
+          "funding_gap_idr"
+        ],
+        "properties": {
+          "operating_reserve_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_capital_needed_idr": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "funding_gap_idr": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false

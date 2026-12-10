@@ -9,7 +9,7 @@ pub fn render_content_studio_app() -> String {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>New System Pos Content Studio &amp; Marketing Automation</title>
+  <title>New System POS Content Studio &amp; Marketing Automation</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
@@ -141,7 +141,7 @@ pub fn render_platform_admin_app() -> String {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>New System Pos Platform Control Center</title>
+  <title>New System POS Platform Control Center</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
@@ -149,7 +149,7 @@ pub fn render_platform_admin_app() -> String {
     <div class="flex items-center gap-3">
       <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white font-bold text-xs">NS</span>
       <div>
-        <h1 class="text-sm font-bold">New System Pos Platform Control Center</h1>
+        <h1 class="text-sm font-bold">New System POS Platform Control Center</h1>
         <p class="text-xs text-slate-300">Pemisahan GMV vs Pendapatan Platform · Transaction Explorer Teraudit · Market Intelligence Privasi</p>
       </div>
     </div>

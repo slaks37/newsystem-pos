@@ -1,6 +1,6 @@
 {
-  "name": "New System Pos — Sistem Operasi Bisnis UMKM",
-  "short_name": "New System Pos",
+  "name": "New System POS — Sistem Operasi Bisnis UMKM",
+  "short_name": "New System POS",
   "description": "POS Offline-First, Inventori, Keuangan Double-Entry & Sinkronisasi Real-Time untuk UMKM Indonesia",
   "start_url": "/app",
   "display": "standalone",

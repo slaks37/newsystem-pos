@@ -64,6 +64,6 @@
   ],
   "vars": {
     "APP_ENV": "production",
-    "APP_VERSION": "0.8.0"
+    "APP_VERSION": "0.12.0"
   }
 }

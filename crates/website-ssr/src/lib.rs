@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 mod demo;
 mod marketing;
+mod planning;
 
 pub use demo::render_demo;
 pub use marketing::{
@@ -235,7 +236,7 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             "Fitur New System POS — POS Offline, Inventori, Akuntansi Double-Entry & MCP",
             "Pelajari fitur inti New System POS: kasir offline-first IndexedDB, sinkronisasi WebSocket real-time, buku mutasi stok, jurnal keuangan seimbang, dan remote MCP Server.",
             "/features",
-            "Satu Mesin Bisnis Terpadu, Bukan Sekadar Aplikasi Kasir",
+            "Kasir, Stok, dan Keuangan Usaha",
             "Setiap transaksi kasir otomatis menggerakkan buku stok, jurnal keuangan double-entry, dan laporan pemilik secara atomik.",
             r#"<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">POS Offline-First yang Tangguh</h2><p class="text-sm text-slate-600">Transaksi tunai tersimpan lokal di IndexedDB sebelum struk tampil, bertahan saat browser dimuat ulang, dan tersinkronisasi tepat satu kali (idempoten) ketika internet kembali.</p></div>
@@ -248,7 +249,7 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             "Solusi Industri UMKM — Restoran, Minimarket, Laundry, Carwash & Barbershop | New System POS",
             "Temukan konfigurasi New System POS untuk restoran, kafe, minimarket, laundry, carwash, dan barbershop di Indonesia.",
             "/solutions",
-            "Solusi Spesifik Sektor Usaha di Atas Satu Mesin Inti",
+            "Solusi Kasir untuk Lima Jenis Usaha",
             "Pilih jenis usaha saat mendaftar untuk menyesuaikan istilah dan satuan. Kelima jenis usaha memakai kasir tunai, pencatatan stok dan laporan inti.",
             r#"<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <a href="/solutions/restoran" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Restoran &amp; Kafe</h2><p class="text-sm text-slate-600 mt-1">Menu, HPP porsi, kasir offline cepat, dan laporan laba kotor harian.</p></a>
@@ -257,46 +258,6 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
               <a href="/solutions/carwash" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Carwash &amp; Detailing</h2><p class="text-sm text-slate-600 mt-1">Catat penjualan jasa cuci dan gunakan kalkulator komisi terpisah.</p></a>
               <a href="/solutions/barbershop" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Barbershop &amp; Salon</h2><p class="text-sm text-slate-600 mt-1">Katalog sesi perawatan, kontrol diskon berizin, dan laporan margin jasa.</p></a>
             </div>"#,
-        ),
-        "solutions/restoran" => (
-            "Aplikasi Kasir Restoran & Kafe Offline-First Indonesia | New System POS",
-            "Kelola kasir kafe, restoran, dan warung dengan HPP akurat, transaksi offline tahan putus internet, dan sinkronisasi multi-perangkat.",
-            "/solutions/restoran",
-            "Aplikasi Kasir & Sistem Bisnis untuk Restoran dan Kafe",
-            "Jaga kecepatan transaksi saat jam sibuk meski Wi-Fi terputus, sekaligus pantau HPP dan laba kotor per menu secara otomatis.",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p><strong>Tantangan umum F&amp;B:</strong> Koneksi internet tidak stabil di jam makan siang, HPP bahan baku tidak terhitung, dan sulit melacak selisih kas shift.</p><p><strong>Pendekatan New System POS:</strong> Setiap penjualan tunai tersimpan lokal terlebih dahulu, otomatis mencatat mutasi stok dan jurnal HPP ketika tersinkronisasi, serta mendukung kalkulator HPP dan BEP gratis.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Coba Mode F&amp;B Sekarang</a></div></div>"#,
-        ),
-        "solutions/minimarket" => (
-            "Aplikasi Kasir Minimarket & Toko Ritel Stok Teraudit | New System POS",
-            "Aplikasi kasir toko ritel dan minimarket dengan buku mutasi stok append-only, pencarian SKU/barcode cepat, dan rekonsiliasi neraca saldo.",
-            "/solutions/minimarket",
-            "Aplikasi Kasir & Kontrol Stok untuk Minimarket dan Ritel",
-            "Setiap unit yang keluar dari kasir tercatat permanen di buku mutasi inventori sehingga kebocoran stok lebih mudah dideteksi.",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p><strong>Keunggulan untuk Ritel:</strong> Pencarian SKU &amp; barcode lokal seketika dari IndexedDB, kontrol diskon dan perubahan harga berbasis peran (RBAC), serta rekonsiliasi otomatis saldo stok vs buku mutasi.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Ritel</a></div></div>"#,
-        ),
-        "solutions/laundry" => (
-            "Aplikasi Kasir Laundry Kiloan & Satuan Presisi | New System POS",
-            "Kelola bisnis laundry kiloan dengan perhitungan berat presisi (milli-unit), laporan kas harian, dan pencatatan transparan.",
-            "/solutions/laundry",
-            "Sistem Bisnis untuk Usaha Laundry Kiloan & Satuan",
-            "Hitung berat desimal seperti 2,35 kg secara akurat tanpa galat angka floating-point dan pantau arus kas masuk outlet.",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>New System POS menyimpan kuantitas dalam milli-unit integer sehingga berat cucian kiloan selalu dihitung presisi terhadap tarif Rupiah dan tercatat otomatis di jurnal keuangan.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Laundry</a></div></div>"#,
-        ),
-        "solutions/carwash" => (
-            "Aplikasi Kasir Carwash & Auto Detailing | New System POS",
-            "Atur paket cuci kendaraan, pantau omzet harian, dan kelola komisi karyawan secara transparan dengan New System POS.",
-            "/solutions/carwash",
-            "Sistem Operasi Bisnis untuk Carwash & Auto Detailing",
-            "Catat setiap paket cuci dan add-on dengan bukti struk, kontrol diskon kasir, dan visibilitas profitabilitas harian.",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>Dilengkapi kalkulator komisi tim, kontrol akses peran untuk mencegah diskon tanpa izin, serta akses laporan pemilik secara real-time.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Carwash</a></div></div>"#,
-        ),
-        "solutions/barbershop" => (
-            "Aplikasi Kasir Barbershop & Salon Modern | New System POS",
-            "Kelola transaksi layanan barbershop dan salon, catat produk ritel perawatan, serta pantau laba bersih usaha secara rapi.",
-            "/solutions/barbershop",
-            "Sistem Operasi Bisnis untuk Barbershop & Salon",
-            "Pisahkan pendapatan jasa dan produk ritel secara rapi di buku besar keuangan untuk mengetahui margin asli setiap layanan.",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>Bekerja cepat di tablet maupun ponsel Android saat jaringan tidak stabil, sekaligus menyinkronkan data ke pemilik secara langsung saat online.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Barbershop &amp; Salon</a></div></div>"#,
         ),
         "templates" => (
             "Pustaka Template Bisnis UMKM Gratis (CSV / Excel) | New System POS",
@@ -428,10 +389,11 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
 }
 
 pub fn render_tools_index(origin: &str) -> String {
-    let body = r#"<div class="mx-auto max-w-5xl px-4 py-12 space-y-8">
+    let body = format!(
+        r#"<div class="mx-auto max-w-5xl px-4 py-12 space-y-8">
   <div class="space-y-2">
     <h1 class="text-3xl font-extrabold text-slate-900">Kalkulator Bisnis UMKM Gratis</h1>
-    <p class="text-base text-slate-600">Seluruh perhitungan dijalankan dengan pustaka desimal tetap Rust — tanpa wajib login dan tanpa galat pembulatan.</p>
+    <p class="text-base text-slate-600">Pilih alat untuk menghitung biaya, merencanakan kas, dan menentukan target usaha.</p>
   </div>
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <a href="/tools/kalkulator-hpp" class="rounded-2xl border border-slate-200 bg-white p-6 hover:border-teal-600 transition space-y-1.5">
@@ -450,23 +412,29 @@ pub fn render_tools_index(origin: &str) -> String {
       <h2 class="text-lg font-bold text-slate-900">Kalkulator Restock &amp; Safety Stock</h2>
       <p class="text-sm text-slate-600">Cegah kehabisan stok dengan menghitung safety stock, reorder point, dan rekomendasi jumlah pembelian.</p>
     </a>
+    {}
   </div>
-</div>"#;
+</div>"#,
+        planning::render_cards()
+    );
 
     render_layout(
         origin,
         &PageMeta {
-            title: "Kalkulator Bisnis UMKM Gratis (HPP, Margin, BEP, Restock) | New System POS",
+            title: "Kalkulator Bisnis UMKM Gratis | New System POS",
             description: "Kumpulan kalkulator bisnis gratis berbasis Rust untuk UMKM Indonesia: Kalkulator HPP, Margin & Markup, Break-Even Point (BEP), dan Reorder Stok.",
             canonical_path: "/tools",
             og_type: "website",
             json_ld: None,
         },
-        body,
+        &body,
     )
 }
 
 pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
+    if let Some(page) = planning::render_page(origin, slug) {
+        return Some(page);
+    }
     let (title, desc, heading, problem, formula, api_path, form_html, js_payload) = match slug {
         "kalkulator-hpp" => (
             "Kalkulator HPP Produk & Saran Harga Jual Gratis | New System POS",
@@ -889,11 +857,6 @@ pub fn render_sitemap_xml(
         "/kasir-tanpa-internet",
         "/features",
         "/solutions",
-        "/solutions/restoran",
-        "/solutions/minimarket",
-        "/solutions/laundry",
-        "/solutions/carwash",
-        "/solutions/barbershop",
         "/demo",
         "/blog",
         "/news",
@@ -913,7 +876,11 @@ pub fn render_sitemap_xml(
         "/status",
     ];
     let mut urls = String::new();
-    for p in static_paths.into_iter().chain(marketing::public_paths()) {
+    for p in static_paths
+        .into_iter()
+        .chain(marketing::public_paths())
+        .chain(planning::paths())
+    {
         urls.push_str(&format!("  <url><loc>{base}{p}</loc></url>\n"));
     }
     for (prefix, slug, updated) in published_articles {

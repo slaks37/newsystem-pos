@@ -2,9 +2,11 @@
 //! Public Deterministic Calculators, Templates, and Rust SSR Website Routing.
 
 use karsa_business_tools::{
-    calculate_break_even_target, calculate_employee_commission, calculate_inventory_reorder,
-    calculate_product_cost, calculate_profit_margin, BreakEvenInput, CommissionInput,
-    ProductCostInput, ProfitMarginInput, ReorderPointInput,
+    calculate_break_even_target, calculate_capital_requirement, calculate_cash_flow,
+    calculate_cash_runway, calculate_daily_sales_target, calculate_employee_commission,
+    calculate_inventory_reorder, calculate_outlet_expansion, calculate_product_cost,
+    calculate_profit_margin, calculate_revenue_target, BreakEvenInput, CalculatorError,
+    CommissionInput, ProductCostInput, ProfitMarginInput, ReorderPointInput,
 };
 use karsa_ecosystem::{
     grade_quiz_submission, normalize_slug, validate_content_transition,
@@ -58,6 +60,17 @@ fn platform_to_marketing_role(role: PlatformRole) -> Result<MarketingRole, ApiFa
 // Public Deterministic Business Calculators & Downloadable Templates
 // ============================================================================
 
+fn run_planning<T: serde::de::DeserializeOwned, R: Serialize>(
+    body: serde_json::Value,
+    calculate: fn(&T) -> Result<R, CalculatorError>,
+) -> Result<serde_json::Value, ApiFailure> {
+    let input = serde_json::from_value(body)
+        .map_err(|_| ApiFailure::bad_request("Periksa kembali isian perencanaan"))?;
+    let result = calculate(&input).map_err(|error| ApiFailure::bad_request(error.to_string()))?;
+    serde_json::to_value(result)
+        .map_err(|_| ApiFailure::internal("Hasil kalkulator tidak tersedia"))
+}
+
 pub fn run_public_calculator(
     tool: &str,
     body: serde_json::Value,
@@ -98,6 +111,12 @@ pub fn run_public_calculator(
                 .map_err(|e| ApiFailure::bad_request(e.to_string()))?;
             Ok(serde_json::to_value(out).unwrap_or_default())
         }
+        "cash-flow" => run_planning(body, calculate_cash_flow),
+        "cash-runway" => run_planning(body, calculate_cash_runway),
+        "revenue-target" => run_planning(body, calculate_revenue_target),
+        "daily-sales-target" => run_planning(body, calculate_daily_sales_target),
+        "outlet-expansion" => run_planning(body, calculate_outlet_expansion),
+        "capital-requirement" => run_planning(body, calculate_capital_requirement),
         _ => Err(ApiFailure::not_found("Calculator not found")),
     }
 }
@@ -381,39 +400,63 @@ pub async fn update_article_content(
     if is_homepage(&existing) {
         return save_homepage_revision(db, actor, &existing, req).await;
     }
-    let next_ver = existing.version + 1;
+    match existing.status.as_str() {
+        "PUBLISHED" if !mrole.can_publish_content() => {
+            return Err(ApiFailure::forbidden(
+                "Peran Anda tidak boleh mengubah artikel yang tayang",
+            ));
+        }
+        "IN_REVIEW" | "APPROVED" | "SCHEDULED" | "ARCHIVED" => {
+            return Err(ApiFailure::conflict(
+                "Ubah status editorial sebelum menyunting artikel",
+            ));
+        }
+        _ => {}
+    }
+    if req
+        .expected_version
+        .is_some_and(|version| version != existing.version)
+    {
+        return Err(ApiFailure::conflict(
+            "Muat ulang sebelum menyunting versi artikel ini",
+        ));
+    }
+    if req.title.trim().is_empty() || req.body_markdown.trim().is_empty() {
+        return Err(ApiFailure::bad_request("Judul dan isi konten wajib diisi"));
+    }
     let rev_id = new_uuid_v7();
     let now = now_utc_rfc3339();
-
-    db.batch(vec![
+    let result = db.batch(vec![
         db.prepare(
-            "UPDATE content_items SET title = ?1, excerpt = ?2, body_markdown = ?3, seo_title = ?4, seo_description = ?5, version = ?6, updated_at = ?7 WHERE id = ?8",
-        )
-        .bind(&[
-            d1_str(req.title.trim()),
-            d1_str(req.excerpt.trim()),
-            d1_str(req.body_markdown.trim()),
-            d1_opt_str(req.seo_title.as_deref()),
-            d1_opt_str(req.seo_description.as_deref()),
-            d1_i64(next_ver),
-            d1_str(&now),
-            d1_str(content_id),
+            "INSERT INTO content_revisions (id, content_id, version, title, body_markdown, edited_by, created_at)
+             SELECT ?1, id, version + 1, ?2, ?3, ?4, ?5 FROM content_items
+             WHERE id = ?6 AND version = ?7 AND status = ?8",
+        ).bind(&[
+            d1_str(&rev_id), d1_str(req.title.trim()), d1_str(req.body_markdown.trim()),
+            d1_str(&actor.name), d1_str(&now), d1_str(content_id),
+            d1_i64(existing.version), d1_str(&existing.status),
         ])?,
         db.prepare(
-            "INSERT INTO content_revisions (id, content_id, version, title, body_markdown, edited_by, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        )
-        .bind(&[
-            d1_str(&rev_id),
-            d1_str(content_id),
-            d1_i64(next_ver),
-            d1_str(req.title.trim()),
-            d1_str(req.body_markdown.trim()),
-            d1_str(&actor.name),
-            d1_str(&now),
+            "UPDATE content_items SET title = ?1, excerpt = ?2, body_markdown = ?3, seo_title = ?4,
+              seo_description = ?5, version = version + 1, updated_at = ?6,
+              status = CASE WHEN status = 'UNPUBLISHED' THEN 'DRAFT' ELSE status END
+             WHERE id = ?7 AND version = ?8 AND status = ?9",
+        ).bind(&[
+            d1_str(req.title.trim()), d1_str(req.excerpt.trim()), d1_str(req.body_markdown.trim()),
+            d1_opt_str(req.seo_title.as_deref()), d1_opt_str(req.seo_description.as_deref()),
+            d1_str(&now), d1_str(content_id), d1_i64(existing.version), d1_str(&existing.status),
         ])?,
-    ])
-    .await?;
+    ]).await?;
+    if result
+        .last()
+        .and_then(|row| row.meta().ok().flatten())
+        .and_then(|meta| meta.changes)
+        != Some(1)
+    {
+        return Err(ApiFailure::conflict(
+            "Artikel berubah. Muat ulang dan coba lagi",
+        ));
+    }
 
     get_content_by_id(db, content_id).await
 }

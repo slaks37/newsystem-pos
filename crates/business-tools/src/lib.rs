@@ -2,6 +2,9 @@
 //! Used identically by the public SEO tools (`/tools/*`), Business OS, and MCP tools.
 //! Zero binary floating-point arithmetic; all assumptions explicitly reported.
 
+mod planning;
+pub use planning::*;
+
 use karsa_shared_types::MoneyIdr;
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::{Decimal, RoundingStrategy};

@@ -72,7 +72,7 @@
     {
       "kind": "tools",
       "title": "Keputusan yang baik dimulai dari angka yang tepat.",
-      "body": "Hitung HPP, margin, titik impas, dan kebutuhan stok dengan alat bisnis gratis.",
+      "body": "Gunakan kalkulator gratis untuk menghitung HPP, merencanakan arus kas, atau menguji skenario ekspansi.",
       "action": {"label": "Buka Kalkulator Bisnis", "path": "/tools"}
     },
     {

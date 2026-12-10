@@ -667,5 +667,140 @@
         "path": "/developers"
       }
     ]
+  },
+  {
+    "path": "/solutions/restoran",
+    "title": "Aplikasi Kasir Restoran & Kafe Gratis | New System POS",
+    "description": "Gunakan kasir tunai untuk menu dan minuman, catat HPP per porsi, dan periksa hasil shift.",
+    "heading": "Kasir Restoran & Kafe",
+    "intro": "Gunakan kasir tunai untuk menu dan minuman, catat HPP per porsi, dan periksa hasil shift.",
+    "details": [
+      {
+        "title": "Siapkan menu",
+        "body": "Buat produk untuk tiap menu, isi harga jual dan HPP per porsi. Kasir bisa menjual beberapa porsi dalam satu struk."
+      },
+      {
+        "title": "Cocokkan hasil shift",
+        "body": "Buka kas, catat penjualan tunai lalu cocokkan saldo akhir dan stok yang tersinkron. Menu meja, dapur, dan resep bahan masih dalam pengembangan."
+      }
+    ],
+    "links": [
+      {
+        "label": "Coba Kasir",
+        "path": "/demo"
+      },
+      {
+        "label": "Hitung HPP per Porsi",
+        "path": "/tools/kalkulator-hpp"
+      }
+    ]
+  },
+  {
+    "path": "/solutions/minimarket",
+    "title": "Aplikasi Kasir Retail & Minimarket Gratis | New System POS",
+    "description": "Cari produk memakai SKU atau barcode, catat penjualan, dan cocokkan stok fisik dengan saldo sistem.",
+    "heading": "Kasir Retail & Minimarket",
+    "intro": "Cari produk memakai SKU atau barcode, catat penjualan, dan cocokkan stok fisik dengan saldo sistem.",
+    "details": [
+      {
+        "title": "Catat barang masuk",
+        "body": "Tambahkan pemasok dan buat pesanan pembelian. Penerimaan penuh atas pesanan yang disetujui mencatat kenaikan stok serta biaya rata-rata."
+      },
+      {
+        "title": "Periksa persediaan",
+        "body": "Gunakan stok opname untuk mencatat hasil hitung dan memeriksa selisih sebelum posting. Varian, batch dan konversi satuan masih dalam pengembangan."
+      }
+    ],
+    "links": [
+      {
+        "label": "Coba Kasir",
+        "path": "/demo"
+      },
+      {
+        "label": "Rencanakan Restok",
+        "path": "/tools/kalkulator-restock"
+      }
+    ]
+  },
+  {
+    "path": "/solutions/laundry",
+    "title": "Aplikasi Kasir Laundry Gratis | New System POS",
+    "description": "Gunakan satuan kilogram untuk laundry kiloan dan satuan layanan untuk cuci sepatu atau selimut.",
+    "heading": "Kasir Laundry",
+    "intro": "Gunakan satuan kilogram untuk laundry kiloan dan satuan layanan untuk cuci sepatu atau selimut.",
+    "details": [
+      {
+        "title": "Catat berat dan tarif",
+        "body": "Atur tarif dalam katalog, lalu isi berat atau jumlah layanan. Struk menampilkan kuantitas dan harga transaksi."
+      },
+      {
+        "title": "Cocokkan kas harian",
+        "body": "Periksa transaksi tunai dan retur pada akhir shift. Status cucian, label pesanan dan notifikasi pelanggan sedang dikembangkan."
+      }
+    ],
+    "links": [
+      {
+        "label": "Coba Kasir",
+        "path": "/demo"
+      },
+      {
+        "label": "Hitung Target Harian",
+        "path": "/tools/kalkulator-target-harian"
+      }
+    ]
+  },
+  {
+    "path": "/solutions/carwash",
+    "title": "Aplikasi Kasir Carwash & Detailing Gratis | New System POS",
+    "description": "Buat katalog paket cuci, detailing dan layanan tambahan untuk dicatat dalam satu struk.",
+    "heading": "Kasir Carwash & Detailing",
+    "intro": "Buat katalog paket cuci, detailing dan layanan tambahan untuk dicatat dalam satu struk.",
+    "details": [
+      {
+        "title": "Pisahkan pilihan jasa",
+        "body": "Buat layanan sebagai item katalog dengan harga dan biaya. Tambahkan layanan pilihan pelanggan dan gunakan diskon sesuai izin peran."
+      },
+      {
+        "title": "Evaluasi hasil shift",
+        "body": "Gunakan struk dan laporan biaya untuk meninjau pekerjaan harian. Identitas kendaraan, antrean dan pekerjaan tim sedang dikembangkan."
+      }
+    ],
+    "links": [
+      {
+        "label": "Coba Kasir",
+        "path": "/demo"
+      },
+      {
+        "label": "Hitung Target Omzet",
+        "path": "/tools/kalkulator-target-omzet"
+      }
+    ]
+  },
+  {
+    "path": "/solutions/barbershop",
+    "title": "Aplikasi Kasir Barbershop & Salon Gratis | New System POS",
+    "description": "Catat layanan potong, perawatan, dan produk retail dalam kasir tunai yang sama.",
+    "heading": "Kasir Barbershop & Salon",
+    "intro": "Catat layanan potong, perawatan, dan produk retail dalam kasir tunai yang sama.",
+    "details": [
+      {
+        "title": "Atur jasa dan produk",
+        "body": "Buat item katalog untuk setiap jasa dan produk. Pemilik bisa menggunakan catatan harga dan HPP untuk memeriksa margin item."
+      },
+      {
+        "title": "Siapkan pengelolaan tim",
+        "body": "Bedakan hak owner dan kasir. Jadwal booking, profil pelanggan dan komisi tim sedang dikembangkan."
+      }
+    ],
+    "links": [
+      {
+        "label": "Coba Kasir",
+        "path": "/demo"
+      },
+      {
+        "label": "Hitung Margin Jasa",
+        "path": "/tools/kalkulator-margin"
+      }
+    ]
   }
 ]

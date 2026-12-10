@@ -2148,6 +2148,82 @@ export interface components {
             first_sale: components["schemas"]["FirstSaleAchievement"] | null;
             targets: components["schemas"]["GrowthTarget"][];
         };
+        CashFlowPlanInput: {
+            opening_cash_idr: number;
+            inflows_idr: number;
+            outflows_idr: number;
+        };
+        CashFlowPlanResult: {
+            /** Format: int64 */
+            net_cash_flow_idr: number;
+            /** Format: int64 */
+            closing_cash_idr: number;
+            /** Format: int64 */
+            shortfall_idr: number;
+        };
+        CashRunwayInput: {
+            available_cash_idr: number;
+            monthly_inflows_idr: number;
+            monthly_outflows_idr: number;
+        };
+        CashRunwayResult: {
+            /** Format: int64 */
+            monthly_burn_idr: number;
+            /** Format: int64 */
+            runway_months_x100: number | null;
+        };
+        RevenueTargetPlanInput: {
+            monthly_fixed_cost_idr: number;
+            target_operating_profit_idr: number;
+            contribution_margin_pct: number;
+        };
+        RevenueTargetPlanResult: {
+            /** Format: int64 */
+            minimum_monthly_revenue_idr: number;
+            /** Format: int64 */
+            required_contribution_idr: number;
+        };
+        DailySalesTargetPlanInput: {
+            monthly_revenue_target_idr: number;
+            average_ticket_idr: number;
+            trading_days: number;
+        };
+        DailySalesTargetPlanResult: {
+            /** Format: int64 */
+            minimum_daily_revenue_idr: number;
+            /** Format: int64 */
+            minimum_daily_transactions: number;
+        };
+        OutletExpansionPlanInput: {
+            setup_idr: number;
+            initial_stock_idr: number;
+            monthly_revenue_idr: number;
+            monthly_fixed_cost_idr: number;
+            contribution_margin_pct: number;
+        };
+        OutletExpansionPlanResult: {
+            /** Format: int64 */
+            initial_cost_idr: number;
+            /** Format: int64 */
+            projected_monthly_operating_profit_idr: number;
+            /** Format: int64 */
+            estimated_payback_months: number | null;
+        };
+        CapitalRequirementPlanInput: {
+            opening_cost_idr: number;
+            available_cash_idr: number;
+            monthly_inflows_idr: number;
+            monthly_outflows_idr: number;
+            reserve_months: number;
+        };
+        CapitalRequirementPlanResult: {
+            /** Format: int64 */
+            operating_reserve_idr: number;
+            /** Format: int64 */
+            total_capital_needed_idr: number;
+            /** Format: int64 */
+            funding_gap_idr: number;
+        };
     };
     responses: {
         /** @description Masukan tidak valid */
@@ -3118,13 +3194,13 @@ export interface operations {
             header?: never;
             path: {
                 /** @description Jenis kalkulator */
-                tool: "hpp" | "margin" | "bep" | "reorder" | "commission";
+                tool: "hpp" | "margin" | "bep" | "reorder" | "commission" | "cash-flow" | "cash-runway" | "revenue-target" | "daily-sales-target" | "outlet-expansion" | "capital-requirement";
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProductCostInput"] | components["schemas"]["ProfitMarginInput"] | components["schemas"]["BreakEvenInput"] | components["schemas"]["ReorderPointInput"] | components["schemas"]["CommissionInput"];
+                "application/json": components["schemas"]["ProductCostInput"] | components["schemas"]["ProfitMarginInput"] | components["schemas"]["BreakEvenInput"] | components["schemas"]["ReorderPointInput"] | components["schemas"]["CommissionInput"] | components["schemas"]["CashFlowPlanInput"] | components["schemas"]["CashRunwayInput"] | components["schemas"]["RevenueTargetPlanInput"] | components["schemas"]["DailySalesTargetPlanInput"] | components["schemas"]["OutletExpansionPlanInput"] | components["schemas"]["CapitalRequirementPlanInput"];
             };
         };
         responses: {
@@ -3136,7 +3212,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductCostResult"] | components["schemas"]["ProfitMarginResult"] | components["schemas"]["BreakEvenResult"] | components["schemas"]["ReorderPointResult"] | components["schemas"]["CommissionResult"];
+                    "application/json": components["schemas"]["ProductCostResult"] | components["schemas"]["ProfitMarginResult"] | components["schemas"]["BreakEvenResult"] | components["schemas"]["ReorderPointResult"] | components["schemas"]["CommissionResult"] | components["schemas"]["CashFlowPlanResult"] | components["schemas"]["CashRunwayResult"] | components["schemas"]["RevenueTargetPlanResult"] | components["schemas"]["DailySalesTargetPlanResult"] | components["schemas"]["OutletExpansionPlanResult"] | components["schemas"]["CapitalRequirementPlanResult"];
                 };
             };
             400: components["responses"]["Error400"];

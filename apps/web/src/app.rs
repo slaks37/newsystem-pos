@@ -854,7 +854,7 @@ fn AuthScreen() -> impl IntoView {
                         {move || if busy.get() {
                             "Memproses..."
                         } else if mode_register.get() {
-                            "Mulai Gunakan New System Pos"
+                            "Mulai Gunakan New System POS"
                         } else {
                             "Masuk ke Outlet"
                         }}
@@ -1369,8 +1369,20 @@ fn CashierView() -> impl IntoView {
                     if list.is_empty() {
                         view! {
                             <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
-                                <p class="text-sm font-semibold text-slate-700">"Belum ada produk di katalog lokal"</p>
-                                <p class="text-xs text-slate-500">"Tambahkan produk di tab Produk & Stok untuk mulai bertransaksi."</p>
+                                <p class="text-sm font-semibold text-slate-700">
+                                    {if state.products.get().is_empty() { "Belum ada produk di katalog lokal" } else { "Produk tidak ditemukan" }}
+                                </p>
+                                {(state.products.get().is_empty()
+                                    && state.auth.get().is_some_and(|auth| auth.role.has_permission(Permission::CatalogWrite)))
+                                    .then(|| view! {
+                                        <button type="button" class="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold"
+                                            on:click=move |_| state.active_tab.set(ActiveTab::Catalog)>
+                                            "Tambahkan produk pertama"
+                                        </button>
+                                    })}
+                                {state.products.get().is_empty().then(|| view! {
+                                    <p class="text-xs text-slate-500">"Muat katalog saat tersambung untuk mulai bertransaksi."</p>
+                                })}
                             </div>
                         }.into_any()
                     } else {
@@ -1984,7 +1996,7 @@ fn TransactionsView() -> impl IntoView {
                                                             let Some(auth) = state.auth.get_untracked() else { return; };
                                                             let req = RefundSaleRequest {
                                                                 idempotency_key: new_uuid_v7(),
-                                                                reason: "Refund resmi melalui New System Pos".into(),
+                                                                reason: "Refund resmi melalui New System POS".into(),
                                                             };
                                                             let sid = tx_id_refund.clone();
                                                             spawn_local(async move {
