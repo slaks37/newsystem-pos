@@ -77,7 +77,11 @@ try {
   assert.equal(await receipt.getByRole('link').getAttribute('href'), '/app');
   assert.deepEqual(apiRequests, [], 'A demo may not call merchant APIs');
   await page.goto(new URL('/tools/kalkulator-target-omzet', target.base).href);
-  await page.getByRole('button', { name: 'Hitung Simulasi' }).click();
+  const [calculation] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/public/tools/revenue-target'),
+    page.getByRole('button', { name: 'Hitung Simulasi' }).click(),
+  ]);
+  assert.equal(calculation.status(), 200);
   const result = page.getByRole('region', { name: 'Hasil simulasi' });
   await result.waitFor();
   assert.match(await result.innerText(), /37\.500\.000/);

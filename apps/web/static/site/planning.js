@@ -30,11 +30,12 @@
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload),
-        credentials: 'omit',
+        credentials: 'same-origin',
         signal: AbortSignal.timeout(12_000),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Perhitungan belum tersedia.');
+      const contentType = response.headers.get('Content-Type') ?? '';
+      const data = contentType.includes('application/json') ? await response.json() : null;
+      if (!response.ok || !data) throw new Error(data?.message || 'Perhitungan belum tersedia.');
       for (const field of result.querySelectorAll('[data-result]')) {
         field.textContent = renderValue(data[field.dataset.result], field.dataset.unit);
       }
