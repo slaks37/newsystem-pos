@@ -1,10 +1,10 @@
 (() => {
   const productsBySector = {
-    food: [['Es Kopi Susu', 25000], ['Roti Bakar', 18000], ['Nasi Ayam', 32000]],
-    retail: [['Beras 1 kg', 17000], ['Minyak 1 L', 21000], ['Gula 1 kg', 18500]],
-    laundry: [['Cuci Setrika per Kg', 9000], ['Cuci Sepatu', 40000], ['Cuci Selimut', 30000]],
-    carwash: [['Cuci Mobil', 55000], ['Cuci Motor', 18000], ['Vakum Interior', 35000]],
-    salon: [['Potong Rambut', 45000], ['Keramas', 25000], ['Paket Potong & Keramas', 62000]],
+    food: [['Es Kopi Susu', 25000n], ['Roti Bakar', 18000n], ['Nasi Ayam', 32000n]],
+    retail: [['Beras 1 kg', 17000n], ['Minyak 1 L', 21000n], ['Gula 1 kg', 18500n]],
+    laundry: [['Cuci Setrika per Kg', 9000n], ['Cuci Sepatu', 40000n], ['Cuci Selimut', 30000n]],
+    carwash: [['Cuci Mobil', 55000n], ['Cuci Motor', 18000n], ['Vakum Interior', 35000n]],
+    salon: [['Potong Rambut', 45000n], ['Keramas', 25000n], ['Paket Potong & Keramas', 62000n]],
   };
   const id = (name) => document.getElementById('demo-' + name);
   const el = (tag, text) => {
@@ -23,9 +23,9 @@
   const products = () => productsBySector[sector.value];
   const items = () => [...quantities].map(([index, quantity]) => {
     const [name, price] = products()[index];
-    return { index, name, quantity, subtotal: price * quantity };
+    return { index, name, quantity, subtotal: price * BigInt(quantity) };
   });
-  const total = () => items().reduce((sum, item) => sum + item.subtotal, 0);
+  const total = () => items().reduce((sum, item) => sum + item.subtotal, 0n);
 
   function renderCart(focusIndex, focusAction) {
     id('empty').hidden = quantities.size > 0;
@@ -94,9 +94,9 @@
 
   id('pay').addEventListener('submit', (event) => {
     event.preventDefault();
-    const amount = cash.valueAsNumber;
+    const amount = /^\d{1,9}$/.test(cash.value) ? BigInt(cash.value) : null;
     const sales = total();
-    if (quantities.size === 0 || !Number.isSafeInteger(amount) || amount < sales) {
+    if (quantities.size === 0 || amount === null || amount < sales) {
       message.textContent = 'Masukkan uang tunai minimal ' + format.format(sales) + '.';
       cash.focus();
       return;

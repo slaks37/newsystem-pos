@@ -1028,7 +1028,7 @@ async function main() {
     console.log('Platform role-change revocation passed.');
   }
 
-  console.log(`\nALL ${passed}/${hosted ? 8 : 10} SECTION 53 EXTENDED ECOSYSTEM ACCEPTANCE SUITES PASSED!\n`);
+  console.log(`\n${passed} SECTION 53 EXTENDED ECOSYSTEM ACCEPTANCE SUITES PASSED!\n`);
 }
 
 main().catch((err) => {
