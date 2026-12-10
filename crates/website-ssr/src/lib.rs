@@ -464,15 +464,12 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>Bekerja cepat di tablet maupun ponsel Android saat jaringan tidak stabil, sekaligus menyinkronkan data ke pemilik secara langsung saat online.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Barbershop &amp; Salon</a></div></div>"#,
         ),
         "pricing" => (
-            "Model Paket & Transparansi Infrastruktur | New System Pos",
-            "Informasi transparan mengenai fase uji coba gratis (pilot), kebijakan ekspor data, dan struktur paket New System Pos yang berkembang mengikuti skala usaha.",
+            "Aplikasi Kasir Gratis untuk UMKM | New System POS",
+            "Gunakan New System POS gratis untuk mencatat penjualan tunai, mengelola stok, dan melihat laporan usaha.",
             "/pricing",
-            "Mulai Tanpa Beban, Tumbuh Sesuai Skala Bisnis Anda",
-            "New System Pos dibangun dengan arsitektur hemat biaya (Cloudflare Free-first). Harga komersial final ditetapkan berdasarkan kebutuhan outlet dan volume transaksi tanpa mengunci keamanan atau ekspor data Anda.",
-            r#"<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="rounded-2xl border border-teal-200 bg-white p-6 space-y-2"><div class="text-xs font-bold uppercase text-teal-700">Pilot UMKM (Aktif Saat Ini)</div><h2 class="text-xl font-bold text-slate-900">Akses Awal Gratis</h2><p class="text-sm text-slate-600">Mencakup POS offline-first, buku mutasi stok, akuntansi double-entry, sinkronisasi multi-perangkat, kalkulator gratis, dan koneksi MCP baca-saja.</p><a href="/app" class="inline-block mt-2 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Daftar Akun Pilot</a></div>
-              <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><div class="text-xs font-bold uppercase text-slate-500">Multi-Cabang &amp; Skala Tinggi (Segera Hadir)</div><h2 class="text-xl font-bold text-slate-900">Paket Komersial Terkonfigurasi</h2><p class="text-sm text-slate-600">Dirancang untuk volume transaksi tinggi, konsolidasi multi-cabang, integrasi QRIS resmi, dan kuota otomasi lanjutan. Keamanan inti dan ekspor data tetap terjaga di semua tingkatan.</p></div>
-            </div>"#,
+            "Aplikasi Kasir Gratis",
+            "Catat penjualan tunai, kelola stok, dan pantau laporan usaha dalam satu aplikasi.",
+            r#"<a href="/app" class="inline-block rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition">Mulai Gratis</a>"#,
         ),
         "templates" => (
             "Pustaka Template Bisnis UMKM Gratis (CSV / Excel) | New System Pos",
@@ -1164,6 +1161,21 @@ mod tests {
 
         let xss = escape_html("<script>alert('x')</script>");
         assert_eq!(xss, "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;");
+    }
+
+    #[test]
+    fn pricing_page_offers_free_access() {
+        let html = render_static_marketing_page("https://pos.newsystem.space", "pricing").unwrap();
+
+        assert!(html.contains("Aplikasi Kasir Gratis untuk UMKM"));
+        assert!(
+            html.contains(r#"<link rel="canonical" href="https://pos.newsystem.space/pricing" />"#)
+        );
+        assert!(html
+            .lines()
+            .any(|line| { line.contains(r#"href="/app""#) && line.contains(">Mulai Gratis</a>") }));
+        assert!(!html.contains("Paket Komersial"));
+        assert!(!html.contains("QRIS"));
     }
 
     #[test]
