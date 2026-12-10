@@ -40,3 +40,8 @@ erDiagram
 ## 3. PostgreSQL Migration Portability
 
 All D1 migrations (`infrastructure/migrations/0001_initial_schema.sql`) use standard SQL types (`TEXT`, `INTEGER`, `CHECK`, `UNIQUE`, `FOREIGN KEY`) and avoid proprietary SQLite extensions, enabling deterministic translation to PostgreSQL (`BIGINT`, `TIMESTAMPTZ`, `UUID`) when a deployment outgrows D1 limits.
+
+## Migrasi Growth dan website
+
+- `0014_website_homepage.sql` menambah pointer revisi beranda yang aktif pada `content_items`. Draf, peran dan riwayat tetap memakai tabel editorial yang ada.
+- `0015_merchant_growth.sql` menambah `growth_daily_sales`, `growth_xp_ledger` dan `growth_targets`. Metrik penjualan terkonfirmasi mengikuti hari WIB. Satu transaksi penjualan atau retur memelihara proyeksi pada transaksi D1 yang sama. Target dibuat dengan kunci idempotensi per tenant. [Growth Engine](GROWTH_ENGINE.md)

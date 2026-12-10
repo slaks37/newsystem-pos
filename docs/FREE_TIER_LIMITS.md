@@ -39,3 +39,7 @@ Alert thresholds configured at **50%**, **75%**, **90%**, and **100%** of daily 
 1. Clients seamlessly continue Mode C offline cash POS & IndexedDB persistence.
 2. UI displays explicit `Kapasitas Cloud Terbatas / Service Capacity Limited` status banner.
 3. Nonessential sync/analytics pause; transactions remain durably queued and auto-sync when quota resets or service recovers.
+
+## Kandidat Growth
+
+Proyeksi harian menambah pembaruan terindeks pada penjualan tunai serta retur. First Sale menambah ledger satu kali per merchant. Bacaan dashboard dibatasi pada rentang WIB dan hingga 20 target aktif. Ukur konsumsi rows read, rows written, durasi Worker dan kegagalan sinkronisasi sebelum menambah outlet. Migrasi 0015 membaca penjualan historis pada saat pengisian awal. Cocokkan volume dan waktu migrasi saat menyiapkan persetujuan produksi. [Harga D1](https://developers.cloudflare.com/d1/platform/pricing/) · [Batas D1](https://developers.cloudflare.com/d1/platform/limits/)

@@ -21,3 +21,7 @@ Per 9 Desember 2026 nama persis `newsystem-pos-sdk`, `@newsystem/pos-sdk`, `news
 Gunakan token sesi merchant dengan hak kasir. Metode Rust dan TypeScript mencakup daftar shift, laporan per shift, buka, setor/tarik, tutup, dan persetujuan selisih. Gunakan penunjuk halaman dari respons untuk riwayat selanjutnya dan UUID yang sama ketika mengulang perintah yang sama. Supervisor atau pengelola dapat melihat shift lain pada cabangnya dan menyetujui selisih dari kasir yang berbeda.
 
 Kas yang diharapkan memakai saldo awal ditambah penjualan dan setoran kemudian dikurangi refund dan penarikan. Entri tunai setelah tutup tampil terpisah. Saldo fisik, perhitungan saat tutup dan persetujuan tetap tersimpan untuk audit. [Kontrak OpenAPI](../contracts/openapi.yaml)
+
+## Growth
+
+SDK Rust dan TypeScript menyediakan operasi profil pertumbuhan, pembuatan target dan pengarsipan target. Gunakan sesi pemilik merchant. Pertahankan kunci idempotensi beserta payload saat mengulang pembuatan target. Respons profil menyertakan periode WIB, bukti penjualan pertama dan nilai target terkonfirmasi. [OpenAPI](../contracts/openapi.yaml) · [Growth Engine](GROWTH_ENGINE.md)

@@ -1,5 +1,7 @@
 # KarsaOS — Development Roadmap & Known Limitations
 
+Arah pengembangan Business Growth mengikuti [Master Implementation Plan](MASTER_IMPLEMENTATION_PLAN.md). Matriks di bawah mencatat rancangan POS sebelum fase tersebut.
+
 ## Roadmap Status
 
 | Phase | Scope | Status |

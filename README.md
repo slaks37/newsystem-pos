@@ -16,6 +16,8 @@ Buka `http://127.0.0.1:8797/app`. Untuk suite penerimaan lengkap jalankan `npm r
 
 ## Dokumentasi
 
+- [Master Implementation Plan](docs/MASTER_IMPLEMENTATION_PLAN.md), [Growth Engine](docs/GROWTH_ENGINE.md) dan [model produk gratis](docs/PRODUCT_VISION.md)
+
 - [Audit repository](docs/REPOSITORY_AUDIT.md) dan [matriks fitur EPOS](docs/EPOS_FEATURE_PARITY.md)
 - [Remediasi keamanan](docs/SECURITY_REMEDIATION.md) dan [Pusat Kendali Platform](docs/PLATFORM_ADMIN.md)
 - [Kontrak OpenAPI](contracts/openapi.yaml), [gateway integrasi](docs/INTEGRATION_ARCHITECTURE.md) dan [SDK](docs/SDK_GUIDE.md)

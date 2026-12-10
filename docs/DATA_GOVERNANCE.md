@@ -25,3 +25,7 @@ KarsaOS separates processing purposes and records merchant opt-in preferences in
 - **Small-Cell Suppression**: Every category trend or benchmark cell requires `distinct_opted_in_merchants >= MIN_COHORT_SIZE` (default `5`). Cohorts below threshold are suppressed (`suppressed: true`, counts/values omitted) to prevent competitor re-identification.
 - **PII Masking**: Transaction Explorer masks email addresses and omits unnecessary personal fields; raw payment credentials are never stored.
 - **Privileged Audit Trail**: Every privileged view of merchant transactions logs `(actor_id, role, purpose, merchant_id, entity_id, grant_id, timestamp)` into immutable `privileged_access_logs`.
+
+## Data pertumbuhan dan kemitraan
+
+Ringkasan Growth dan target berada dalam ruang pemilik merchant. First Sale menyimpan sumber bukti yang telah disinkronkan. Ruang publik memakai data simulasi tersendiri. Data Growth masuk ke pemrosesan operasional untuk merchant sendiri. Evaluasi kemitraan di masa depan memakai persetujuan tujuan dan akses yang berbeda. [Growth Engine](GROWTH_ENGINE.md) · [Rancangan investasi](INVESTMENT_WORKFLOW.md)

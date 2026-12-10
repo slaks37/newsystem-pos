@@ -46,3 +46,9 @@ Base path: `/api/v1` (JSON UTF-8, `Cache-Control: no-store` on all authenticated
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | `GET` | `/api/v1/realtime/ws?token=<signed_token>` | Signed Bearer/Query Token | Authenticated WebSocket upgrade routed to `OutletCoordinator` DO keyed by `merchant:{merchant_id}:outlet:{outlet_id}`. Rejects invalid, expired, or cross-tenant tokens with `401`/`403` before DO upgrade. |
+
+## Naik Kelas · Kontrak 1.6
+
+Sesi pemilik merchant membaca `GET /api/v1/growth/profile`, membuat target omzet melalui `POST /api/v1/growth/targets` dan mengarsipkannya melalui `POST /api/v1/growth/targets/{id}/archive`. Periode inklusif mengikuti WIB. Kunci UUID terikat pada tenant dan payload. Nilai `null` menandakan riwayat pembanding atau periode tanpa catatan. [Kontrak OpenAPI](../contracts/openapi.yaml)
+
+Kalkulator perencanaan tersedia pada namespace publik yang sudah ada. Kalkulator arus kas, ketahanan kas, omzet bulanan, transaksi harian, ekspansi dan kebutuhan modal mengembalikan estimasi terpisah dari ledger usaha.

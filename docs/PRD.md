@@ -1,4 +1,6 @@
-# KarsaOS — Product Requirements Document (PRD) & Priority Matrix
+# New System POS · Product Requirements & Priority Matrix
+
+Perjalanan produk saat ini mencakup POS gratis, orientasi ke transaksi nyata pertama, target terukur, pendidikan dan persiapan kemitraan sukarela. Gunakan pelacak baru untuk membedakan kapabilitas yang sudah diuji dari kebutuhan lanjutan. [Master Implementation Plan](MASTER_IMPLEMENTATION_PLAN.md)
 
 ## 1. Application Sitemap & Five Logical Workspaces
 
@@ -8,7 +10,7 @@
 | **B. Owner Command Center** | Pemilik / Manajer | Ringkasan (Overview), Penjualan (Sales), Stok (Inventory), Pembelian, Keuangan (Finance), Pelanggan, Karyawan, Cabang, Laporan, Keamanan, Otomasi, AI, Pengaturan | Phase 1–7 |
 | **C. Operational Workspace** | Dapur / Laundry / Bay / Gudang | Antrean Real-Time (KDS / Cuci / Bay / Opname) | Phase 3 & 5 |
 | **D. Customer-Facing** | Pelanggan | Menu Digital, Tracking Pesanan, Booking, Struk Digital, Poin Loyalitas | Phase 5–6 |
-| **E. Platform Admin** | Tim Operasional KarsaOS | Merchant, Langganan, Kuota Infrastruktur, Kesehatan Sistem, Audit Akses Support | Phase 9 |
+| **E. Platform Admin** | Tim Operasional KarsaOS | Merchant, Aktivasi, Kuota Infrastruktur, Kesehatan Sistem, Audit Akses Support | Phase 9 |
 
 ## 2. Core User Journeys (Phase 1 Vertical Slice)
 
