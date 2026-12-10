@@ -325,6 +325,12 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
                 <li><strong>Akses Dukungan Terkontrol:</strong> Tim support hanya dapat melihat transaksi jika ada izin dukungan berbatas waktu (<code>SupportAccessGrant</code>) dan setiap akses tercatat permanen di log audit.</li>
                 <li><strong>AI &amp; MCP:</strong> Data merchant tidak digunakan untuk melatih model AI tanpa dasar hukum dan persetujuan eksplisit.</li>
               </ul>
+              <section aria-labelledby="privacy-drive" class="space-y-2 border-t border-slate-200 pt-3">
+                <h2 id="privacy-drive" class="font-bold text-slate-900">Impor nama foto dari Google Drive</h2>
+                <p>Anda memilih sendiri foto melalui Google Picker. New System POS menggunakan nama file dan jenis berkas dari pilihan itu untuk menyusun pratinjau katalog di browser. Saat Anda menyimpan, nama yang sudah diperiksa menjadi bagian dari katalog merchant dan tersedia bagi staf yang memiliki akses katalog.</p>
+                <p>Picker menggunakan izin Google untuk file yang dipilih. Token Google hanya digunakan oleh Picker di browser. New System POS tidak mengunduh isi foto Drive atau menyimpan token dan ID file Drive. Nama file pilihan tidak dibagikan ke mitra atau layanan analitik.</p>
+                <p>Kelola izin New System POS melalui <a class="text-teal-800 underline" href="https://myaccount.google.com/connections">koneksi Akun Google</a>. Nama yang sudah disimpan mengikuti pengelolaan data katalog merchant.</p>
+              </section>
             </div>"#,
         ),
         "security" => (

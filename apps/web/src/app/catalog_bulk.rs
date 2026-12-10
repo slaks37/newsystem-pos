@@ -258,6 +258,9 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                     status.set("Lengkapi harga tiap barang sebelum pratinjau.".into());
                 } />
             </label>
+            <div class="grid gap-2 text-sm">
+                <p class="text-slate-700">"Pilih hingga 60 foto dari Google Drive. Nama file menjadi draf nama produk. Periksa nama, SKU, dan harga sebelum menyimpan." <a class="underline text-teal-800" href="/privacy#privacy-drive" target="_blank" rel="noopener">"Penggunaan data Drive"</a></p>
+            </div>
             <button type="button" class=BUTTON disabled=move || busy.get() on:click=move |_| {
                 busy.set(true);
                 if drive_ready.get_untracked() {
