@@ -75,7 +75,7 @@ PASS · Kandidat 0.12.0 di `c3af568` tersedia pada staging privat. P0 lokal lulu
 
 ## Kelanjutan prioritas
 
-Permintaan 10 Desember 2026 menunda Growth Score lengkap dan pengajuan kemitraan. Prioritas pengembangan aktif adalah Retail Umum dan Minimarket, impor katalog, penerimaan pemasok dan CRM. [Alur Retail, Pemasok, dan Pelanggan](RETAIL_OPERATIONS.md)
+Permintaan 10 Desember 2026 menunda Growth Score lengkap dan pengajuan kemitraan. Retail Umum dan Minimarket, impor katalog, penerimaan pemasok dan CRM telah terbit pada versi gratis 0.12.0. [Alur Retail, Pemasok, dan Pelanggan](RETAIL_OPERATIONS.md)
 
 1. Tutup alur sektor melalui bukti transaksi dan rekonsiliasi. Prioritaskan penyiapan outlet/staf serta varian dan satuan retail, lalu pesanan F&B, status laundry, pekerjaan carwash dan jadwal salon.
 2. Saat Growth Score dilanjutkan, kerjakan target margin dan kas dengan indikator kelengkapan, baseline terverifikasi, versi kriteria, misi terukur, serta riwayat XP dan skor.

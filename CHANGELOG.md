@@ -1,12 +1,12 @@
 # Changelog
 
-## Kandidat Retail & Pelanggan
+## Retail & Pelanggan 0.12.0 — 10 Desember 2026 WIB
 
 - Pisahkan Retail Umum dan Minimarket pada pendaftaran, halaman solusi, dan demo. Tambahkan merek dan kode barang internal pada katalog.
 - Impor CSV, daftar pada foto dengan OCR Bahasa Indonesia, dan nama dari beberapa berkas foto. Siapkan pemilih Google Drive yang dapat diaktifkan dengan konfigurasi OAuth browser.
 - Cocokkan SKU, barcode, kode barang dan kode pemasok dari nota. Catat jatuh tempo pemasok dan terima persediaan setelah konfirmasi.
 - Tambahkan kontak dan kode anggota lintas sektor serta buku tagihan dengan jatuh tempo dan penanda lunas. Kontrak merchant 1.7 mencakup 77 operasi.
-- Kandidat disimpan pada cabang pengembangan dan menjalani penerimaan di staging privat. [Bukti pengujian](docs/TEST_EVIDENCE.md)
+- Fitur terbit pada 0.12.0 gratis setelah uji lokal dan staging. [Bukti rilis](docs/TEST_EVIDENCE.md)
 
 ## [0.12.0] — Versi gratis, 10 Desember 2026 WIB
 

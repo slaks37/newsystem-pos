@@ -1,6 +1,6 @@
 # Retail, impor katalog, dan pelanggan
 
-Paket ini menambah operasi lintas sektor pada cabang pengembangan `codex/pos-retail-catalog`. Rilis produksi 0.12.0 memakai skema sampai `0015_merchant_growth.sql`. Kandidat ini menambah migrasi `0016`–`0018`.
+Operasi retail, impor katalog, penerimaan pemasok dan CRM tersedia pada versi gratis 0.12.0 di [POS New System](https://pos.newsystem.space/app). Skema produksi mencakup migrasi `0016`–`0018`. [Bukti rilis](TEST_EVIDENCE.md)
 
 ## Retail Umum dan Minimarket
 

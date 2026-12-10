@@ -1,8 +1,23 @@
 # Bukti penerimaan New System POS
 
+## Produksi Retail & Pelanggan 0.12.0 pada 10 Desember 2026 WIB
+
+Rilis gratis di [POS New System](https://pos.newsystem.space) melayani 100% trafik melalui Worker `bac2ca8f-6289-498e-a7c5-2c890bb9a966`. Build produksi memakai commit `c5b03708d91b454ca6f5a393129d8745751615d7` yang lulus 21 grup P0 lokal dan 7 grup staging. Skema produksi kini `0018_customers_receivables.sql`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Backup dan migrasi | PASS · Bookmark D1 dan checksum ekspor diverifikasi. Uji pemulihan dalam memori dan penerapan migrasi mempertahankan isi 59 tabel lama, tanpa pelanggaran foreign key. Migrasi 0016–0018 berhasil diterapkan ke D1 produksi. |
+| HTTPS, versi, dan aset | PASS · Domain menyajikan build yang disetujui, D1 terhubung, dan checksum aset aplikasi serta OCR cocok dengan build staging. |
+| Chrome seluler | PASS · Halaman solusi membuka demo Retail Umum dan Minimarket yang sesuai. Demo tunai menghasilkan struk. Pilihan sektor di formulir daftar terpisah. OCR pada domain produksi membaca data gambar contoh daftar menu dan nota pemasok di browser. |
+| Model gratis dan hak akses | PASS · URL harga lama mengarah ke halaman gratis. API katalog, pembelian dan CRM menolak permintaan anonim. OpenAPI 1.7 memuat operasi CRM dan padanan pemasok. |
+| Uji transaksi merchant | Alur impor, penerimaan stok dan CRM diuji dengan akun sintetis di staging. Smoke produksi memakai demo dan OCR lokal tanpa penulisan data merchant. |
+| Google Drive | Impor langsung masih membutuhkan konfigurasi Google Picker. Berkas unduhan Drive dapat dipilih dari perangkat. |
+
+Versi Worker sebelum rilis adalah `61469f8e-311d-45ad-b868-6b25a1cceaad`. Bukti rollback, cadangan dan log rilis disimpan pada direktori privat operator. [Panduan Retail & Pelanggan](RETAIL_OPERATIONS.md)
+
 ## Kandidat Retail & Pelanggan pada 10 Desember 2026 WIB
 
-Staging privat melayani commit `c5b03708d91b454ca6f5a393129d8745751615d7`, Worker `db9943e3-45ad-4ffc-81a2-4da01e9e1793`, dan skema `0018_customers_receivables.sql`. Produksi terverifikasi memakai rilis gratis 0.12.0 yang tercatat di bawah.
+Staging privat melayani commit `c5b03708d91b454ca6f5a393129d8745751615d7`, Worker `db9943e3-45ad-4ffc-81a2-4da01e9e1793`, dan skema `0018_customers_receivables.sql`. Commit yang sama diterbitkan ke produksi setelah penerimaan staging.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
