@@ -1,5 +1,19 @@
 # Changelog
 
+## Kandidat Retail & Pelanggan
+
+- Pisahkan Retail Umum dan Minimarket pada pendaftaran, halaman solusi, dan demo. Tambahkan merek dan kode barang internal pada katalog.
+- Impor CSV, daftar pada foto dengan OCR Bahasa Indonesia, dan nama dari beberapa berkas foto. Siapkan pemilih Google Drive yang dapat diaktifkan dengan konfigurasi OAuth browser.
+- Cocokkan SKU, barcode, kode barang dan kode pemasok dari nota. Catat jatuh tempo pemasok dan terima persediaan setelah konfirmasi.
+- Tambahkan kontak dan kode anggota lintas sektor serta buku tagihan dengan jatuh tempo dan penanda lunas. Kontrak merchant 1.7 mencakup 77 operasi.
+- Kandidat disimpan pada cabang pengembangan dan menjalani penerimaan di staging privat. [Bukti pengujian](docs/TEST_EVIDENCE.md)
+
+## [0.12.0] — Versi gratis, 10 Desember 2026 WIB
+
+- Terbitkan halaman produk, demo kasir tunai, enam kalkulator, Content Studio beranda, dan Naik Kelas dengan aktivasi serta target omzet.
+- Arahkan URL harga lama ke halaman model gratis. Uji penyimpanan ulang dan penerimaan di staging sebelum penerbitan.
+- Simpan Growth Score lengkap dan pengajuan kemitraan untuk kelanjutan. [Bukti rilis produksi](docs/TEST_EVIDENCE.md)
+
 ## [0.8.0] — Kandidat biaya operasional
 
 - Catat biaya operasi dari pembayaran bank yang sudah terjadi atau sebagai utang, dengan kategori dan referensi dokumen.

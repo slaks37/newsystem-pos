@@ -1,5 +1,20 @@
 # Bukti penerimaan New System POS
 
+## Kandidat Retail & Pelanggan pada 10 Desember 2026 WIB
+
+Staging privat melayani commit `c5b03708d91b454ca6f5a393129d8745751615d7`, Worker `db9943e3-45ad-4ffc-81a2-4da01e9e1793`, dan skema `0018_customers_receivables.sql`. Produksi terverifikasi memakai rilis gratis 0.12.0 yang tercatat di bawah.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Build, Rust, dan migrasi | PASS · Build head bersih, 45 tes Rust, dan 21 grup P0 lokal. Data transaksi dan saldo dari fixture legacy tetap cocok. |
+| API retail | PASS · Pendaftaran dan login Retail Umum serta Minimarket, merek, kode barang unik, padanan pemasok, isolasi cabang, dan hasil pencocokan ganda. |
+| Penerimaan dan tagihan | PASS · Tanggal invalid ditolak, nota yang diulang tidak menambah stok, saldo bertambah sekali saat penerimaan serentak, kode anggota unik, dan tagihan lunas tersimpan satu kali. |
+| Chrome 390 px | PASS lokal dan staging · CSV, OCR dari piksel foto, nama file, nota dengan harga satuan, konfirmasi stok, anggota, dan jatuh tempo pelanggan. Google Picker memakai simulasi sebagai bagian dari uji browser. |
+| Staging | PASS · 7 grup pada SHA di atas. Situs publik, API retail, Chrome retail, multi-perangkat, pemasok, pembelian dan kontrak OpenAPI 1.7. Permintaan QA anonim tetap 404. |
+| Google Drive langsung | Lingkungan QA belum memiliki konfigurasi Google Picker. Impor foto dari perangkat atau berkas unduhan berjalan. |
+
+Laporan lokal `.wrangler/retail-exact-p0.log`. Laporan staging `.wrangler/retail-staging-acceptance.log`. Metadata dan hasil per grup berada di `.wrangler/qa/staging/acceptance/c5b03708d91b454ca6f5a393129d8745751615d7/2026-12-10T10-40-54.283Z/`. [Panduan Retail & Pelanggan](RETAIL_OPERATIONS.md)
+
 ## Produksi versi gratis 0.12.0 pada 10 Desember 2026 WIB
 
 Rilis disetujui dan tayang di [POS New System](https://pos.newsystem.space) pada commit `c3af5681da4cb5fabf819f880abd42c21f1a68ed`, Worker `61469f8e-311d-45ad-b868-6b25a1cceaad`, dan skema `0015_merchant_growth.sql`. Sebelum migrasi, bookmark D1 dan ekspor SQL diambil. Impor snapshot lokal, checksum, integritas, foreign key, dan rekonsiliasi mempertahankan hasil pada salinan uji.
