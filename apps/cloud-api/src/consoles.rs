@@ -17,7 +17,7 @@ pub fn render_content_studio_app() -> String {
     <div class="flex items-center gap-3">
       <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white font-bold text-xs">NS</span>
       <div>
-        <h1 class="text-sm font-bold">New System Pos Content Studio</h1>
+        <h1 class="text-sm font-bold">New System POS Content Studio</h1>
         <p class="text-xs text-slate-500">CMS Editorial · Akademi Bisnis · SEO Center · Automation Builder (Terisolasi dari Data Transaksi Merchant)</p>
       </div>
     </div>
@@ -37,6 +37,7 @@ pub fn render_content_studio_app() -> String {
 
     <div id="studio-workspace" class="hidden space-y-6">
       <button id="platform-logout" type="button" class="rounded border bg-white px-3 py-1 text-sm">Keluar</button>
+      <!-- HOMEPAGE_EDITOR -->
       <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
         <h2 class="text-sm font-bold">Article &amp; News Studio — Buat Draf Baru</h2>
         <form id="draft-form" class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -77,6 +78,7 @@ pub fn render_content_studio_app() -> String {
       const list = byId('content-list');
       list.replaceChildren();
       for (const item of data.items || []) {
+        if (item.content_type === 'LANDING_PAGE' && item.slug === 'website-beranda') continue;
         const row = node('div', '', 'py-3 flex flex-wrap items-center justify-between gap-2');
         const metadata = document.createElement('div');
         metadata.append(
@@ -103,8 +105,9 @@ pub fn render_content_studio_app() -> String {
       }
       if (!list.children.length) list.append(node('p', 'Belum ada konten.', 'text-xs text-slate-500 py-4'));
     }
+    /* HOMEPAGE_EDITOR */
     bindPlatformLogin('studio', async (session) => {
-      await loadContent();
+      await Promise.all([loadContent(), loadHomepage(session.role)]);
       byId('studio-user-badge').textContent = session.name;
     });
     document.getElementById('draft-form').addEventListener('submit', async (e) => {
@@ -128,6 +131,8 @@ pub fn render_content_studio_app() -> String {
 </html>"#
         .replace("<!-- PLATFORM_LOGIN -->", include_str!("console/login.html"))
         .replace("/* PLATFORM_SESSION */", include_str!("console/platform-session.js"))
+        .replace("<!-- HOMEPAGE_EDITOR -->", include_str!("console/homepage-editor.html"))
+        .replace("/* HOMEPAGE_EDITOR */", include_str!("console/homepage-editor.js"))
 }
 
 pub fn render_platform_admin_app() -> String {

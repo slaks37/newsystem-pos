@@ -280,6 +280,73 @@ async function main() {
     return "draft isolation, RBAC, publish, revision restore, unpublish & 301 redirect verified";
   });
 
+
+  if (!hosted) {
+    await step("Homepage CMS persists approved versions and keeps previews private", async () => {
+      const endpoint = '/api/v1/content/homepage';
+      assert.equal((await reqRaw('GET', endpoint)).status, 401);
+      assert.equal((await reqRaw('GET', endpoint, supportTok)).status, 403);
+      const template = (await reqRaw('GET', endpoint, writerTok)).json.template;
+      const first = structuredClone(template);
+      first.headline[0] = 'Beranda tersetujui.';
+      first.seo_title = 'Metadata beranda tersetujui';
+      const body = (copy) => ({
+        title: 'Beranda', excerpt: copy.intro, body_markdown: JSON.stringify(copy),
+      });
+      assert.equal((await reqRaw('POST', endpoint + '/preview', null, body(first))).status, 401);
+      const hiddenPreview = await reqRaw('POST', endpoint + '/preview', writerTok, body(first));
+      assert.equal(hiddenPreview.status, 200);
+      assert.match(hiddenPreview.headers.get('cache-control'), /no-store/);
+      assert.match(hiddenPreview.headers.get('x-robots-tag'), /noindex/);
+      assert.match(hiddenPreview.json.html, /Beranda tersetujui/);
+      const invalid = structuredClone(first);
+      invalid.primary.path = '/admin';
+      assert.equal((await reqRaw('POST', endpoint + '/preview', writerTok, body(invalid))).status, 400);
+      const draft = await reqRaw('POST', '/api/v1/content', writerTok, {
+        ...body(first), slug: 'website-beranda', category: 'Website', content_type: 'LANDING_PAGE',
+      });
+      assert.equal(draft.status, 201, draft.text);
+      const path = '/api/v1/content/' + draft.json.id;
+      const transition = (token, target_status, expected_version) =>
+        reqRaw('POST', path + '/transition', token, {target_status, expected_version});
+      assert.doesNotMatch((await reqRaw('GET', '/')).text, /Beranda tersetujui/);
+      assert.equal((await transition(writerTok, 'IN_REVIEW', 1)).status, 200);
+      assert.equal((await transition(editorTok, 'APPROVED', 1)).status, 200);
+      assert.equal((await transition(writerTok, 'PUBLISHED', 1)).status, 403);
+      assert.equal((await transition(publisherTok, 'PUBLISHED', 1)).status, 200);
+      const published = await reqRaw('GET', '/');
+      assert.match(published.text, /<title>Metadata beranda tersetujui<\/title>/);
+      assert.match(published.text, /<h1>Beranda tersetujui/);
+      for (const publicPath of ['/blog/website-beranda', '/news/website-beranda']) {
+        assert.equal((await reqRaw('GET', publicPath)).status, 404);
+      }
+      assert.doesNotMatch((await reqRaw('GET', '/rss.xml')).text, /website-beranda/);
+      assert.doesNotMatch((await reqRaw('GET', '/sitemap.xml')).text, /website-beranda/);
+
+      const second = structuredClone(first);
+      second.headline[0] = 'Beranda revisi kedua.';
+      const edits = await Promise.all([1, 2].map(() =>
+        reqRaw('PUT', path, writerTok, {...body(second), expected_version: 1})));
+      assert.deepEqual(edits.map(edit => edit.status).sort(), [200, 409]);
+      assert.match((await reqRaw('GET', '/')).text, /<h1>Beranda tersetujui/);
+      assert.doesNotMatch((await reqRaw('GET', '/')).text, /Beranda revisi kedua/);
+      assert.equal((await transition(writerTok, 'IN_REVIEW', 1)).status, 409);
+      assert.equal((await transition(writerTok, 'IN_REVIEW', 2)).status, 200);
+      assert.equal((await transition(editorTok, 'APPROVED', 2)).status, 200);
+      assert.equal((await transition(publisherTok, 'PUBLISHED', 2)).status, 200);
+      assert.match((await reqRaw('GET', '/')).text, /<h1>Beranda revisi kedua/);
+      const restored = await reqRaw('POST', path + '/restore', editorTok, {version: 1});
+      assert.equal(restored.status, 200, restored.text);
+      assert.equal(restored.json.status, 'DRAFT');
+      assert.match((await reqRaw('GET', '/')).text, /<h1>Beranda revisi kedua/);
+      assert.equal((await transition(publisherTok, 'UNPUBLISHED', 3)).status, 200);
+      assert.match((await reqRaw('GET', '/')).text, /<h1>Mulai dari kecil/);
+      const history = (await reqRaw('GET', endpoint, writerTok)).json.revisions;
+      assert.deepEqual(history.map(revision => revision.version), [3, 2, 1]);
+      return "Draft, private preview, review and publish, stale save, revision rollback, and fallback verified";
+    });
+  }
+
   // ==========================================================================
   // 4. Business Academy (Public vs Restricted Lessons & Quiz Persistence)
   // ==========================================================================
@@ -672,6 +739,23 @@ async function main() {
         await page.locator('#content-list').getByText(title, { exact: false }).waitFor();
         assert.equal(await page.locator('#content-list strong').count(), 0);
         assert.equal(await page.evaluate(() => sessionStorage.getItem('karsa_studio_token')), null);
+        if (!hosted) {
+          await page.getByLabel('Judul utama baris 1').fill('Draf untuk uji ponsel.');
+          await page.getByRole('button', { name: 'Simpan draf beranda' }).click();
+          await page.getByRole('status').getByText('Draf tersimpan.').waitFor();
+          await page.getByLabel('Ukuran').selectOption('mobile');
+          await page.getByRole('button', { name: 'Pratinjau', exact: true }).click();
+          const frame = page.frameLocator('#homepage-preview-frame');
+          await frame.getByRole('heading', { level: 1 }).getByText('Draf untuk uji ponsel.', { exact: false }).waitFor();
+          const photo = frame.locator('.site-photo img');
+          await photo.waitFor();
+          assert.ok(await photo.evaluate((image) => image.naturalWidth > 0));
+          assert.match(await page.locator('#homepage-preview-frame').getAttribute('class'), /max-w-\[390px\]/);
+          assert.doesNotMatch((await reqRaw('GET', '/')).text, /Draf untuk uji ponsel/);
+          await page.getByRole('button', { name: 'Muat ulang beranda' }).click();
+          assert.equal(await page.getByLabel('Judul utama baris 1').inputValue(), 'Draf untuk uji ponsel.');
+        }
+
         await page.getByRole('button', { name: 'Keluar', exact: true }).click();
         await page.locator('#platform-email').waitFor();
       } finally {

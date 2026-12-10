@@ -15,9 +15,10 @@ use karsa_platform_intelligence::{PlatformRole, PlatformSessionClaims};
 use karsa_security::SessionClaims;
 use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use karsa_website_ssr::{
-    render_academy_index, render_article_detail, render_blog_index, render_calculator_page,
-    render_homepage, render_lesson_page, render_not_found, render_robots_txt, render_rss_xml,
-    render_sitemap_xml, render_static_marketing_page, render_status_page, render_tools_index,
+    homepage_template, parse_homepage_content, render_academy_index, render_article_detail,
+    render_blog_index, render_calculator_page, render_homepage, render_homepage_with_content,
+    render_lesson_page, render_not_found, render_robots_txt, render_rss_xml, render_sitemap_xml,
+    render_static_marketing_page, render_status_page, render_tools_index, HomepageContent,
     PublicArticleSummary, PublicCourseSummary, PublicLessonView,
 };
 use serde::{Deserialize, Serialize};
@@ -152,6 +153,7 @@ fn default_category() -> String {
 
 #[derive(Deserialize)]
 pub struct UpdateContentRequest {
+    pub expected_version: Option<i64>,
     pub title: String,
     pub excerpt: String,
     pub body_markdown: String,
@@ -161,6 +163,7 @@ pub struct UpdateContentRequest {
 
 #[derive(Deserialize)]
 pub struct TransitionContentRequest {
+    pub expected_version: Option<i64>,
     pub target_status: ContentStatus,
     pub scheduled_at: Option<String>,
 }
@@ -190,6 +193,90 @@ pub struct ContentItemDto {
     pub updated_at: String,
 }
 
+pub const HOMEPAGE_SLUG: &str = "website-beranda";
+
+fn is_homepage(item: &ContentItemDto) -> bool {
+    item.slug == HOMEPAGE_SLUG && item.content_type == ContentType::LandingPage.as_str()
+}
+
+#[derive(Serialize)]
+pub struct HomepageEditor {
+    item: Option<ContentItemDto>,
+    template: &'static HomepageContent,
+    revisions: Vec<HomepageRevisionSummary>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct HomepageRevisionSummary {
+    version: i64,
+    created_at: String,
+    edited_by: String,
+}
+
+pub async fn load_homepage_editor(
+    db: &D1Database,
+    actor: &PlatformSessionClaims,
+) -> Result<HomepageEditor, ApiFailure> {
+    platform_to_marketing_role(actor.role)?;
+    let item = db.prepare(
+        "SELECT id, slug, content_type, title, excerpt, body_markdown, category, author_name, status, seo_title, seo_description, scheduled_at, published_at, version, created_at, updated_at
+         FROM content_items WHERE slug = ?1 AND content_type = 'LANDING_PAGE' LIMIT 1",
+    ).bind(&[d1_str(HOMEPAGE_SLUG)])?.first::<ContentItemDto>(None).await?;
+    let revisions = if let Some(item) = &item {
+        db.prepare(
+            "SELECT version, created_at, edited_by FROM content_revisions
+             WHERE content_id = ?1 ORDER BY version DESC LIMIT 40",
+        )
+        .bind(&[d1_str(&item.id)])?
+        .all()
+        .await?
+        .results::<HomepageRevisionSummary>()?
+    } else {
+        vec![]
+    };
+    Ok(HomepageEditor {
+        item,
+        template: homepage_template(),
+        revisions,
+    })
+}
+
+#[derive(Deserialize)]
+pub struct HomepagePreviewRequest {
+    body_markdown: String,
+}
+
+pub fn preview_homepage(
+    origin: &str,
+    actor: &PlatformSessionClaims,
+    request: HomepagePreviewRequest,
+) -> Result<String, ApiFailure> {
+    platform_to_marketing_role(actor.role)?;
+    let content =
+        parse_homepage_content(&request.body_markdown).map_err(ApiFailure::bad_request)?;
+    Ok(render_homepage_with_content(origin, &content, &[], &[]))
+}
+
+async fn load_published_homepage(db: &D1Database) -> Option<HomepageContent> {
+    #[derive(Deserialize)]
+    struct Revision {
+        body_markdown: String,
+    }
+
+    let revision = db
+        .prepare(
+            "SELECT r.body_markdown FROM content_items c
+         JOIN content_revisions r ON r.id = c.homepage_active_revision_id AND r.content_id = c.id
+         WHERE c.slug = ?1 AND c.content_type = 'LANDING_PAGE' LIMIT 1",
+        )
+        .bind(&[d1_str(HOMEPAGE_SLUG)])
+        .ok()?
+        .first::<Revision>(None)
+        .await
+        .ok()??;
+    parse_homepage_content(&revision.body_markdown).ok()
+}
+
 pub async fn create_article_draft(
     db: &D1Database,
     actor: &PlatformSessionClaims,
@@ -202,6 +289,14 @@ pub async fn create_article_draft(
         ));
     }
     let slug = normalize_slug(&req.slug).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
+    if slug == HOMEPAGE_SLUG {
+        if req.content_type != ContentType::LandingPage {
+            return Err(ApiFailure::bad_request(
+                "Slug ini dikhususkan untuk beranda",
+            ));
+        }
+        parse_homepage_content(&req.body_markdown).map_err(ApiFailure::bad_request)?;
+    }
     if req.title.trim().is_empty() || req.body_markdown.trim().is_empty() {
         return Err(ApiFailure::bad_request("Judul dan isi konten wajib diisi"));
     }
@@ -283,6 +378,9 @@ pub async fn update_article_content(
         ));
     }
     let existing = get_content_by_id(db, content_id).await?;
+    if is_homepage(&existing) {
+        return save_homepage_revision(db, actor, &existing, req).await;
+    }
     let next_ver = existing.version + 1;
     let rev_id = new_uuid_v7();
     let now = now_utc_rfc3339();
@@ -320,6 +418,58 @@ pub async fn update_article_content(
     get_content_by_id(db, content_id).await
 }
 
+async fn save_homepage_revision(
+    db: &D1Database,
+    actor: &PlatformSessionClaims,
+    existing: &ContentItemDto,
+    req: UpdateContentRequest,
+) -> Result<ContentItemDto, ApiFailure> {
+    if req.expected_version != Some(existing.version) {
+        return Err(ApiFailure::conflict(
+            "Muat ulang sebelum menyunting versi beranda ini",
+        ));
+    }
+    if !matches!(
+        existing.status.as_str(),
+        "DRAFT" | "REVISION_REQUIRED" | "PUBLISHED" | "UNPUBLISHED"
+    ) {
+        return Err(ApiFailure::conflict(
+            "Selesaikan tinjauan sebelum menyunting beranda",
+        ));
+    }
+    parse_homepage_content(&req.body_markdown).map_err(ApiFailure::bad_request)?;
+    let revision_id = new_uuid_v7();
+    let now = now_utc_rfc3339();
+    let result = db.batch(vec![
+        db.prepare(
+            "INSERT INTO content_revisions (id, content_id, version, title, body_markdown, edited_by, created_at)
+             SELECT ?1, id, version + 1, title, ?2, ?3, ?4 FROM content_items
+             WHERE id = ?5 AND version = ?6 AND status = ?7",
+        ).bind(&[
+            d1_str(&revision_id), d1_str(&req.body_markdown), d1_str(&actor.name), d1_str(&now),
+            d1_str(&existing.id), d1_i64(existing.version), d1_str(&existing.status),
+        ])?,
+        db.prepare(
+            "UPDATE content_items SET body_markdown = ?1, version = version + 1, status = 'DRAFT',
+             scheduled_at = NULL, updated_at = ?2 WHERE id = ?3 AND version = ?4 AND status = ?5",
+        ).bind(&[
+            d1_str(&req.body_markdown), d1_str(&now), d1_str(&existing.id),
+            d1_i64(existing.version), d1_str(&existing.status),
+        ])?,
+    ]).await?;
+    if result
+        .last()
+        .and_then(|row| row.meta().ok().flatten())
+        .and_then(|meta| meta.changes)
+        != Some(1)
+    {
+        return Err(ApiFailure::conflict(
+            "Versi beranda berubah. Muat ulang dan coba lagi",
+        ));
+    }
+    get_content_by_id(db, &existing.id).await
+}
+
 pub async fn transition_article_status(
     db: &D1Database,
     actor: &PlatformSessionClaims,
@@ -330,10 +480,39 @@ pub async fn transition_article_status(
     let existing = get_content_by_id(db, content_id).await?;
     let from = ContentStatus::parse(&existing.status)
         .ok_or_else(|| ApiFailure::internal("Unknown stored content status"))?;
-    validate_content_transition(mrole, from, req.target_status).map_err(|e| match e {
-        karsa_ecosystem::EcosystemError::Forbidden(m) => ApiFailure::forbidden(m),
-        other => ApiFailure::bad_request(other.to_string()),
-    })?;
+    let home = is_homepage(&existing);
+    let hide_older_publication = home
+        && from != ContentStatus::Published
+        && req.target_status == ContentStatus::Unpublished
+        && existing.published_at.is_some();
+    if home {
+        if req.expected_version != Some(existing.version) {
+            return Err(ApiFailure::conflict(
+                "Tinjau ulang versi beranda sebelum mengubah status",
+            ));
+        }
+        if req.target_status == ContentStatus::Scheduled {
+            return Err(ApiFailure::bad_request(
+                "Jadwal publikasi beranda belum tersedia",
+            ));
+        }
+        if from == ContentStatus::Unpublished && req.target_status == ContentStatus::Published {
+            return Err(ApiFailure::conflict(
+                "Ajukan kembali revisi beranda untuk disetujui",
+            ));
+        }
+    }
+    if hide_older_publication && !mrole.can_publish_content() {
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak boleh menarik publikasi",
+        ));
+    }
+    if !hide_older_publication {
+        validate_content_transition(mrole, from, req.target_status).map_err(|e| match e {
+            karsa_ecosystem::EcosystemError::Forbidden(m) => ApiFailure::forbidden(m),
+            other => ApiFailure::bad_request(other.to_string()),
+        })?;
+    }
 
     let now = now_utc_rfc3339();
     let published_at = if req.target_status == ContentStatus::Published {
@@ -344,8 +523,16 @@ pub async fn transition_article_status(
         existing.published_at
     };
 
-    db.prepare(
-        "UPDATE content_items SET status = ?1, scheduled_at = ?2, published_at = ?3, updated_at = ?4 WHERE id = ?5",
+    let changed = db.prepare(
+        "UPDATE content_items SET status = ?1, scheduled_at = ?2, published_at = ?3, updated_at = ?4,
+            homepage_active_revision_id = CASE
+                WHEN ?8 = 1 AND ?1 = 'PUBLISHED' THEN
+                    (SELECT r.id FROM content_revisions r WHERE r.content_id = ?5 AND r.version = ?6 LIMIT 1)
+                WHEN ?8 = 1 AND ?1 = 'UNPUBLISHED' THEN NULL
+                ELSE homepage_active_revision_id END
+         WHERE id = ?5 AND version = ?6 AND status = ?7
+         AND (?8 = 0 OR ?1 <> 'PUBLISHED' OR EXISTS
+                 (SELECT 1 FROM content_revisions r WHERE r.content_id = ?5 AND r.version = ?6))",
     )
     .bind(&[
         d1_str(req.target_status.as_str()),
@@ -353,9 +540,17 @@ pub async fn transition_article_status(
         d1_opt_str(published_at.as_deref()),
         d1_str(&now),
         d1_str(content_id),
+        d1_i64(existing.version),
+        d1_str(&existing.status),
+        d1_i64(i64::from(home)),
     ])?
     .run()
     .await?;
+    if changed.meta()?.and_then(|meta| meta.changes) != Some(1) {
+        return Err(ApiFailure::conflict(
+            "Status konten berubah. Muat ulang dan coba lagi",
+        ));
+    }
 
     get_content_by_id(db, content_id).await
 }
@@ -390,6 +585,7 @@ pub async fn restore_article_revision(
         actor,
         content_id,
         UpdateContentRequest {
+            expected_version: Some(existing.version),
             title: rev.title,
             excerpt: existing.excerpt,
             body_markdown: rev.body_markdown,
@@ -1153,7 +1349,7 @@ async fn load_published_articles(
     } else {
         Ok(db.prepare(
             "SELECT slug, content_type, title, excerpt, body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
-             FROM content_items WHERE status = 'PUBLISHED' ORDER BY published_at DESC LIMIT 50",
+             FROM content_items WHERE status = 'PUBLISHED' AND (slug <> 'website-beranda' OR content_type <> 'LANDING_PAGE') ORDER BY published_at DESC LIMIT 50",
         ))
     };
     let Ok(stmt) = query else {
@@ -1275,11 +1471,13 @@ pub async fn serve_public_website(
         "/" => {
             let articles = load_published_articles(db, None).await;
             let courses = load_published_courses(db).await;
-            html_response(
-                200,
-                render_homepage(origin, &articles, &courses),
-                "public, max-age=120",
-            )
+            let home = match load_published_homepage(db).await {
+                Some(content) => {
+                    render_homepage_with_content(origin, &content, &articles, &courses)
+                }
+                None => render_homepage(origin, &articles, &courses),
+            };
+            html_response(200, home, "public, max-age=0, must-revalidate")
         }
         "/status" => {
             let d1_ok = db
@@ -1332,7 +1530,7 @@ pub async fn serve_public_website(
             let found = db
                 .prepare(
                     "SELECT slug, content_type, title, excerpt, body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
-                     FROM content_items WHERE slug = ?1 AND status = 'PUBLISHED' LIMIT 1",
+                     FROM content_items WHERE slug = ?1 AND status = 'PUBLISHED' AND (slug <> 'website-beranda' OR content_type <> 'LANDING_PAGE') LIMIT 1",
                 )
                 .bind(&[d1_str(slug)])?
                 .first::<PublicArticleSummary>(None)

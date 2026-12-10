@@ -81,7 +81,7 @@ fn console_response(html: String) -> Result<Response> {
     headers.set("Referrer-Policy", "no-referrer")?;
     headers.set("X-Robots-Tag", "noindex, nofollow")?;
     headers.set("Content-Security-Policy", &format!(
-        "default-src 'none'; script-src 'nonce-{nonce}'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        "default-src 'none'; script-src 'nonce-{nonce}'; style-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     ))?;
     Ok(response)
 }
@@ -1226,6 +1226,23 @@ async fn handle_platform_and_studio_api(
         }
 
         // CMS & SEO Center
+        (&Method::Get, "/api/v1/content/homepage") => {
+            let data = ecosystem_api::load_homepage_editor(db, actor).await?;
+            json_response(200, &data).map_err(ApiFailure::from)
+        }
+        (&Method::Post, "/api/v1/content/homepage/preview") => {
+            let body = req
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Draf beranda tidak valid"))?;
+            let origin = origin_from_url(&req.url()?);
+            let html = ecosystem_api::preview_homepage(&origin, actor, body)?;
+            let mut response = json_response(200, &serde_json::json!({"html": html}))?;
+            response
+                .headers_mut()
+                .set("X-Robots-Tag", "noindex, nofollow")?;
+            Ok(response)
+        }
         (&Method::Get, "/api/v1/content") => {
             let items = ecosystem_api::list_all_content(db, actor).await?;
             json_response(200, &serde_json::json!({ "items": items })).map_err(ApiFailure::from)
