@@ -37,3 +37,7 @@ Every committed domain event persisted in D1 `event_outbox` and broadcast over `
   - `{"kind":"Connected","outlet_id":"...","device_id":"...","connected_peers":2}`
   - `{"kind":"Event","event":{...SyncEventEnvelope...}}`
   - `{"kind":"SyncRequired","latest_seq":45}`
+
+## Growth v1
+
+Penyimpanan penjualan terkonfirmasi dan retur memicu perubahan proyeksi omzet harian dalam transaksi D1 yang sama. Outbox POS dan ID salenya tetap menjadi jejak sinkronisasi. Ledger First Sale mempunyai satu award per aturan dan merchant, dengan ID bukti, versi serta waktu penerimaan. Endpoint perencanaan kas dan demo memiliki jalur simulasi tersendiri. [Growth Engine](GROWTH_ENGINE.md)

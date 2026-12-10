@@ -38,3 +38,9 @@ Never mutates the original journal; posts a new linked compensating journal reve
 - Every stock mutation writes an immutable `inventory_movements` row (`OPENING`, `SALE_OUT`, `REFUND_IN`, `PURCHASE_IN`, `ADJUSTMENT`) alongside an atomic `inventory_balances` delta update inside the same D1 batch.
 - Reconciliation query verifies `COALESCE(SUM(m.quantity_delta_milli), 0) = b.quantity_milli` for every SKU in the outlet.
 - Historical unit cost (`unit_cost_idr`) is snapshotted onto `sales_transaction_items` at acceptance time so future purchase price changes never alter past gross profit.
+
+## Perencanaan dan proyeksi Growth
+
+Proyeksi Growth memakai cohort WIB dari penjualan tunai yang diterima, setelah retur dan di luar pajak. Laporan jurnal tetap dapat berbeda karena tanggal retur dan transaksi yang belum direkonsiliasi. Laba operasional memerlukan catatan biaya yang sesuai. [Growth Engine](GROWTH_ENGINE.md)
+
+Kalkulator publik menjalankan skenario di Worker dengan aritmetika Rupiah bulat dan pembulatan terdokumentasi. Input perkiraan diproses untuk menghasilkan simulasi. Rekam struk, jurnal dan target merchant mengikuti jalur operasional masing-masing.

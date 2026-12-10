@@ -62,3 +62,23 @@ Pertahankan akses gratis, jalur staging terisolasi, dan migrasi maju. Operasi in
 - PASS · Pengujian tenant membuktikan kasir tidak dapat mengakses target dan pemilik merchant lain tidak dapat mengarsipkan target. Browser memverifikasi status First Sale, penyimpanan target setelah navigasi dan pengarsipan.
 - PASS · `cargo test --locked -p karsa-domain -p karsa-website-ssr`, `npm run build`, `npm run test:p0` dengan 19 grup lokal, `npm run build:sdk`, dan kontrak merender 68 operasi. [Spesifikasi Growth](GROWTH_ENGINE.md) · [OpenAPI](../contracts/openapi.yaml)
 - PARTIAL · Target awal memakai omzet tunai. Penilaian multi-dimensi, level lanjut, target lainnya, misi lanjutan, academy progress dan aturan versi yang dapat dikelola admin masih terbuka. Perlu uji beban dan migrasi pada kandidat akhir sebelum produksi.
+
+### Milestone 02 · Kalkulator dan kesiapan sektor
+
+- PASS · Mesin Rust menambah enam kalkulator publik. Arus kas, ketahanan kas, target omzet, target harian, ekspansi outlet dan kebutuhan modal memiliki formulir, asumsi, hasil bertipe serta validasi.
+- PASS untuk halaman sektor · Halaman lima sektor memuat alur yang tersedia dan menandai pekerjaan yang sedang dikembangkan. Perjalanan signup memakai demo tersendiri dan petunjuk produk pertama.
+- PASS · Peran writer tidak dapat menyunting artikel yang sudah disetujui atau tayang. Penyuntingan artikel memeriksa versi dan status secara atomik. [Copywriting](COPYWRITING_GUIDE.md) · [Rencana Pengujian](TEST_PLAN.md)
+
+## Checkpoint staging
+
+PASS · Kandidat 0.12.0 di `c3af568` tersedia pada staging privat. P0 lokal lulus 19 grup dan staging lulus 10 grup. Rilis situs produksi masih memakai 0.8.0. Lihat bukti berikut untuk batas pengujian, versi Worker dan catatan keamanan. [Test Evidence](TEST_EVIDENCE.md)
+
+## Kelanjutan prioritas
+
+1. Tutup alur sektor melalui bukti transaksi dan rekonsiliasi. Prioritaskan penyiapan outlet/staf serta varian dan satuan retail, lalu pesanan F&B, status laundry, pekerjaan carwash dan jadwal salon.
+2. Lanjutkan target margin dan kas dengan indikator kelengkapan, baseline terverifikasi, versi kriteria, misi terukur, serta riwayat XP dan skor.
+3. Perluas editor CMS, Academy dan admin. Jadikan revisi artikel yang disetujui sebagai snapshot terpisah dan uji penjadwalan. Tambahkan analitik aktivasi yang memisahkan demo dari penjualan riil.
+4. Buat intake kemitraan internal dan consent per kasus melalui fixture. Peluncuran publik, dokumen legal, persetujuan investasi dan transfer modal tetap tertahan pada otorisasi terpisah. [Rancangan Kemitraan](INVESTMENT_WORKFLOW.md)
+5. Ukur kuota dan beban, verifikasi perangkat fisik dan klien MCP pihak ketiga, lalu siapkan keputusan rilis pada commit yang diuji.
+
+Gunakan `git log origin/codex/pos-free..HEAD` dan `git diff --stat origin/codex/pos-free...HEAD` untuk meninjau berkas tiap milestone. Mulai sesi berikutnya dari kandidat ini, bukti pengujian dan daftar kelanjutan di atas.

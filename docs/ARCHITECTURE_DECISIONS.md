@@ -28,3 +28,9 @@
 
 ## ADR-007: Monotonic Per-Outlet Event Sequence via Durable Object / Atomic D1 Counter
 - **Decision**: Assign authoritative `outlet_seq` monotonically on D1 acceptance (`outlet_sync_state.last_seq`) so clients never rely on client clocks or UUIDv7 timestamp ordering for delta sync cursors.
+
+## ADR · Revisi beranda dan indikator harian
+
+Beranda memakai `content_items` dan `content_revisions` yang sama dengan CMS. Pointer revisi aktif memungkinkan draft berubah selama halaman publik tetap memakai versi yang disetujui. Payload publik terstruktur dan daftar tautan dipilih dari rute yang dikenal.
+
+Growth memakai proyeksi harian pada transaksi D1 yang sama dengan penjualan. Keputusan ini membatasi bacaan dashboard, menjaga konsistensi dengan retur, dan menghindari ketergantungan antrean berbayar. Konsumsi penulisan tambahan serta pengisian historis satu kali harus diukur pada data yang representatif. [Growth Engine](GROWTH_ENGINE.md) · [Content Studio](CONTENT_MANAGEMENT.md)

@@ -1,5 +1,24 @@
 # Bukti penerimaan New System POS
 
+## Kandidat Business Growth 0.12.0 pada 10 Desember 2026 WIB
+
+Commit aplikasi `c3af5681da4cb5fabf819f880abd42c21f1a68ed`. Staging `newsystem-pos-staging` memakai Worker version `58dc9275-beb0-4844-ae30-5d32050a2902` dan skema `0015_merchant_growth.sql`. Produksi yang diperiksa masih menjalankan `0.8.0` pada `656e8ec` dan skema `0010_operating_expenses.sql`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Baseline lokal | PASS · `npm run test:p0` terhadap versi gratis 0.8.0, 18 grup. |
+| Build dan aset kandidat | PASS · `npm run build` dan staging dry-run. WASM web 1.824.124 byte. Bundle Worker dan aset masuk ke rute staging yang sudah ada. |
+| Rust, formatter, kontrak | PASS · `npm run test:rust` melaporkan 45 tes. Clippy correctness native dan WASM, format, OpenAPI 68 operasi dan build SDK TypeScript lulus. |
+| Penerimaan kandidat lokal | PASS · `npm run test:p0`, 19 grup, termasuk migrasi fixture lama, pemulihan D1, SSR, enam kalkulator baru, editor beranda dan aktivitas Growth. |
+| Penerimaan kandidat staging | PASS · 10 grup melalui `scripts/test-hosted-qa.mjs`, meliputi situs dan demo, kalkulator, keamanan platform, dua perangkat, offline, shift, stok opname, pembelian, biaya dan transaksi konkuren. |
+| Akses dan rilis | PASS · Metadata staging cocok dengan commit dan skema. Akses anonim QA tetap 404. Pengujian browser mencakup 390, 768 dan 1440 piksel, keyboard serta reduced motion. |
+| Audit dependensi | PASS dengan dua peringatan pemeliharaan yang dikenal pada `chrono` dan `paste`. `npm audit --audit-level high` melaporkan nol kerentanan. |
+| Penerimaan Business Growth di produksi | NOT TESTED · Persetujuan produksi dan uji volume representatif diperlukan. |
+
+Pemeriksaan awal kalkulator di staging menemukan permintaan browser tanpa cookie akses QA. Penggunaan kredensial same-origin memperbaiki alur, dan seluruh suite kemudian lulus pada kandidat di atas. Uji publikasi beranda dengan akun editorial berjalan pada D1 disposable lokal, dengan versi aktif tetap stabil selama suntingan. Screenshot Naik Kelas berasal dari merchant uji sintetis di staging.
+
+Laporan lokal berada di `.wrangler/growth-candidate-local.log`. Laporan staging berada di `.wrangler/growth-final-staging-acceptance.log`. Metadata dan hasil per grup tersimpan pada `.wrangler/qa/staging/acceptance/c3af5681da4cb5fabf819f880abd42c21f1a68ed/2026-12-10T09-20-19.408Z/`. [Master Implementation Plan](MASTER_IMPLEMENTATION_PLAN.md) · [Growth Engine](GROWTH_ENGINE.md)
+
 ## Biaya operasional 0.8.0
 
 Suite API menyiapkan penjualan, biaya bank dan biaya terutang. Pengujian mencocokkan saldo akun, laba setelah biaya, laporan WIB, pencatatan ulang dan jurnal pembalik yang dikirim serentak. Kasir tidak punya akses dan ID milik tenant lain tidak ditemukan. Flow Chrome memeriksa biaya terutang, ringkasan periode dan koreksi beralasan. Kontrak OpenAPI 1.5 berisi 65 operasi. Seluruh 18 pemeriksaan lokal lulus.

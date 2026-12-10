@@ -21,3 +21,7 @@
 | **Denial of Service** | Retry storms / D1 quota exhaustion / WS idle drain | Exponential backoff with jitter, DO WebSocket Hibernation + auto-pong, graceful offline degradation | Implemented (Phase 1) |
 | **Elevation of Privilege** | Cashier calls product create or refund endpoint | Server-side RBAC guard (`Role::can(...)`) enforced before DB access | Implemented (Phase 1) |
 | **Offline Revocation Lag** | Revoked employee sells offline before reconnect | Bounded offline token TTL + server-side flag `reconciliation_required` + risk incident on late sync | Designed & Partial (Phase 1–2) |
+
+## Business Growth dan publikasi beranda
+
+Ruang Naik Kelas hanya untuk sesi pemilik merchant. Operasi target memeriksa tenant server-side. Staf konten, kasir dan klien integrasi memakai batas izin masing-masing. Preview beranda memerlukan sesi editorial, memakai frame tanpa izin menjalankan JavaScript, dan ditandai privat. Publikasi memeriksa versi serta peran. Uji lokal menolak suntingan writer pada artikel yang disetujui atau tayang. [Bukti pengujian](TEST_EVIDENCE.md)

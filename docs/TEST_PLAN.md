@@ -24,3 +24,10 @@
 3. **Real Headless Chrome Browser E2E Suite (`tests/e2e/phase1_browser_e2e.mjs`)**
    - Uses `playwright-core` driving two isolated Chrome browser contexts (Device A & Device B) loading the real Leptos CSR WASM app from Workers Static Assets.
    - Verifies real browser IndexedDB persistence across `context.setOffline(true)` -> offline cash checkout -> `page.reload()` (application restart!) -> `context.setOffline(false)` -> automatic outbox sync -> real-time Device B UI update -> reconciled Owner Report UI.
+
+## Kandidat Business Growth
+
+- `tests/e2e/growth_public.mjs` memeriksa SSR tanpa JS, gambar, keyboard, lebar 390/768/1440, redirect, sitemap, demo terisolasi dan kalkulator di browser.
+- `tests/integration/extended_ecosystem.mjs` memeriksa formula publik, akses Content Studio, aturan editorial, revisi, preview privat dan publikasi beranda. Pengujian mutasi beranda berjalan di D1 lokal yang dapat dibuang.
+- `tests/integration/phase1_multidevice.mjs` dan `tests/e2e/phase1_browser_e2e.mjs` memeriksa transaksi terkonfirmasi, replay, retur, bukti First Sale, sasaran yang persisten dan otorisasi antar-tenant.
+- Untuk kandidat staging, gunakan build dari commit bersih dan suite hosted dengan akun sintetis. Cocokkan metadata commit dan migrasi sebelum membaca hasil. [Panduan rilis](CLOUDFLARE_DEPLOYMENT.md)

@@ -46,3 +46,7 @@ stateDiagram-v2
 | Loyalty (Phase 6) | Points movement ledger | Yes |
 | Products / Catalog | Optimistic concurrency (`version`) | Versioned updates |
 | Bookings / Tables (Phase 5) | Atomic coordinator reservation; restricted offline | Centralized lease |
+
+## Bukti pertumbuhan
+
+Penjualan pending tetap dapat dilanjutkan oleh alur IndexedDB dan outbox yang berjalan. Dasbor Naik Kelas mengambil data terkonfirmasi setelah sinkronisasi. Saat offline, pengguna melihat status koneksi dan perlu menyambung untuk menyimpan target atau memperbarui perkembangan. [Growth Engine](GROWTH_ENGINE.md)
