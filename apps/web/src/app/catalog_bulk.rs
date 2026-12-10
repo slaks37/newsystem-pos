@@ -36,23 +36,30 @@ pub(super) fn files(event: &web_sys::Event) -> Option<FileList> {
     event.target()?.dyn_into::<HtmlInputElement>().ok()?.files()
 }
 
-async fn browser_task(method: &str, value: &JsValue) -> Result<JsValue, String> {
-    let window = web_sys::window().ok_or("Browser tidak tersedia")?;
-    let function = js_sys::Reflect::get(&window, &JsValue::from_str(method))
-        .ok()
-        .and_then(|value| value.dyn_into::<js_sys::Function>().ok())
-        .ok_or("Fitur impor belum tersedia")?;
-    let promise = function
-        .call1(&window, value)
-        .ok()
-        .and_then(|value| value.dyn_into::<js_sys::Promise>().ok())
-        .ok_or("Fitur impor gagal dimulai")?;
-    JsFuture::from(promise).await.map_err(|error| {
-        js_sys::Reflect::get(&error, &JsValue::from_str("message"))
+fn browser_task(
+    method: &str,
+    value: &JsValue,
+) -> impl std::future::Future<Output = Result<JsValue, String>> {
+    let promise = (|| {
+        let window = web_sys::window().ok_or("Browser tidak tersedia")?;
+        let function = js_sys::Reflect::get(&window, &JsValue::from_str(method))
             .ok()
-            .and_then(|value| value.as_string())
-            .unwrap_or_else(|| "Berkas tidak dapat dibaca.".into())
-    })
+            .and_then(|value| value.dyn_into::<js_sys::Function>().ok())
+            .ok_or("Fitur impor belum tersedia")?;
+        function
+            .call1(&window, value)
+            .ok()
+            .and_then(|value| value.dyn_into::<js_sys::Promise>().ok())
+            .ok_or("Fitur impor gagal dimulai")
+    })();
+    async move {
+        JsFuture::from(promise?).await.map_err(|error| {
+            js_sys::Reflect::get(&error, &JsValue::from_str("message"))
+                .ok()
+                .and_then(|value| value.as_string())
+                .unwrap_or_else(|| "Berkas tidak dapat dibaca.".into())
+        })
+    }
 }
 
 pub(super) async fn scan_photo(photo: File) -> Result<String, String> {
@@ -117,9 +124,7 @@ fn suggested_csv(items: impl Iterator<Item = (String, Option<i64>)>) -> String {
 fn catalog_from_photo(raw: &str) -> String {
     suggested_csv(raw.lines().filter_map(|line| {
         let (name, amount) = line.trim().rsplit_once(char::is_whitespace)?;
-        let label = name
-            .trim()
-            .trim_end_matches(|c: char| matches!(c, '.' | ':' | '-' | ' '));
+        let label = name.trim().trim_end_matches(['.', ':', '-', ' ']);
         let price = rupiah(amount)?;
         if label.chars().any(char::is_alphabetic) && price >= 100 {
             Some((label.trim_end_matches("Rp").trim().to_owned(), Some(price)))
@@ -256,8 +261,9 @@ pub(super) fn CatalogBulk() -> impl IntoView {
             <button type="button" class=BUTTON disabled=move || busy.get() on:click=move |_| {
                 busy.set(true);
                 if drive_ready.get_untracked() {
+                    let file_picker = browser_task("pickPosDriveNames", &JsValue::from_f64(LIMIT as f64));
                     spawn_local(async move {
-                        match browser_task("pickPosDriveNames", &JsValue::from_f64(LIMIT as f64)).await {
+                        match file_picker.await {
                             Ok(value) => {
                                 let names = js_sys::Array::from(&value);
                                 if names.length() > 0 {
