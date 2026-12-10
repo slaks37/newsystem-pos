@@ -176,6 +176,19 @@ export class PosClient {
     return this.request('POST', '/api/v1/finance/expenses' + suffix, JSON.stringify(input), true);
   }
 
+  getGrowthProfile(): Promise<ApiResponse<Schemas['GrowthProfile']>> {
+    return this.request('GET', '/api/v1/growth/profile');
+  }
+
+  createGrowthTarget(input: Schemas['CreateGrowthTarget']): Promise<ApiResponse<Schemas['GrowthTarget']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A growth target idempotency key is required.');
+    return this.request('POST', '/api/v1/growth/targets', JSON.stringify(input), true);
+  }
+
+  archiveGrowthTarget(id: string): Promise<ApiResponse<Schemas['GrowthTargetArchive']>> {
+    return this.request('POST', '/api/v1/growth/targets/' + pathSegment(id) + '/archive', undefined, true);
+  }
+
   listPurchases(before?: string): Promise<ApiResponse<Schemas['PurchasePage']>> {
     return this.request('GET', '/api/v1/inventory/purchases' + cursorQuery(before));
   }

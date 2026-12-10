@@ -42,12 +42,12 @@ try {
     assert.equal(await page.locator('.site-hero a[href="/app"]').first().isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No overflow at ' + width);
     assert.equal(await page.locator('.site-photo img').evaluate((img) => img.complete && img.naturalWidth > 0), true);
-    await page.keyboard.press('Tab');
-    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Lewati ke konten');
     if (screenshotDir) {
       mkdirSync(screenshotDir, { recursive: true });
       await page.screenshot({ path: join(screenshotDir, 'beranda-' + width + '.png') });
     }
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Lewati ke konten');
     await context.close();
   }
 

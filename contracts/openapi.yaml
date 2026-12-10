@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "New System POS Merchant API",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Kontrak REST merchant dan integrasi. Data kegiatan terkait usaha dan cabang yang terikat pada kredensial. Tanggal/waktu API menggunakan RFC 3339. Tampilan dapat memakai zona IANA cabang, dengan Asia/Jakarta sebagai nilai awal. Perubahan yang kompatibel ditambahkan ke /api/v1. Penghapusan atau perubahan yang merusak klien memerlukan versi mayor baru dan pengumuman di changelog. REST merchant, protokol sinkronisasi WebSocket, MCP, dan API internal platform memiliki otorisasi terpisah."
   },
   "servers": [
@@ -4053,6 +4053,181 @@
         ],
         "description": "Biaya dan laba berasal dari jurnal yang dicatat pada rentang ini. Perubahan kas dan bank adalah neto akun buku besar."
       }
+    },
+    "/api/v1/growth/profile": {
+      "get": {
+        "operationId": "getGrowthProfile",
+        "summary": "Perkembangan pemilik usaha",
+        "tags": [
+          "Naik Kelas"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "description": "Omzet penjualan tunai yang diterima POS, setelah retur dan di luar pajak. Periode ringkasan adalah 30 hari WIB. Termasuk target aktif dan pencapaian pertama yang diverifikasi.",
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/targets": {
+      "post": {
+        "operationId": "createGrowthTarget",
+        "summary": "Simpan target omzet bersih tunai",
+        "tags": [
+          "Naik Kelas"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "description": "Idempotensi berlaku per merchant. Respons dapat diperbarui oleh transaksi yang sudah tersinkron pada periode target.",
+        "responses": {
+          "200": {
+            "description": "Permintaan yang sama sudah diproses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthTarget"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Target baru tersimpan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthTarget"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGrowthTarget"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/targets/{id}/archive": {
+      "post": {
+        "operationId": "archiveGrowthTarget",
+        "summary": "Arsipkan target",
+        "tags": [
+          "Naik Kelas"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "description": "Hanya pemilik merchant yang terkait. Pengulangan pengarsipan memberi status yang sama.",
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthTargetArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -7811,6 +7986,222 @@
             "maximum": 9007199254740991
           }
         }
+      },
+      "CreateGrowthTarget": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "label",
+          "target_idr",
+          "starts_on",
+          "due_on"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "target_idr": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GrowthTarget": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "target_idr",
+          "starts_on",
+          "due_on",
+          "baseline_start",
+          "baseline_end",
+          "baseline_idr",
+          "progress_idr",
+          "created_at",
+          "archived_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "target_idr": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000000000
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_idr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "progress_idr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "archived_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GrowthTargetArchive": {
+        "type": "object",
+        "required": [
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FirstSaleAchievement": {
+        "type": "object",
+        "required": [
+          "evidence_sale_id",
+          "earned_at",
+          "rule_version",
+          "xp"
+        ],
+        "properties": {
+          "evidence_sale_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "GrowthProfile": {
+        "type": "object",
+        "required": [
+          "period_start",
+          "period_end",
+          "confirmed_sales",
+          "confirmed_sale_days",
+          "last_sale_day",
+          "net_sales_idr",
+          "first_sale",
+          "targets"
+        ],
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "confirmed_sales": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "confirmed_sale_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "last_sale_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "net_sales_idr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "first_sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirstSaleAchievement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/GrowthTarget"
+            }
+          }
+        },
+        "additionalProperties": false
       }
     },
     "responses": {

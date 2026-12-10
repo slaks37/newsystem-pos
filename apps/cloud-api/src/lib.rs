@@ -13,6 +13,7 @@ mod crypto;
 mod db;
 mod ecosystem_api;
 mod expenses;
+mod growth;
 mod integrations;
 mod mcp_api;
 mod platform_api;
@@ -741,6 +742,15 @@ async fn handle_api_request(
     } else {
         authenticate_merchant(req, env, &db, false).await?
     };
+
+    if growth::is_route(path) {
+        if integration_token.is_some() {
+            return Err(ApiFailure::forbidden(
+                "Gunakan sesi pemilik untuk membuka ruang Naik Kelas",
+            ));
+        }
+        return growth::handle(req, &db, &claims, path, method).await;
+    }
 
     if expenses::is_route(path) {
         return expenses::handle(req, &db, &claims, path, method).await;

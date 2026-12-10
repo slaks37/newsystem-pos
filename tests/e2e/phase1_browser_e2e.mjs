@@ -197,6 +197,21 @@ async function main() {
     assert.match(gpText, /Rp45\.000/);
     assert.match(tbText, /SEIMBANG/);
     assert.match(invText, /TERREKONSILIASI/);
+    await pageA.getByTestId('tab-growth').click();
+    await pageA.getByTestId('growth-first-sale').waitFor();
+    assert.match(await pageA.getByTestId('growth-net-sales').innerText(), /75\.000/);
+    const due = new Date(Date.now() + (24 + 7) * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await pageA.getByLabel('Nama target').fill('Target dari perangkat kasir');
+    await pageA.getByLabel('Omzet bersih tunai (Rp)').fill('75000');
+    await pageA.getByLabel('Batas waktu (WIB)').fill(due);
+    await pageA.getByRole('button', { name: 'Simpan target' }).click();
+    await pageA.getByTestId('growth-target').getByText('Target tercapai').waitFor();
+    await pageA.goto(BASE_URL + '/app/growth', { waitUntil: 'domcontentloaded' });
+    await pageA.getByTestId('growth-target').getByText('Target dari perangkat kasir').waitFor();
+    await pageA.getByRole('button', { name: 'Arsipkan target' }).click();
+    await pageA.getByText('Belum ada target.', { exact: false }).waitFor();
+    console.log('        Growth dashboard reflects synced sales, persists a target across navigation, and supports archival.');
+
     assert.equal(consoleErrors.length, 0, `Unexpected browser errors: ${consoleErrors.join("; ")}`);
 
     console.log("\nALL 7/7 DUAL-DEVICE CHROME E2E SCENARIOS PASSED!\n");

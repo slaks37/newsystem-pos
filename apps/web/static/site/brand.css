@@ -4,12 +4,6 @@
   font-weight: 600 900;
   font-display: swap;
 }
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  src: url("/site/plus-jakarta-sans-latin.woff2") format("woff2");
-  font-weight: 400 800;
-  font-display: swap;
-}
 :root {
   --growth: #ffc800;
   --ink: #111111;

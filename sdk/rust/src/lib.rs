@@ -15,6 +15,9 @@ pub use karsa_shared_types::{
     PeriodFinanceSummary, ReverseExpense,
 };
 pub use karsa_shared_types::{
+    CreateGrowthTarget, FirstSaleAchievement, GrowthProfile, GrowthTarget, GrowthTargetArchive,
+};
+pub use karsa_shared_types::{
     CreatePurchase, CreateSupplier, PurchaseLine, PurchaseLineInput, PurchaseOrder, PurchasePage,
     PurchaseStatus, PurchaseSummary, ReceivePurchase, Supplier, SupplierContact, SupplierPage,
     UpdatePurchaseStatus, UpdateSupplier,
@@ -455,6 +458,32 @@ impl PosClient {
             .append_pair("from", from)
             .append_pair("through", through);
         self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn get_growth_profile(&self) -> Result<ApiResponse<GrowthProfile>, Error> {
+        let url = self.url("/api/v1/growth/profile")?;
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn create_growth_target(
+        &self,
+        input: &CreateGrowthTarget,
+    ) -> Result<ApiResponse<GrowthTarget>, Error> {
+        self.idempotent_post(
+            "/api/v1/growth/targets",
+            None,
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn archive_growth_target(
+        &self,
+        id: &str,
+    ) -> Result<ApiResponse<GrowthTargetArchive>, Error> {
+        self.idempotent_post("/api/v1/growth/targets", Some((id, "archive")), id, &())
+            .await
     }
 
     pub async fn list_purchases(

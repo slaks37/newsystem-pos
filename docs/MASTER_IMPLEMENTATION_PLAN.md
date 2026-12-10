@@ -46,3 +46,19 @@ Pertahankan akses gratis, jalur staging terisolasi, dan migrasi maju. Operasi in
 
 - `npm run test:p0` pada `656e8ec`: PASS, 18 grup lokal pada 10 Desember 2026 WIB.
 - Pengujian meliputi pemulihan D1, migrasi legacy, RBAC, multi-device, kasir offline, stok, pemasok, pembelian, biaya operasional, SDK dan webhook.
+
+### Milestone 01–03 · Situs publik dan Content Studio
+
+- PASS · Beranda SSR dan halaman informasi terstruktur, navigasi Bold Business OS, redirect permanen harga, demo kasir lima sektor yang memakai katalog simulasi. Calon rilis menyertakan font lokal dan foto dokumenter berlisensi. [Kredit aset](../apps/web/static/site/ASSETS.md)
+- PASS · Browser 390, 768 dan 1440 px, keyboard, reduced motion, homepage tanpa JS, foto termuat, setiap URL sitemap merespons, demo keranjang, validasi tunai dan struk. Demo tidak mengirim permintaan ke API merchant.
+- PASS · Editor beranda memuat dan menyimpan D1, menampilkan preview privat, memeriksa versi dan peran saat tinjauan, persetujuan dan publikasi. Tes mencakup permintaan bersamaan, revisi lama tetap aktif saat menyunting, pemulihan, penarikan, serta pengecualian dari RSS dan halaman artikel.
+- PARTIAL · Editor mengelola beranda, CTA, FAQ dan urutan bagian. Lanjutkan editor halaman lain, navigasi/footer yang dapat dikelola, media dan publikasi terjadwal. Approval seluruh revisi artikel lama perlu dipisahkan dari alur revisi beranda.
+- Berkas perubahan dapat dilihat dengan `git show --stat f9c5216` dan `git show --stat 3b8b2fc`. [Spesifikasi CMS](CONTENT_MANAGEMENT.md) · [Desain](DESIGN_SYSTEM.md)
+
+### Milestone 04 dan 06 · Aktivasi dan target omzet
+
+- PASS · Alur pendaftaran mempertahankan form POS dan menawarkan demo terpisah. Setelah login, pemilik dapat membuka Naik Kelas dan mengarah ke produk pertama atau kasir.
+- PASS · Migrasi 0015 menambahkan proyeksi harian penjualan tunai dalam WIB, ledger First Sale dan target pemilik. Transaksi offline yang baru diterima masuk ke metrik. Pengulangan tidak menambah omzet atau XP. Retur mengoreksi omzet dan target, sekaligus menjaga bukti historis.
+- PASS · Pengujian tenant membuktikan kasir tidak dapat mengakses target dan pemilik merchant lain tidak dapat mengarsipkan target. Browser memverifikasi status First Sale, penyimpanan target setelah navigasi dan pengarsipan.
+- PASS · `cargo test --locked -p karsa-domain -p karsa-website-ssr`, `npm run build`, `npm run test:p0` dengan 19 grup lokal, `npm run build:sdk`, dan kontrak merender 68 operasi. [Spesifikasi Growth](GROWTH_ENGINE.md) · [OpenAPI](../contracts/openapi.yaml)
+- PARTIAL · Target awal memakai omzet tunai. Penilaian multi-dimensi, level lanjut, target lainnya, misi lanjutan, academy progress dan aturan versi yang dapat dikelola admin masih terbuka. Perlu uji beban dan migrasi pada kandidat akhir sebelum produksi.

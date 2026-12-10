@@ -3,11 +3,13 @@
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
 mod expenses;
+mod growth;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
 use expenses::ExpensesView;
+use growth::GrowthView;
 use purchases::PurchasesView;
 use shifts::CashierShiftsView;
 use stocktake::StocktakeView;
@@ -50,6 +52,7 @@ enum ActiveTab {
     Transactions,
     Reports,
     Expenses,
+    Growth,
     Devices,
     ConnectAi,
 }
@@ -92,7 +95,11 @@ impl AppState {
         Self {
             lang: RwSignal::new(Lang::Id),
             auth: RwSignal::new(None),
-            active_tab: RwSignal::new(ActiveTab::Sell),
+            active_tab: RwSignal::new(if app_route_is("/app/growth") {
+                ActiveTab::Growth
+            } else {
+                ActiveTab::Sell
+            }),
             shift_id: RwSignal::new(None),
             sync_mode: RwSignal::new(SyncOperatingMode::Offline),
             ws_connected: RwSignal::new(false),
@@ -598,12 +605,16 @@ fn ToastBanner() -> impl IntoView {
     }
 }
 
+fn app_route_is(expected: &str) -> bool {
+    web_sys::window()
+        .and_then(|window| window.location().pathname().ok())
+        .is_some_and(|path| path.trim_end_matches('/') == expected)
+}
+
 #[component]
 fn AuthScreen() -> impl IntoView {
     let state = expect_context::<AppState>();
-    let open_login = web_sys::window()
-        .and_then(|window| window.location().pathname().ok())
-        .is_some_and(|path| path.trim_end_matches('/') == "/app/masuk");
+    let open_login = app_route_is("/app/masuk") || app_route_is("/app/growth");
     let mode_register = RwSignal::new(!open_login);
     let busy = RwSignal::new(false);
     let error_msg = RwSignal::new(Option::<String>::None);
@@ -676,16 +687,19 @@ fn AuthScreen() -> impl IntoView {
                         <div class="flex items-center gap-2.5">
                             <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white font-bold text-sm">"NS"</span>
                             <div>
-                                <h1 class="text-xl font-bold tracking-tight text-slate-900">"New System Pos"</h1>
+                                <h1 class="text-xl font-bold tracking-tight text-slate-900">"New System POS"</h1>
                                 <p class="text-xs text-slate-500">"Sistem Operasi Bisnis UMKM · Offline-First Rust"</p>
                             </div>
                         </div>
                         <p class="mt-3 text-sm text-slate-600">
                             {move || state.lang.get().t(
-                                "Jangan sekadar mencatat bisnis Anda. Pahami. Kendalikan. Lindungi. Kembangkan.",
-                                "Don't just record your business. Understand it. Control it. Protect it. Grow it."
+                                "Kenali bisnismu dan mulai dari satu transaksi nyata.",
+                                "Get to know your business and start with one real sale."
                             )}
                         </p>
+                        <a href="/demo" class="inline-flex min-h-11 items-center text-sm font-semibold underline">
+                            {move || state.lang.get().t("Coba Demo Kasir", "Try the cash register demo")}
+                        </a>
                     </div>
                     <button
                         type="button"
@@ -863,6 +877,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let can_read_purchases = auth.role.has_permission(Permission::InventoryRead);
     let can_approve_purchases = karsa_domain::can_approve_purchase(auth.role);
     let can_read_expenses = auth.role.has_permission(Permission::FinanceRead);
+    let can_growth = auth.role == Role::Owner;
     let can_post_expenses = auth.role.has_permission(Permission::FinanceWrite);
 
     let on_logout = move |_| {
@@ -1026,6 +1041,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_read_expenses.then(|| view! {
                     <NavTab tab=ActiveTab::Expenses testid="tab-expenses" label_id="Biaya Operasional" label_en="Operating Expenses" />
                 })}
+                {can_growth.then(|| view! {
+                    <NavTab tab=ActiveTab::Growth testid="tab-growth" label_id="Naik Kelas" label_en="Growth" />
+                })}
                 {can_devices.then(|| view! {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
                 })}
@@ -1050,6 +1068,8 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Expenses => view! { <ExpensesView can_edit=can_post_expenses /> }.into_any(),
+                ActiveTab::Growth if can_growth => view! { <GrowthView /> }.into_any(),
+                ActiveTab::Growth => view! { <CashierView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),
                 ActiveTab::ConnectAi => view! { <ConnectAiView /> }.into_any(),
             }}
@@ -2437,7 +2457,7 @@ fn ReceiptModal() -> impl IntoView {
                 .auth
                 .get_untracked()
                 .map(|a| a.merchant_name)
-                .unwrap_or_else(|| "New System Pos".into());
+                .unwrap_or_else(|| "New System POS".into());
             let outlet_name = state
                 .auth
                 .get_untracked()

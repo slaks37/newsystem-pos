@@ -258,6 +258,34 @@ async function main() {
     return `all 3 unauthorized mutations rejected (403)`;
   });
 
+  const growthPath = '/api/v1/growth/profile';
+  let growthTarget;
+  await step('Owner starts a growth target with a WIB period and a missing baseline', async () => {
+    assert.equal((await api('GET', growthPath)).status, 401);
+    assert.equal((await api('GET', growthPath, authB.token)).status, 403);
+    const empty = await api('GET', growthPath, authA.token);
+    assert.equal(empty.status, 200, JSON.stringify(empty.json));
+    assert.equal(empty.json.net_sales_idr, null);
+    assert.equal(empty.json.first_sale, null);
+    const day = new Date(empty.json.period_end + 'T00:00:00Z');
+    const due = new Date(day.getTime() + 86_400_000).toISOString().slice(0, 10);
+    const input = {
+      idempotency_key: uid(), label: 'Target omzet bersih', target_idr: 50_000,
+      starts_on: empty.json.period_end, due_on: due,
+    };
+    const results = await Promise.all([1, 2].map(() =>
+      api('POST', '/api/v1/growth/targets', authA.token, input)));
+    assert.deepEqual(results.map((result) => result.status).sort(), [200, 201]);
+    growthTarget = results[0].json;
+    assert.equal(results[1].json.id, growthTarget.id);
+    assert.equal(growthTarget.baseline_idr, null);
+    assert.equal(growthTarget.progress_idr, null);
+    assert.equal((await api('POST', '/api/v1/growth/targets', authA.token, {
+      ...input, target_idr: 60_000,
+    })).status, 409);
+    return 'Owner-only target was created once, with comparable dates and no invented baseline';
+  });
+
   await step("7. Online cash sale on Device A -> atomic D1 commit -> live WS update on Device B", async () => {
     const txId = uid();
     sale1Cmd = {
@@ -298,6 +326,12 @@ async function main() {
     const cat = await api("GET", "/api/v1/catalog/products", authA.token);
     const kopi = cat.json.products.find((p) => p.id === kopiProd.id);
     assert.equal(kopi.stock_milli, 8000, "Replay must NOT double-deduct stock");
+    const growth = (await api('GET', growthPath, authA.token)).json;
+    assert.equal(growth.confirmed_sales, 1);
+    assert.equal(growth.net_sales_idr, 44_000);
+    assert.equal(growth.first_sale.evidence_sale_id, sale1Cmd.transaction_id);
+    assert.equal(growth.first_sale.xp, 50);
+    assert.equal(growth.targets[0].progress_idr, 44_000);
     return `deduplicated=true, stock still 8`;
   });
 
@@ -335,6 +369,10 @@ async function main() {
     assert.equal(pull.json.events.length, 1);
     assert.equal(pull.json.events[0].entity_id, tx2Id);
     assert.equal(pull.json.events[0].outlet_seq, sale2Resp.outlet_seq);
+    const growth = (await api('GET', growthPath, authA.token)).json;
+    assert.equal(growth.confirmed_sales, 2);
+    assert.equal(growth.first_sale.evidence_sale_id, sale1Cmd.transaction_id);
+    assert.equal(growth.targets[0].progress_idr, 89_000);
     return `offline receipt=${sale2Resp.transaction.receipt_number}, missed event pulled via cursor`;
   });
 
@@ -355,6 +393,19 @@ async function main() {
     const cat = await api("GET", "/api/v1/catalog/products", authA.token);
     const roti = cat.json.products.find((p) => p.id === rotiProd.id);
     assert.equal(roti.stock_milli, 5000, "Refund must restore full stock from 2 back to 5");
+    const growth = (await api('GET', growthPath, authA.token)).json;
+    assert.equal(growth.confirmed_sales, 1);
+    assert.equal(growth.net_sales_idr, 44_000);
+    assert.equal(growth.targets[0].progress_idr, 44_000);
+    assert.equal(growth.first_sale.evidence_sale_id, sale1Cmd.transaction_id);
+    const otherBusiness = (await api('GET', growthPath, authTenant2.token)).json;
+    assert.equal(otherBusiness.first_sale, null);
+    assert.deepEqual(otherBusiness.targets, []);
+    const archive = '/api/v1/growth/targets/' + growthTarget.id + '/archive';
+    assert.equal((await api('POST', archive, authTenant2.token)).status, 404);
+    assert.equal((await api('POST', archive, authA.token)).status, 200);
+    assert.equal((await api('POST', archive, authA.token)).status, 200);
+    assert.deepEqual((await api('GET', growthPath, authA.token)).json.targets, []);
     return `refunded Rp45.000, ROTI-01 restored to 5`;
   });
 

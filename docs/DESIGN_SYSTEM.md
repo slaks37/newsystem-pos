@@ -17,3 +17,9 @@ Inspired by the precision and clarity of Stripe, Linear, and Square — tailored
 - **Typography**: System geometric sans (`Inter`, `-apple-system`, `Segoe UI`, sans-serif) with `tabular-nums` (`font-variant-numeric: tabular-nums`) on **all** Rupiah (`Rp`) prices, quantities, and journal amounts so digits align cleanly.
 - **Spacing & Ergonomics**: 4px base grid, >=44px touch targets on cashier product cards & checkout buttons, keyboard shortcuts (`/` search focus, `F2` checkout, `Esc` close modal).
 - **Zero Fake UI**: Every button executes a real domain operation; no placeholder metrics; live indicators clearly show `Data Cloud Terkonfirmasi` vs `Estimasi Lokal (Offline)` and last sync timestamp in `Asia/Jakarta` (WIB).
+
+## Bold Business OS untuk situs publik dan Naik Kelas
+
+Palet publik memakai Growth Yellow `#FFC800`, Ink `#111111`, Paper `#FFFDF4`, Surface `#F7F6F0`, Secondary Text `#5B5B52`, Success `#0E7A4A` dan Alert `#E8321E`. Fraunces dipakai sebagai judul editorial dan Plus Jakarta Sans sebagai teks antarmuka. Font lokal memiliki fallback sistem. Pemisahan warna status kasir mengikuti konvensi aplikasi yang ada. Angka Rupiah menggunakan tabular numerals.
+
+Beranda memakai tipografi besar, foto dokumenter, ruang kosong yang cukup, satu bidang gelap dan garis kuning di CTA utama. Menu, FAQ dan tautan bekerja dengan HTML awal. Transisi kecil pada tombol mengikuti preferensi reduced motion. Foto diri, hak cipta dan rincian font tercatat di [kredit aset](../apps/web/static/site/ASSETS.md).

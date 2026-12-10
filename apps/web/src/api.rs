@@ -4,11 +4,12 @@
 use gloo_net::http::Request;
 use karsa_shared_types::{
     ApiErrorBody, ApproveCashierShift, AuthContextDto, CashierShift, CashierShiftDetail,
-    CashierShiftList, CatalogResponse, CloseCashierShift, CreateProductRequest,
-    CreateStaffDeviceRequest, FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto,
-    LoginRequest, OpenCashierShift, ProductDto, ProductStockSnapshot, PushCashSaleCommand,
-    PushSaleResponse, RecordCashierMovement, RefundSaleRequest, RefundSaleResponse,
-    RegisterMerchantRequest, SaleTransactionDto, StockAdjustmentRequest, SyncPullResponse,
+    CashierShiftList, CatalogResponse, CloseCashierShift, CreateGrowthTarget, CreateProductRequest,
+    CreateStaffDeviceRequest, FinancialReportSummaryDto, GrowthProfile, GrowthTarget,
+    InventoryMovementDto, JournalEntryDto, LoginRequest, OpenCashierShift, ProductDto,
+    ProductStockSnapshot, PushCashSaleCommand, PushSaleResponse, RecordCashierMovement,
+    RefundSaleRequest, RefundSaleResponse, RegisterMerchantRequest, SaleTransactionDto,
+    StockAdjustmentRequest, SyncPullResponse,
 };
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
@@ -537,4 +538,21 @@ pub async fn update_supplier(
         Some(input),
     )
     .await
+}
+
+pub async fn growth_profile(token: &str) -> Result<GrowthProfile, ApiError> {
+    send_json::<(), _>("GET", "/api/v1/growth/profile", Some(token), None).await
+}
+
+pub async fn create_growth_target(
+    token: &str,
+    request: &CreateGrowthTarget,
+) -> Result<GrowthTarget, ApiError> {
+    send_json("POST", "/api/v1/growth/targets", Some(token), Some(request)).await
+}
+
+pub async fn archive_growth_target(token: &str, id: &str) -> Result<(), ApiError> {
+    let path = format!("/api/v1/growth/targets/{id}/archive");
+    send_json::<(), serde_json::Value>("POST", &path, Some(token), None).await?;
+    Ok(())
 }

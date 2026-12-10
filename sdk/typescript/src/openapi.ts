@@ -1017,6 +1017,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/growth/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perkembangan pemilik usaha
+         * @description Omzet penjualan tunai yang diterima POS, setelah retur dan di luar pajak. Periode ringkasan adalah 30 hari WIB. Termasuk target aktif dan pencapaian pertama yang diverifikasi.
+         */
+        get: operations["getGrowthProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simpan target omzet bersih tunai
+         * @description Idempotensi berlaku per merchant. Respons dapat diperbarui oleh transaksi yang sudah tersinkron pada periode target.
+         */
+        post: operations["createGrowthTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/targets/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arsipkan target
+         * @description Hanya pemilik merchant yang terkait. Pengulangan pengarsipan memberi status yang sama.
+         */
+        post: operations["archiveGrowthTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2026,6 +2086,67 @@ export interface components {
             profit_after_expenses_idr: number;
             cash_ledger_net_idr: number;
             bank_ledger_net_idr: number;
+        };
+        CreateGrowthTarget: {
+            /** Format: uuid */
+            idempotency_key: string;
+            label: string;
+            /** Format: int64 */
+            target_idr: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+        };
+        GrowthTarget: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: int64 */
+            target_idr: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+            /** Format: date */
+            baseline_start: string;
+            /** Format: date */
+            baseline_end: string;
+            /** Format: int64 */
+            baseline_idr: number | null;
+            /** Format: int64 */
+            progress_idr: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            archived_at: string | null;
+        };
+        GrowthTargetArchive: {
+            /** @constant */
+            archived: true;
+        };
+        FirstSaleAchievement: {
+            /** Format: uuid */
+            evidence_sale_id: string;
+            /** Format: date-time */
+            earned_at: string;
+            rule_version: number;
+            xp: number;
+        };
+        GrowthProfile: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: int64 */
+            confirmed_sales: number;
+            confirmed_sale_days: number;
+            /** Format: date */
+            last_sale_day: string | null;
+            /** Format: int64 */
+            net_sales_idr: number | null;
+            first_sale: components["schemas"]["FirstSaleAchievement"] | null;
+            targets: components["schemas"]["GrowthTarget"][];
         };
     };
     responses: {
@@ -4099,6 +4220,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PeriodFinanceSummary"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getGrowthProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthProfile"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createGrowthTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGrowthTarget"];
+            };
+        };
+        responses: {
+            /** @description Permintaan yang sama sudah diproses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthTarget"];
+                };
+            };
+            /** @description Target baru tersimpan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthTarget"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    archiveGrowthTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthTargetArchive"];
                 };
             };
             400: components["responses"]["Error400"];

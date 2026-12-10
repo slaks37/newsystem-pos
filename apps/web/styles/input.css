@@ -5,9 +5,16 @@
 @source "../../cloud-api/src/consoles.rs";
 @source "../../cloud-api/src/console";
 
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/site/plus-jakarta-sans-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
 @layer base {
   body {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: #f8fafc;
     color: #0f172a;
     -webkit-font-smoothing: antialiased;
