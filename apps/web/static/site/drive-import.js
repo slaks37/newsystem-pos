@@ -20,8 +20,11 @@
   window.preparePosDrive = () => {
     if (!preparation) {
       preparation = (async () => {
-        const response = await fetch('/api/v1/public/catalog-drive/config', { credentials: 'omit' });
-        if (response.status === 404) return false;
+        const response = await fetch('/api/v1/public/catalog-drive/config');
+        if (response.status === 404) {
+          preparation = null;
+          return false;
+        }
         if (!response.ok) throw new Error('Pengaturan Google Drive tidak tersedia.');
         const config = await response.json();
         await Promise.all([
