@@ -1,7 +1,8 @@
 (() => {
   const productsBySector = {
     food: [['Es Kopi Susu', 25000n], ['Roti Bakar', 18000n], ['Nasi Ayam', 32000n]],
-    retail: [['Beras 1 kg', 17000n], ['Minyak 1 L', 21000n], ['Gula 1 kg', 18500n]],
+    retail: [['Semen Merek A 50 kg', 68000n], ['Semen Merek B 50 kg', 64000n], ['Pipa PVC 1 inci', 45000n]],
+    minimarket: [['Beras 1 kg', 17000n], ['Minyak 1 L', 21000n], ['Gula 1 kg', 18500n]],
     laundry: [['Cuci Setrika per Kg', 9000n], ['Cuci Sepatu', 40000n], ['Cuci Selimut', 30000n]],
     carwash: [['Cuci Mobil', 55000n], ['Cuci Motor', 18000n], ['Vakum Interior', 35000n]],
     salon: [['Potong Rambut', 45000n], ['Keramas', 25000n], ['Paket Potong & Keramas', 62000n]],
@@ -17,6 +18,8 @@
   });
   const quantities = new Map();
   const sector = id('sector');
+  const requestedSector = new URLSearchParams(location.search).get('sector');
+  if (Object.hasOwn(productsBySector, requestedSector)) sector.value = requestedSector;
   const message = id('message');
   const cash = id('cash');
   const receipt = id('receipt');

@@ -1,0 +1,35 @@
+# Retail, impor katalog, dan pelanggan
+
+Paket ini menambah operasi lintas sektor pada cabang pengembangan `codex/pos-retail-catalog`. Rilis produksi 0.12.0 memakai skema sampai `0015_merchant_growth.sql`. Kandidat ini menambah migrasi `0016`–`0018`.
+
+## Retail Umum dan Minimarket
+
+Pilihan pendaftaran dan demo dipisahkan. Retail Umum menyediakan contoh toko bangunan dan mendukung satuan seperti batang, meter, atau sak. Minimarket menyediakan contoh barang eceran. Merchant retail yang sudah tersimpan tetap terbaca sebagai Retail Umum. Katalog menyimpan kategori, merek, SKU, kode barang internal, barcode, dan satuan per produk. Barang dengan merek berbeda dalam satu kategori dapat memiliki SKU dan saldo stok tersendiri.
+
+## Impor katalog
+
+Buka **Produk & Stok → Impor katalog, menu, atau layanan**. CSV menerima koma atau titik koma dengan kolom `sku,nama,harga,kategori,merek,kode_barang,barcode,satuan,hpp`. SKU, nama, dan harga dalam Rupiah bulat wajib diisi. Batasnya 60 baris. Produk hasil impor bersaldo awal nol sampai barang diterima atau stok disesuaikan.
+
+Foto menu atau daftar layanan diproses dengan OCR Bahasa Indonesia di browser. Gunakan foto JPG, PNG, atau WebP hingga 12 MB. Format yang paling mudah dibaca menempatkan nama dan harga dalam satu baris. Periksa pratinjau, lengkapi SKU, unit, dan HPP, lalu simpan. Jika sebagian baris gagal, baris yang tersimpan tetap ada dan percobaan ulang memakai kunci baris yang sama.
+
+Pilihan beberapa foto produk menggunakan nama berkas untuk mengisi nama produk. Pengguna mengisi harga sebelum menyimpan. Foto katalog dan nota diproses di perangkat. Katalog menyimpan metadata barang, sementara penerimaan menyimpan referensi nota dan rincian yang diperiksa.
+
+### Google Drive
+
+Berkas yang diunduh atau disinkronkan dari Drive dapat dipilih lewat pemilih foto perangkat. Impor langsung memakai Google Picker dan cakupan `drive.file`. Nama dari foto terpilih diubah menjadi draf katalog. Otorisasi berlangsung di browser dan token tidak dikirim ke Worker.
+
+Untuk mengaktifkan pemilih langsung, siapkan Google Picker API, OAuth client web, dan browser key pada proyek Google Cloud Standard. Daftarkan origin aplikasi pada OAuth client. Batasi browser key pada origin aplikasi, `https://docs.google.com`, dan Google Picker API. Atur `DRIVE_PICKER_CLIENT_ID`, `DRIVE_PICKER_BROWSER_KEY`, dan `DRIVE_PICKER_PROJECT_NUMBER` sebagai variabel Worker. Nilai tersebut adalah setelan publik untuk browser. [Panduan Google Picker](https://developers.google.com/workspace/drive/picker/guides/web-picker)
+
+## Pemasok dan nota
+
+Tambahkan pemasok dari menu **Pemasok**. Pada **Pembelian**, pilih pemasok dan hubungkan kode barangnya dengan produk. Pasangan itu berlaku untuk satu pemasok pada cabang aktif. Pemilih nota mencocokkan kode barang internal, SKU, barcode, dan padanan pemasok. Jika hasilnya ganda, pilih produk yang benar.
+
+Untuk nota bergambar, pilih **Baca foto nota pemasok**. Contoh baris yang bisa dibaca `PIPA-12 2 x 35.000`. Bandingkan daftar hasil baca terhadap nota asli dan isi manual baris yang belum terbaca. Staf yang punya hak menyetujui dapat mengisi nomor nota dan jatuh tempo lalu menekan **Konfirmasi nota dan terima stok**. Penerimaan mencatat stok, biaya rata-rata, jurnal utang dan event sinkronisasi melalui alur pembelian. Nomor nota yang sudah dikonfirmasi tidak dapat dipakai untuk menerima ulang barang dari pemasok yang sama. Staf gudang dapat menyimpan draf untuk persetujuan.
+
+Centang **Jatuh tempo pemasok** untuk melihat penerimaan bertanggal menurut urutan tanggalnya. Tampilan ini mengikuti tanggal pada penerimaan. Pelunasan utang pemasok dengan jurnal pembayaran tersedia pada jalur pengembangan pembayaran tersendiri.
+
+## CRM dan keanggotaan
+
+Menu **Pelanggan** tersedia lintas sektor untuk pemilik, admin, pengelola outlet, dan staf keuangan pada cabang aktif. Simpan kontak dan catatan, lalu isi kode anggota unik untuk mengaktifkan keanggotaan. Pencarian menerima nama, nomor telepon, dan kode anggota.
+
+Buku tagihan mencatat referensi, nominal, tanggal jatuh tempo, dan status lunas. Pengguna bisa melihat seluruh tagihan cabang atau pelanggan terpilih. Catatan tagihan dan penandaan lunas dilakukan manual. Pembayaran di kasir, jurnal kas, dan program poin memiliki alur tersendiri dari fitur ini.

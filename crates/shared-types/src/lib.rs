@@ -1,12 +1,14 @@
 //! Canonical shared types, fixed-point money/quantity arithmetic, RBAC roles,
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
+mod crm;
 mod expenses;
 mod growth;
 mod purchases;
 mod shifts;
 mod stocktake;
 mod suppliers;
+pub use crm::*;
 pub use expenses::*;
 pub use growth::*;
 pub use purchases::*;
@@ -174,12 +176,13 @@ impl QuantityMilli {
     }
 }
 
-/// Five core Indonesian UMKM business sectors configured declaratively.
+/// Business profiles for Indonesian UMKM.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SectorCode {
     FoodBeverage,
     Retail,
+    Minimarket,
     Laundry,
     Carwash,
     Salon,
@@ -190,6 +193,7 @@ impl SectorCode {
         match self {
             Self::FoodBeverage => "food_beverage",
             Self::Retail => "retail",
+            Self::Minimarket => "minimarket",
             Self::Laundry => "laundry",
             Self::Carwash => "carwash",
             Self::Salon => "salon",
@@ -199,7 +203,8 @@ impl SectorCode {
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
             "food_beverage" | "fnb" => Some(Self::FoodBeverage),
-            "retail" | "minimarket" => Some(Self::Retail),
+            "retail" => Some(Self::Retail),
+            "minimarket" => Some(Self::Minimarket),
             "laundry" => Some(Self::Laundry),
             "carwash" => Some(Self::Carwash),
             "salon" | "barbershop" => Some(Self::Salon),
@@ -224,10 +229,18 @@ impl SectorCode {
                     "recipes_hpp",
                 ],
             },
-            Self::Retail => SectorProfile {
+            Self::Retail | Self::Minimarket => SectorProfile {
                 code: self,
-                label_id: "Ritel & Minimarket",
-                label_en: "Retail & Minimarket",
+                label_id: if self == Self::Minimarket {
+                    "Minimarket"
+                } else {
+                    "Retail Umum"
+                },
+                label_en: if self == Self::Minimarket {
+                    "Minimarket"
+                } else {
+                    "General Retail"
+                },
                 item_term_id: "Produk",
                 item_term_en: "Product",
                 default_unit: "pcs",
@@ -532,6 +545,10 @@ pub struct ProductDto {
     pub barcode: Option<String>,
     pub name: String,
     pub category: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brand: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_code: Option<String>,
     pub unit: String,
     pub price_idr: i64,
     pub cost_idr: i64,
@@ -549,6 +566,10 @@ pub struct CreateProductRequest {
     pub barcode: Option<String>,
     pub name: String,
     pub category: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brand: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_code: Option<String>,
     pub unit: String,
     pub price_idr: i64,
     pub cost_idr: i64,

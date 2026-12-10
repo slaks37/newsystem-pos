@@ -176,6 +176,7 @@ const ALLOWED_LINKS: &[&str] = &[
     "/kasir-tanpa-internet",
     "/solutions",
     "/solutions/restoran",
+    "/solutions/retail",
     "/solutions/minimarket",
     "/solutions/laundry",
     "/solutions/carwash",

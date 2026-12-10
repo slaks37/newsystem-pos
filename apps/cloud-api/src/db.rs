@@ -222,6 +222,8 @@ struct ProductDbRow {
     barcode: Option<String>,
     name: String,
     category: String,
+    brand: Option<String>,
+    item_code: Option<String>,
     unit: String,
     price_idr: i64,
     cost_idr: i64,
@@ -242,6 +244,8 @@ impl From<ProductDbRow> for ProductDto {
             barcode: r.barcode,
             name: r.name,
             category: r.category,
+            brand: r.brand,
+            item_code: r.item_code,
             unit: r.unit,
             price_idr: r.price_idr,
             cost_idr: r.cost_idr,
@@ -333,15 +337,16 @@ pub async fn register_merchant(
     let mut stmts = Vec::with_capacity(20);
     stmts.push(
         db.prepare(
-            "INSERT INTO merchants (id, name, sector, currency, timezone, negative_stock_policy, created_at) \
-             VALUES (?1, ?2, ?3, 'IDR', ?4, 'ALLOW_WITH_RECONCILIATION', ?5)",
+            "INSERT INTO merchants (id, name, sector, currency, timezone, negative_stock_policy, created_at, retail_format) \
+             VALUES (?1, ?2, ?3, 'IDR', ?4, 'ALLOW_WITH_RECONCILIATION', ?5, ?6)",
         )
         .bind(&[
             d1_str(&merchant_id),
             d1_str(req.merchant_name.trim()),
-            d1_str(req.sector.as_str()),
+            d1_str(if req.sector == SectorCode::Minimarket { "retail" } else { req.sector.as_str() }),
             d1_str(&timezone),
             d1_str(&now),
+            d1_opt_str((req.sector == SectorCode::Minimarket).then_some("minimarket")),
         ])?,
     );
     stmts.push(
@@ -489,7 +494,7 @@ pub async fn login_user(
     let row = db
         .prepare(
             "SELECT u.id, u.merchant_id, u.outlet_id, u.name, u.password_hash, u.role, u.active, \
-                    m.name AS merchant_name, m.sector, m.currency, m.timezone, \
+                    m.name AS merchant_name, COALESCE(m.retail_format,m.sector) AS sector, m.currency, m.timezone, \
                     o.name AS outlet_name, COALESCE(s.last_seq, 0) AS last_seq \
              FROM users u \
              JOIN merchants m ON m.id = u.merchant_id \
@@ -683,7 +688,7 @@ pub async fn create_staff_device(
     }
     let org = db
         .prepare(
-            "SELECT m.name AS merchant_name, m.sector, m.currency, m.timezone, o.name AS outlet_name, COALESCE(s.last_seq, 0) AS last_seq \
+            "SELECT m.name AS merchant_name, COALESCE(m.retail_format,m.sector) AS sector, m.currency, m.timezone, o.name AS outlet_name, COALESCE(s.last_seq, 0) AS last_seq \
              FROM merchants m JOIN outlets o ON o.merchant_id = m.id \
              LEFT JOIN outlet_sync_state s ON s.outlet_id = o.id \
              WHERE m.id = ?1 AND o.id = ?2 LIMIT 1",
@@ -785,7 +790,7 @@ pub async fn list_catalog(
 
     let rows = db
         .prepare(
-            "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.unit, \
+            "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                     p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
                     p.min_stock_milli, p.active, p.version, p.updated_at \
              FROM products p \
@@ -870,6 +875,22 @@ pub async fn create_product(
     req: CreateProductRequest,
 ) -> Result<(ProductDto, Option<SyncEventEnvelope>, bool), ApiFailure> {
     validate_create_product(&req)?;
+    let normalized = |value: Option<&str>| -> Result<Option<String>, ApiFailure> {
+        value
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| {
+                if value.chars().count() > 80 || value.chars().any(char::is_control) {
+                    return Err(ApiFailure::bad_request(
+                        "Merek dan kode barang maksimal 80 karakter",
+                    ));
+                }
+                Ok(value.to_owned())
+            })
+            .transpose()
+    };
+    let brand = normalized(req.brand.as_deref())?;
+    let item_code = normalized(req.item_code.as_deref())?;
 
     // Idempotency replay check
     if let Some(existing) = db
@@ -918,6 +939,8 @@ pub async fn create_product(
             } else {
                 req.category.trim().to_string()
             },
+            brand: brand.clone(),
+            item_code: item_code.clone(),
             unit: req.unit.trim().to_string(),
             price_idr: req.price_idr,
             cost_idr: req.cost_idr,
@@ -959,8 +982,8 @@ pub async fn create_product(
         );
         stmts.push(
             db.prepare(
-                "INSERT INTO products (id, merchant_id, outlet_id, sku, barcode, name, category, unit, price_idr, cost_idr, min_stock_milli, active, version, created_at, updated_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, 1, ?12, ?12)",
+                "INSERT INTO products (id, merchant_id, outlet_id, sku, barcode, name, category, unit, price_idr, cost_idr, min_stock_milli, active, version, created_at, updated_at, brand, item_code) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, 1, ?12, ?12, ?13, ?14)",
             )
             .bind(&[
                 d1_str(&dto.id),
@@ -975,6 +998,8 @@ pub async fn create_product(
                 d1_i64(dto.cost_idr)?,
                 d1_i64(dto.min_stock_milli)?,
                 d1_str(&now),
+                d1_opt_str(dto.brand.as_deref()),
+                d1_opt_str(dto.item_code.as_deref()),
             ])?,
         );
         stmts.push(
@@ -1099,6 +1124,9 @@ pub async fn create_product(
                 if is_sequence_conflict(&msg) && attempt < 2 {
                     continue;
                 }
+                if msg.contains("products.item_code") || msg.contains("product_item_code_unique") {
+                    return Err(ApiFailure::conflict("Kode barang sudah ada di outlet ini"));
+                }
                 if msg.contains("products.merchant_id")
                     || msg.contains("UNIQUE constraint failed: products")
                 {
@@ -1157,7 +1185,7 @@ pub async fn adjust_stock(
         let next_seq = last_seq + 1;
         let prod = db
             .prepare(
-                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.unit, \
+                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                         p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
                         p.min_stock_milli, p.active, p.version, p.updated_at \
                  FROM products p \
@@ -1446,7 +1474,7 @@ pub async fn push_cash_sale(
         // 2. Load merchant outlet products & current stock balances scoped strictly by claims
         let product_rows = db
             .prepare(
-                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.unit, \
+                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                         p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
                         p.min_stock_milli, p.active, p.version, p.updated_at \
                  FROM products p \

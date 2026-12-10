@@ -126,7 +126,7 @@ fn render_layout(origin: &str, meta: &PageMeta<'_>, body_html: &str) -> String {
           <a href="/features/multi-outlet">Tim &amp; Outlet</a><a href="/features/ai">Integrasi AI</a>
         </div></details>
         <details><summary>Solusi Bisnis</summary><div>
-          <a href="/solutions/restoran">Restoran &amp; Kafe</a><a href="/solutions/minimarket">Retail &amp; Minimarket</a>
+          <a href="/solutions/restoran">Restoran &amp; Kafe</a><a href="/solutions/retail">Retail Umum</a><a href="/solutions/minimarket">Minimarket</a>
           <a href="/solutions/laundry">Laundry</a><a href="/solutions/carwash">Carwash &amp; Detailing</a>
           <a href="/solutions/barbershop">Barbershop &amp; Salon</a>
         </div></details>
@@ -246,14 +246,15 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             </div>"#,
         ),
         "solutions" => (
-            "Solusi Industri UMKM — Restoran, Minimarket, Laundry, Carwash & Barbershop | New System POS",
-            "Temukan konfigurasi New System POS untuk restoran, kafe, minimarket, laundry, carwash, dan barbershop di Indonesia.",
+            "Solusi Industri UMKM — Restoran, Retail, Minimarket, Laundry, Carwash & Barbershop | New System POS",
+            "Temukan konfigurasi New System POS untuk restoran, kafe, retail umum, minimarket, laundry, carwash, dan barbershop di Indonesia.",
             "/solutions",
             "Solusi Kasir untuk Lima Jenis Usaha",
             "Pilih jenis usaha saat mendaftar untuk menyesuaikan istilah dan satuan. Kelima jenis usaha memakai kasir tunai, pencatatan stok dan laporan inti.",
             r#"<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <a href="/solutions/restoran" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Restoran &amp; Kafe</h2><p class="text-sm text-slate-600 mt-1">Menu, HPP porsi, kasir offline cepat, dan laporan laba kotor harian.</p></a>
-              <a href="/solutions/minimarket" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Minimarket &amp; Ritel</h2><p class="text-sm text-slate-600 mt-1">Cari SKU atau barcode, catat penjualan dan periksa mutasi stok.</p></a>
+              <a href="/solutions/retail" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Retail Umum</h2><p class="text-sm text-slate-600 mt-1">Untuk toko bangunan, grosir, dan toko lain dengan stok berbagai merek.</p></a>
+              <a href="/solutions/minimarket" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Minimarket</h2><p class="text-sm text-slate-600 mt-1">Cari SKU atau barcode, catat penjualan dan periksa mutasi stok.</p></a>
               <a href="/solutions/laundry" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Laundry</h2><p class="text-sm text-slate-600 mt-1">Perhitungan berat desimal (milli-kg) presisi tanpa galat pembulatan.</p></a>
               <a href="/solutions/carwash" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Carwash &amp; Detailing</h2><p class="text-sm text-slate-600 mt-1">Catat penjualan jasa cuci dan gunakan kalkulator komisi terpisah.</p></a>
               <a href="/solutions/barbershop" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Barbershop &amp; Salon</h2><p class="text-sm text-slate-600 mt-1">Katalog sesi perawatan, kontrol diskon berizin, dan laporan margin jasa.</p></a>

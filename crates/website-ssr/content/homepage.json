@@ -41,7 +41,8 @@
       "body": "Pilih jenis usaha untuk melihat alur kasir dan pencatatan yang tersedia.",
       "items": [
         {"title": "Restoran & Kafe", "link": {"label": "Restoran & Kafe", "path": "/solutions/restoran"}},
-        {"title": "Retail & Minimarket", "link": {"label": "Retail & Minimarket", "path": "/solutions/minimarket"}},
+        {"title": "Retail Umum", "link": {"label": "Retail Umum", "path": "/solutions/retail"}},
+        {"title": "Minimarket", "link": {"label": "Minimarket", "path": "/solutions/minimarket"}},
         {"title": "Laundry", "link": {"label": "Laundry", "path": "/solutions/laundry"}},
         {"title": "Carwash & Detailing", "link": {"label": "Carwash & Detailing", "path": "/solutions/carwash"}},
         {"title": "Barbershop & Salon", "link": {"label": "Barbershop & Salon", "path": "/solutions/barbershop"}}

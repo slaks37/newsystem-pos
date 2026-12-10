@@ -696,10 +696,37 @@
     ]
   },
   {
+    "path": "/solutions/retail",
+    "title": "Aplikasi Kasir Retail Umum dan Toko Bangunan Gratis | New System POS",
+    "description": "Kelola persediaan, pemasok, dan kasir toko bangunan, grosir, atau jenis retail lainnya.",
+    "heading": "Kasir Retail Umum",
+    "intro": "Gunakan katalog dengan merek, kategori, SKU, dan kode barang untuk toko bangunan, grosir, dan retail lainnya.",
+    "details": [
+      {
+        "title": "Satu kategori, banyak merek",
+        "body": "Simpan stok per SKU dan merek. Catat satuan seperti sak, batang, atau meter sesuai barang yang dijual."
+      },
+      {
+        "title": "Periksa barang masuk",
+        "body": "Cocokkan kode pada nota pemasok, periksa kuantitas dan harga satuan, lalu terima barang untuk memperbarui stok."
+      }
+    ],
+    "links": [
+      {
+        "label": "Coba Kasir Retail Umum",
+        "path": "/demo?sector=retail"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
     "path": "/solutions/minimarket",
-    "title": "Aplikasi Kasir Retail & Minimarket Gratis | New System POS",
+    "title": "Aplikasi Kasir Minimarket Gratis | New System POS",
     "description": "Cari produk memakai SKU atau barcode, catat penjualan, dan cocokkan stok fisik dengan saldo sistem.",
-    "heading": "Kasir Retail & Minimarket",
+    "heading": "Kasir Minimarket",
     "intro": "Cari produk memakai SKU atau barcode, catat penjualan, dan cocokkan stok fisik dengan saldo sistem.",
     "details": [
       {

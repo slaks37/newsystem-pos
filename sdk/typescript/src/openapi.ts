@@ -1077,6 +1077,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/supplier-product-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Simpan padanan kode barang pemasok */
+        put: operations["saveSupplierProductCode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/supplier-product-codes/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cari semua padanan aktif dari kode nota */
+        post: operations["matchPurchaseCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cari pelanggan dan anggota cabang */
+        get: operations["listCustomers"];
+        put?: never;
+        /** Tambah pelanggan dan keanggotaan opsional */
+        post: operations["createCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Perbarui kontak dan kode anggota memakai revisi */
+        put: operations["updateCustomer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar tagihan pelanggan menurut jatuh tempo */
+        get: operations["listCustomerReceivables"];
+        put?: never;
+        /** Catat tagihan pelanggan di buku tagihan */
+        post: operations["createCustomerReceivable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/receivables/{id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tandai tagihan sudah dibayar penuh */
+        post: operations["markCustomerReceivablePaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/catalog-drive/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca konfigurasi browser Google Picker yang aktif */
+        get: operations["getDrivePickerConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1184,6 +1305,8 @@ export interface components {
             version: number;
             /** Format: date-time */
             updated_at: string;
+            brand?: string | null;
+            item_code?: string | null;
         };
         CreateProductRequest: {
             /** @default Asia/Jakarta */
@@ -1201,6 +1324,8 @@ export interface components {
             cost_idr: components["schemas"]["MoneyIdr"];
             opening_stock_milli: components["schemas"]["QuantityMilli"];
             min_stock_milli: components["schemas"]["QuantityMilli"];
+            brand?: string | null;
+            item_code?: string | null;
         };
         StockAdjustmentRequest: {
             /** @default Asia/Jakarta */
@@ -1567,7 +1692,7 @@ export interface components {
             merchant_margin_bps: number;
         };
         /** @enum {string} */
-        SectorCode: "food_beverage" | "retail" | "laundry" | "carwash" | "salon";
+        SectorCode: "food_beverage" | "retail" | "minimarket" | "laundry" | "carwash" | "salon";
         /** @enum {string} */
         Role: "owner" | "admin" | "finance" | "outlet_manager" | "supervisor" | "cashier" | "warehouse" | "kitchen" | "service_staff";
         /** @enum {string} */
@@ -2008,6 +2133,8 @@ export interface components {
             /** Format: date-time */
             received_at: string | null;
             document_reference: string | null;
+            /** Format: date */
+            due_on?: string | null;
         };
         PurchaseOrder: {
             summary: components["schemas"]["PurchaseSummary"];
@@ -2035,6 +2162,13 @@ export interface components {
             idempotency_key: string;
             revision: number;
             document_reference: string;
+            /** Format: date */
+            due_on?: string | null;
+            /**
+             * @description Cegah penerimaan ulang nomor nota yang sama untuk pemasok di cabang.
+             * @default false
+             */
+            prevent_duplicate_reference: boolean;
         };
         /** @enum {string} */
         ExpenseCategory: "RENT" | "UTILITIES" | "SUPPLIES" | "TRANSPORT" | "SERVICES" | "OTHER";
@@ -2223,6 +2357,77 @@ export interface components {
             total_capital_needed_idr: number;
             /** Format: int64 */
             funding_gap_idr: number;
+        };
+        SupplierProductCode: {
+            /** Format: uuid */
+            supplier_id: string;
+            supplier_sku: string;
+            /** Format: uuid */
+            product_id: string;
+        };
+        MatchPurchaseCodes: {
+            /** Format: uuid */
+            supplier_id: string;
+            codes: string[];
+        };
+        PurchaseCodeMatch: {
+            code: string;
+            /** Format: uuid */
+            product_id: string;
+        };
+        Customer: {
+            /** Format: uuid */
+            id: string;
+            revision: number;
+            name: string;
+            phone: string | null;
+            member_code: string | null;
+            note: string | null;
+        };
+        SaveCustomer: {
+            /** Format: uuid */
+            idempotency_key: string;
+            revision?: number;
+            name: string;
+            phone?: string | null;
+            member_code?: string | null;
+            note?: string | null;
+        };
+        CustomerPage: {
+            customers: components["schemas"]["Customer"][];
+            next_after: string | null;
+        };
+        CreateReceivable: {
+            /** Format: uuid */
+            idempotency_key: string;
+            /** Format: uuid */
+            customer_id: string;
+            reference: string;
+            amount_idr: number;
+            /** Format: date */
+            due_on: string;
+        };
+        CustomerReceivable: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            reference: string;
+            amount_idr: number;
+            /** Format: date */
+            due_on: string;
+            /** Format: date-time */
+            paid_at: string | null;
+        };
+        ReceivablePage: {
+            receivables: components["schemas"]["CustomerReceivable"][];
+            next_after: string | null;
+        };
+        DrivePickerConfig: {
+            client_id: string;
+            api_key: string;
+            project_number: string;
         };
     };
     responses: {
@@ -3970,6 +4175,8 @@ export interface operations {
             query?: {
                 /** @description Gunakan next_before dari halaman sebelumnya. */
                 before?: string;
+                /** @description Tampilkan penerimaan bertanggal jatuh tempo, terurut dari tanggal terdekat. Gunakan kursor dari hasil pengurutan yang sama. */
+                sort?: "due_on";
             };
             header?: never;
             path?: never;
@@ -4400,6 +4607,267 @@ export interface operations {
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
             429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    saveSupplierProductCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierProductCode"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierProductCode"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    matchPurchaseCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchPurchaseCodes"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseCodeMatch"][];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listCustomers: {
+        parameters: {
+            query?: {
+                q?: string;
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCustomer"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCustomer"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listCustomerReceivables: {
+        parameters: {
+            query?: {
+                customer_id?: string;
+                after?: string;
+                status?: "open" | "paid";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivablePage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createCustomerReceivable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReceivable"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerReceivable"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    markCustomerReceivablePaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerReceivable"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getDrivePickerConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrivePickerConfig"];
+                };
+            };
+            404: components["responses"]["Error404"];
             500: components["responses"]["Error500"];
         };
     };

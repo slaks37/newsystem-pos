@@ -9,6 +9,7 @@
 mod cashier_shifts;
 mod consoles;
 mod coordinator;
+mod crm;
 mod crypto;
 mod db;
 mod ecosystem_api;
@@ -508,6 +509,33 @@ async fn handle_api_request(
         return json_response(200, &ecosystem_api::openapi_spec()?).map_err(ApiFailure::from);
     }
 
+    if method == &Method::Get && path == "/api/v1/public/catalog-drive/config" {
+        let config_value = |name| {
+            env.var(name)
+                .ok()
+                .map(|value| value.to_string())
+                .filter(|value| !value.trim().is_empty())
+        };
+        let (Some(client_id), Some(api_key), Some(project_number)) = (
+            config_value("DRIVE_PICKER_CLIENT_ID"),
+            config_value("DRIVE_PICKER_BROWSER_KEY"),
+            config_value("DRIVE_PICKER_PROJECT_NUMBER"),
+        ) else {
+            return Err(ApiFailure::not_found(
+                "Impor langsung Google Drive belum disiapkan",
+            ));
+        };
+        return json_response(
+            200,
+            &serde_json::json!({
+                "client_id": client_id,
+                "api_key": api_key,
+                "project_number": project_number,
+            }),
+        )
+        .map_err(ApiFailure::from);
+    }
+
     if method == &Method::Post && path.starts_with("/api/v1/public/tools/") {
         let tool = path.trim_start_matches("/api/v1/public/tools/");
         let body: serde_json::Value = req
@@ -752,12 +780,30 @@ async fn handle_api_request(
         return growth::handle(req, &db, &claims, path, method).await;
     }
 
+    if crm::is_route(path) {
+        if integration_token.is_some() {
+            return Err(ApiFailure::forbidden(
+                "Gunakan sesi staf untuk membuka data pelanggan",
+            ));
+        }
+        return crm::handle(req, &db, &claims, path, method).await;
+    }
+
     if expenses::is_route(path) {
         return expenses::handle(req, &db, &claims, path, method).await;
     }
 
     if purchases::is_route(path) {
         return purchases::handle(req, &db, env, &claims, path, method).await;
+    }
+
+    if matches!(path, suppliers::PRODUCT_CODES | suppliers::MATCH_CODES) {
+        if integration_token.is_some() {
+            return Err(ApiFailure::forbidden(
+                "Gunakan sesi staf untuk mengelola kode barang pemasok",
+            ));
+        }
+        return suppliers::handle_product_codes(req, &db, &claims, path, method).await;
     }
 
     if suppliers::is_route(path) {

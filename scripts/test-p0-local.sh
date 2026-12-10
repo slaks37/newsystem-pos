@@ -50,6 +50,8 @@ curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
 
 node scripts/run-check.mjs growth-public-browser node tests/e2e/growth_public.mjs
 node scripts/run-check.mjs migration-upgrade node tests/integration/migration_upgrade.mjs
+node scripts/run-check.mjs retail-operations node tests/integration/retail_operations.mjs
+node scripts/run-check.mjs retail-operations-browser node tests/e2e/retail_operations.mjs
 node scripts/run-check.mjs multi-device npm run test:integration
 node scripts/run-check.mjs platform-security npm run test:extended
 KARSA_TEST_SW_UPGRADE=1 node scripts/run-check.mjs offline-browser npm run test:e2e

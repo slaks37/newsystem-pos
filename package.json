@@ -23,11 +23,13 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.0",
+    "@tesseract.js-data/ind": "1.0.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "openapi-typescript": "^7.13.0",
     "playwright-core": "^1.52.0",
     "tailwindcss": "^4.1.0",
+    "tesseract.js": "7.0.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.14.0",
     "ws": "^8.18.0"

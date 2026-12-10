@@ -272,3 +272,102 @@ pub async fn handle(
     };
     Ok(json_response(200, &result)?)
 }
+
+pub const PRODUCT_CODES: &str = "/api/v1/inventory/supplier-product-codes";
+pub const MATCH_CODES: &str = "/api/v1/inventory/supplier-product-codes/match";
+
+fn item_code(value: &str) -> Result<&str, ApiFailure> {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 80 || value.chars().any(char::is_control) {
+        return Err(ApiFailure::bad_request(
+            "Kode barang pemasok maksimal 80 byte",
+        ));
+    }
+    Ok(value)
+}
+
+pub async fn handle_product_codes(
+    req: &mut Request,
+    db: &D1Database,
+    claims: &SessionClaims,
+    path: &str,
+    method: &Method,
+) -> Result<Response, ApiFailure> {
+    use karsa_shared_types::{MatchPurchaseCodes, PurchaseCodeMatch, SupplierProductCode};
+    match (path, method) {
+        (PRODUCT_CODES, Method::Put) => {
+            enforce_permission(claims, Permission::InventoryAdjust)
+                .map_err(|error| ApiFailure::forbidden(error.to_string()))?;
+            let mut input: SupplierProductCode = body(req).await?;
+            validate_id(&input.supplier_id)?;
+            validate_id(&input.product_id)?;
+            input.supplier_sku = item_code(&input.supplier_sku)?.to_owned();
+            let saved = db.prepare(
+                "INSERT INTO supplier_product_codes (merchant_id,outlet_id,supplier_id,supplier_sku,product_id)
+                 SELECT s.merchant_id,s.outlet_id,s.id,?4,p.id FROM suppliers s JOIN products p
+                    ON p.merchant_id=s.merchant_id AND p.outlet_id=s.outlet_id AND p.active=1
+                 WHERE s.merchant_id=?1 AND s.outlet_id=?2 AND s.id=?3 AND s.active=1 AND p.id=?5
+                 ON CONFLICT(merchant_id,outlet_id,supplier_id,supplier_sku) DO UPDATE
+                   SET product_id=excluded.product_id
+                 RETURNING product_id",
+            ).bind(&[
+                d1_str(&claims.merchant_id), d1_str(&claims.outlet_id), d1_str(&input.supplier_id),
+                d1_str(&input.supplier_sku), d1_str(&input.product_id),
+            ])?.first::<String>(Some("product_id")).await?;
+            if saved.is_none() {
+                return Err(ApiFailure::not_found(
+                    "Pemasok atau produk aktif tidak ditemukan",
+                ));
+            }
+            Ok(json_response(200, &input)?)
+        }
+        (MATCH_CODES, Method::Post) => {
+            enforce_permission(claims, Permission::InventoryRead)
+                .map_err(|error| ApiFailure::forbidden(error.to_string()))?;
+            let input: MatchPurchaseCodes = body(req).await?;
+            validate_id(&input.supplier_id)?;
+            if !(1..=karsa_domain::MAX_PURCHASE_LINES).contains(&input.codes.len()) {
+                return Err(ApiFailure::bad_request("Cocokkan 1–20 kode per nota"));
+            }
+            if get(db, claims, &input.supplier_id).await?.active != 1 {
+                return Err(ApiFailure::not_found("Pemasok aktif tidak ditemukan"));
+            }
+            let codes = input
+                .codes
+                .iter()
+                .map(|value| item_code(value))
+                .collect::<Result<Vec<_>, _>>()?;
+            let encoded = serde_json::to_string(&codes)
+                .map_err(|_| ApiFailure::internal("Kode barang tidak tersedia"))?;
+            let matched = db
+                .prepare(
+                    "WITH codes AS (SELECT DISTINCT value FROM json_each(?4))
+                 SELECT c.value AS code,p.id AS product_id FROM codes c JOIN products p
+                    ON p.merchant_id=?1 AND p.outlet_id=?2 AND p.active=1 AND p.sku=c.value COLLATE NOCASE
+                 UNION
+                 SELECT c.value,p.id FROM codes c JOIN products p
+                    ON p.merchant_id=?1 AND p.outlet_id=?2 AND p.active=1 AND p.item_code=c.value COLLATE NOCASE
+                 UNION
+                 SELECT c.value,p.id FROM codes c JOIN products p
+                    ON p.merchant_id=?1 AND p.outlet_id=?2 AND p.active=1 AND p.barcode=c.value
+                 UNION
+                 SELECT c.value,p.id FROM codes c JOIN supplier_product_codes m
+                    ON m.merchant_id=?1 AND m.outlet_id=?2 AND m.supplier_id=?3 AND m.supplier_sku=c.value
+                 JOIN products p ON p.id=m.product_id AND p.merchant_id=?1 AND p.outlet_id=?2 AND p.active=1",
+                )
+                .bind(&[
+                    d1_str(&claims.merchant_id),
+                    d1_str(&claims.outlet_id),
+                    d1_str(&input.supplier_id),
+                    d1_str(&encoded),
+                ])?
+                .all()
+                .await?
+                .results::<PurchaseCodeMatch>()?;
+            Ok(json_response(200, &matched)?)
+        }
+        _ => Err(ApiFailure::not_found(
+            "Endpoint kode barang pemasok tidak ditemukan",
+        )),
+    }
+}

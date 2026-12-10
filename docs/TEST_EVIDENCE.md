@@ -1,8 +1,20 @@
 # Bukti penerimaan New System POS
 
+## Produksi versi gratis 0.12.0 pada 10 Desember 2026 WIB
+
+Rilis disetujui dan tayang di [POS New System](https://pos.newsystem.space) pada commit `c3af5681da4cb5fabf819f880abd42c21f1a68ed`, Worker `61469f8e-311d-45ad-b868-6b25a1cceaad`, dan skema `0015_merchant_growth.sql`. Sebelum migrasi, bookmark D1 dan ekspor SQL diambil. Impor snapshot lokal, checksum, integritas, foreign key, dan rekonsiliasi mempertahankan hasil pada salinan uji.
+
+| Pemeriksaan produksi | Hasil |
+| --- | --- |
+| HTTPS dan basis data | PASS · Health melaporkan 0.12.0, environment production, SHA dan skema yang disetujui, serta D1 terhubung. |
+| URL lama dan model gratis | PASS · `/pricing` mengalihkan ke `/why-free`. |
+| Chrome seluler | PASS · Demo menambah barang, menyelesaikan pembayaran simulasi dan membuka struk. Tautan menuju formulir pendaftaran yang tampil. |
+| Perlindungan API | PASS · Profil Growth menolak permintaan anonim dengan HTTP 401. |
+| Penerimaan dengan akun produksi | Belum diuji · Smoke publik memakai simulasi. Uji transaksi merchant dan volume dijalankan pada lingkungan QA. |
+
 ## Kandidat Business Growth 0.12.0 pada 10 Desember 2026 WIB
 
-Commit aplikasi `c3af5681da4cb5fabf819f880abd42c21f1a68ed`. Staging `newsystem-pos-staging` memakai Worker version `58dc9275-beb0-4844-ae30-5d32050a2902` dan skema `0015_merchant_growth.sql`. Produksi yang diperiksa masih menjalankan `0.8.0` pada `656e8ec` dan skema `0010_operating_expenses.sql`.
+Commit aplikasi `c3af5681da4cb5fabf819f880abd42c21f1a68ed`. Staging `newsystem-pos-staging` memakai Worker version `58dc9275-beb0-4844-ae30-5d32050a2902` dan skema `0015_merchant_growth.sql`. Sebelum rilis di atas, produksi menjalankan `0.8.0` pada `656e8ec` dan skema `0010_operating_expenses.sql`.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
@@ -13,7 +25,7 @@ Commit aplikasi `c3af5681da4cb5fabf819f880abd42c21f1a68ed`. Staging `newsystem-p
 | Penerimaan kandidat staging | PASS · 10 grup melalui `scripts/test-hosted-qa.mjs`, meliputi situs dan demo, kalkulator, keamanan platform, dua perangkat, offline, shift, stok opname, pembelian, biaya dan transaksi konkuren. |
 | Akses dan rilis | PASS · Metadata staging cocok dengan commit dan skema. Akses anonim QA tetap 404. Pengujian browser mencakup 390, 768 dan 1440 piksel, keyboard serta reduced motion. |
 | Audit dependensi | PASS dengan dua peringatan pemeliharaan yang dikenal pada `chrono` dan `paste`. `npm audit --audit-level high` melaporkan nol kerentanan. |
-| Penerimaan Business Growth di produksi | NOT TESTED · Persetujuan produksi dan uji volume representatif diperlukan. |
+| Uji volume representatif | Belum diuji · Smoke produksi tercatat di bagian rilis. |
 
 Pemeriksaan awal kalkulator di staging menemukan permintaan browser tanpa cookie akses QA. Penggunaan kredensial same-origin memperbaiki alur, dan seluruh suite kemudian lulus pada kandidat di atas. Uji publikasi beranda dengan akun editorial berjalan pada D1 disposable lokal, dengan versi aktif tetap stabil selama suntingan. Screenshot Naik Kelas berasal dari merchant uji sintetis di staging.
 

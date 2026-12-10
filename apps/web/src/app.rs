@@ -2,6 +2,8 @@
 //! Implements local-first Cashier POS, IndexedDB durable outbox & restart recovery,
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
+mod catalog_bulk;
+mod crm;
 mod expenses;
 mod growth;
 mod purchases;
@@ -52,6 +54,7 @@ enum ActiveTab {
     Transactions,
     Reports,
     Expenses,
+    Customers,
     Growth,
     Devices,
     ConnectAi,
@@ -783,7 +786,8 @@ fn AuthScreen() -> impl IntoView {
                                     on:change=move |ev| sector.set(event_target_value(&ev))
                                 >
                                     <option value="food_beverage">"Kuliner & F&B"</option>
-                                    <option value="retail">"Ritel & Minimarket"</option>
+                                    <option value="retail">"Retail Umum (mis. toko bangunan)"</option>
+                                    <option value="minimarket">"Minimarket"</option>
                                     <option value="laundry">"Laundry"</option>
                                     <option value="carwash">"Carwash & Detailing"</option>
                                     <option value="salon">"Barbershop & Salon"</option>
@@ -878,6 +882,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let can_approve_purchases = karsa_domain::can_approve_purchase(auth.role);
     let can_read_expenses = auth.role.has_permission(Permission::FinanceRead);
     let can_growth = auth.role == Role::Owner;
+    let can_crm = karsa_shared_types::can_manage_customers(auth.role);
     let can_post_expenses = auth.role.has_permission(Permission::FinanceWrite);
 
     let on_logout = move |_| {
@@ -1041,6 +1046,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_read_expenses.then(|| view! {
                     <NavTab tab=ActiveTab::Expenses testid="tab-expenses" label_id="Biaya Operasional" label_en="Operating Expenses" />
                 })}
+                {can_crm.then(|| view! {
+                    <NavTab tab=ActiveTab::Customers testid="tab-customers" label_id="Pelanggan" label_en="Customers" />
+                })}
                 {can_growth.then(|| view! {
                     <NavTab tab=ActiveTab::Growth testid="tab-growth" label_id="Naik Kelas" label_en="Growth" />
                 })}
@@ -1068,6 +1076,8 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Transactions => view! { <TransactionsView /> }.into_any(),
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Expenses => view! { <ExpensesView can_edit=can_post_expenses /> }.into_any(),
+                ActiveTab::Customers if can_crm => view! { <crm::CustomersView /> }.into_any(),
+                ActiveTab::Customers => view! { <CashierView /> }.into_any(),
                 ActiveTab::Growth if can_growth => view! { <GrowthView /> }.into_any(),
                 ActiveTab::Growth => view! { <CashierView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),
@@ -1130,6 +1140,13 @@ fn CashierView() -> impl IntoView {
                 q.is_empty()
                     || p.name.to_lowercase().contains(&q)
                     || p.sku.to_lowercase().contains(&q)
+                    || p.brand
+                        .as_deref()
+                        .is_some_and(|v| v.to_lowercase().contains(&q))
+                    || p.item_code
+                        .as_deref()
+                        .is_some_and(|v| v.to_lowercase().contains(&q))
+                    || p.category.to_lowercase().contains(&q)
                     || p.barcode
                         .as_deref()
                         .unwrap_or("")
@@ -1357,7 +1374,7 @@ fn CashierView() -> impl IntoView {
                     <input
                         type="search"
                         data-testid="input-pos-search"
-                        placeholder="Cari nama produk, SKU, atau pindai barcode..."
+                        placeholder="Cari nama, merek, SKU, kode atau barcode…"
                         class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm shadow-2xs focus:border-teal-600 focus:outline-none"
                         prop:value=move || search_q.get()
                         on:input=move |ev| search_q.set(event_target_value(&ev))
@@ -1411,7 +1428,7 @@ fn CashierView() -> impl IntoView {
                                             >
                                                 <div>
                                                     <div class="flex items-center justify-between gap-2">
-                                                        <span class="text-[11px] font-mono text-slate-400">{p.sku.clone()}</span>
+                                                        <span class="text-[11px] text-slate-500">{p.brand.clone().map(|brand| format!("{brand} · {}", p.sku)).unwrap_or_else(|| p.sku.clone())}</span>
                                                         <span
                                                             data-testid=format!("product-stock-{}", p.sku)
                                                             class=format!("rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {stock_cls}")
@@ -1625,6 +1642,9 @@ fn CatalogInventoryView() -> impl IntoView {
     let sku = RwSignal::new(String::new());
     let name = RwSignal::new(String::new());
     let category = RwSignal::new("Utama".to_string());
+    let brand = RwSignal::new(String::new());
+    let barcode = RwSignal::new(String::new());
+    let item_code = RwSignal::new(String::new());
     let unit = RwSignal::new(default_unit);
     let price = RwSignal::new("25000".to_string());
     let cost = RwSignal::new("10000".to_string());
@@ -1641,7 +1661,9 @@ fn CatalogInventoryView() -> impl IntoView {
         let req = CreateProductRequest {
             idempotency_key: new_uuid_v7(),
             sku: sku.get_untracked(),
-            barcode: None,
+            barcode: Some(barcode.get_untracked()),
+            brand: Some(brand.get_untracked()),
+            item_code: Some(item_code.get_untracked()),
             name: name.get_untracked(),
             category: category.get_untracked(),
             unit: unit.get_untracked(),
@@ -1657,6 +1679,9 @@ fn CatalogInventoryView() -> impl IntoView {
                 Ok(created) => {
                     sku.set(String::new());
                     name.set(String::new());
+                    brand.set(String::new());
+                    barcode.set(String::new());
+                    item_code.set(String::new());
                     state.notify(
                         format!("Produk {} berhasil ditambahkan", created.product.name),
                         false,
@@ -1670,10 +1695,14 @@ fn CatalogInventoryView() -> impl IntoView {
 
     view! {
         <div class="space-y-6">
+            {can_write.then(|| view! { <catalog_bulk::CatalogBulk /> })}
             {can_write.then(|| view! {
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
                     <h2 class="text-sm font-bold text-slate-900">"Tambah Produk / Menu Baru (Atomik dengan Stok Awal & Jurnal Modal)"</h2>
                     <form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" on:submit=on_create>
+                        <label class="grid gap-1 text-xs">"Merek"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || brand.get() on:input=move |ev| brand.set(event_target_value(&ev)) /></label>
+                        <label class="grid gap-1 text-xs">"Kode barang"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || item_code.get() on:input=move |ev| item_code.set(event_target_value(&ev)) /></label>
+                        <label class="grid gap-1 text-xs">"Barcode"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || barcode.get() on:input=move |ev| barcode.set(event_target_value(&ev)) /></label>
                         <input
                             type="text"
                             required=true
@@ -1777,8 +1806,17 @@ fn CatalogInventoryView() -> impl IntoView {
                                     let margin = p.price_idr - p.cost_idr;
                                     view! {
                                         <tr>
-                                            <td class="px-4 py-2.5 font-mono text-xs text-slate-600">{p.sku.clone()}</td>
-                                            <td class="px-4 py-2.5 font-medium text-slate-900">{p.name.clone()}</td>
+                                            <td class="px-4 py-2.5 font-mono text-xs text-slate-600">
+                                                {p.sku.clone()}
+                                                {p.item_code.clone().map(|code| view! { <span class="block">{code}</span> })}
+                                            </td>
+                                            <td class="px-4 py-2.5 font-medium text-slate-900">
+                                                {p.name.clone()}
+                                                <span class="block text-xs font-normal text-slate-600">
+                                                    {[p.brand.clone().unwrap_or_default(), p.category.clone()].into_iter()
+                                                        .filter(|item| !item.is_empty()).collect::<Vec<_>>().join(" · ")}
+                                                </span>
+                                            </td>
                                             <td class="px-4 py-2.5 text-right tabular-nums">{MoneyIdr(p.price_idr).format_idr()}</td>
                                             <td class="px-4 py-2.5 text-right tabular-nums text-slate-500">{MoneyIdr(p.cost_idr).format_idr()}</td>
                                             <td class="px-4 py-2.5 text-right tabular-nums text-emerald-700 font-medium">{MoneyIdr(margin).format_idr()}</td>

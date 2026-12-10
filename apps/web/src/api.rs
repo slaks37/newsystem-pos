@@ -57,7 +57,7 @@ pub fn ws_url_for_token(token: &str) -> String {
     format!("{ws_origin}/api/v1/realtime/ws?token={token}")
 }
 
-async fn send_json<Req: Serialize, Resp: DeserializeOwned>(
+pub(crate) async fn send_json<Req: Serialize, Resp: DeserializeOwned>(
     method: &str,
     path: &str,
     token: Option<&str>,
@@ -450,8 +450,17 @@ const PURCHASES: &str = "/api/v1/inventory/purchases";
 pub async fn purchase_orders(
     token: &str,
     before: Option<&str>,
+    by_due_date: bool,
 ) -> Result<karsa_shared_types::PurchasePage, ApiError> {
-    send_json::<(), _>("GET", &cursor_path(PURCHASES, before), Some(token), None).await
+    let mut path = cursor_path(PURCHASES, before);
+    if by_due_date {
+        path.push_str(if before.is_some() {
+            "&sort=due_on"
+        } else {
+            "?sort=due_on"
+        });
+    }
+    send_json::<(), _>("GET", &path, Some(token), None).await
 }
 
 pub async fn get_purchase(

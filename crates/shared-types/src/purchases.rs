@@ -40,6 +40,8 @@ pub struct PurchaseSummary {
     pub approved_at: Option<String>,
     pub received_at: Option<String>,
     pub document_reference: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due_on: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,4 +75,27 @@ pub struct ReceivePurchase {
     #[serde(flatten)]
     pub expected: UpdatePurchaseStatus,
     pub document_reference: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due_on: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub prevent_duplicate_reference: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SupplierProductCode {
+    pub supplier_id: String,
+    pub supplier_sku: String,
+    pub product_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MatchPurchaseCodes {
+    pub supplier_id: String,
+    pub codes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PurchaseCodeMatch {
+    pub code: String,
+    pub product_id: String,
 }

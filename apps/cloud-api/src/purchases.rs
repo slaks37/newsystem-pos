@@ -20,7 +20,7 @@ use crate::{
 const BASE: &str = "/api/v1/inventory/purchases";
 const HEADER: &str =
     "o.id,o.supplier_id,o.supplier_code,o.supplier_name,o.status,o.revision,o.note,
-    o.total_idr,o.created_at,o.approved_at,o.received_at,r.document_reference";
+    o.total_idr,o.created_at,o.approved_at,o.received_at,r.document_reference,r.due_on";
 const SOURCE: &str = "FROM purchase_orders o LEFT JOIN purchase_receipts r ON r.order_id=o.id";
 
 fn valid_id(input: &str) -> bool {
@@ -84,9 +84,12 @@ async fn list(
     req: &Request,
 ) -> Result<PurchasePage, ApiFailure> {
     let url = req.url()?;
+    let by_due_date = url
+        .query_pairs()
+        .any(|(key, value)| key == "sort" && value == "due_on");
     let cursor = url
         .query_pairs()
-        .find(|(q, _)| q == "before")
+        .find(|(key, _)| key == "before")
         .map(|(_, value)| value.into_owned());
     let (time, id) = match cursor.as_deref() {
         None => (None, None),
@@ -94,19 +97,27 @@ async fn list(
             let (time, id) = value
                 .split_once('|')
                 .filter(|(time, id)| {
-                    time.len() <= 35
-                        && chrono::DateTime::parse_from_rfc3339(time).is_ok()
-                        && valid_id(id)
+                    valid_id(id)
+                        && if by_due_date {
+                            crate::crm::valid_due_date(time)
+                        } else {
+                            time.len() <= 35 && chrono::DateTime::parse_from_rfc3339(time).is_ok()
+                        }
                 })
                 .ok_or_else(|| ApiFailure::bad_request("Kursor pembelian tidak valid"))?;
             (Some(time), Some(id))
         }
     };
+    let position = if by_due_date {
+        "AND r.due_on IS NOT NULL AND (?3 IS NULL OR (r.due_on,o.id)>(?3,?4))
+         ORDER BY r.due_on,o.id LIMIT 51"
+    } else {
+        "AND (?3 IS NULL OR (o.created_at,o.id)<(?3,?4))
+         ORDER BY o.created_at DESC,o.id DESC LIMIT 51"
+    };
     let mut orders = db
         .prepare(format!(
-            "SELECT {HEADER} {SOURCE}
-        WHERE o.merchant_id=?1 AND o.outlet_id=?2 AND (?3 IS NULL OR (o.created_at,o.id)<(?3,?4))
-        ORDER BY o.created_at DESC,o.id DESC LIMIT 51"
+            "SELECT {HEADER} {SOURCE} WHERE o.merchant_id=?1 AND o.outlet_id=?2 {position}",
         ))
         .bind(&[
             d1_str(&claims.merchant_id),
@@ -119,9 +130,14 @@ async fn list(
         .results::<PurchaseSummary>()?;
     let next_before = if orders.len() > 50 {
         orders.pop();
-        orders
-            .last()
-            .map(|order| format!("{}|{}", order.created_at, order.id))
+        orders.last().map(|order| {
+            let position = if by_due_date {
+                order.due_on.as_deref().unwrap_or_default()
+            } else {
+                &order.created_at
+            };
+            format!("{position}|{}", order.id)
+        })
     } else {
         None
     };
@@ -263,7 +279,7 @@ async fn is_receipt_replay(
         .prepare(
             "SELECT 1 AS ok FROM purchase_receipts r JOIN purchase_orders o ON o.id=r.order_id
         WHERE o.id=?1 AND o.merchant_id=?2 AND o.outlet_id=?3 AND r.id=?4 AND r.expected_revision=?5
-          AND r.actor_id=?6 AND r.document_reference=?7",
+          AND r.actor_id=?6 AND r.document_reference=?7 AND r.due_on IS ?8 AND r.prevent_duplicate_reference=?9",
         )
         .bind(&[
             d1_str(id),
@@ -273,6 +289,8 @@ async fn is_receipt_replay(
             d1_i64(input.expected.revision)?,
             d1_str(&claims.user_id),
             d1_str(reference),
+            d1_opt_str(input.due_on.as_deref()),
+            d1_i64(i64::from(input.prevent_duplicate_reference))?,
         ])?
         .first::<i64>(Some("ok"))
         .await?
@@ -288,6 +306,15 @@ async fn receive(
 ) -> Result<PurchaseOrder, ApiFailure> {
     check_id(&input.expected.idempotency_key)?;
     let reference = note(&input.document_reference, "Referensi penerimaan", 120)?;
+    if input
+        .due_on
+        .as_deref()
+        .is_some_and(|value| !crate::crm::valid_due_date(value))
+    {
+        return Err(ApiFailure::bad_request(
+            "Jatuh tempo harus berupa tanggal yang valid",
+        ));
+    }
     let order = get(db, claims, id).await?;
     if order.summary.status != PurchaseStatus::Approved
         || order.summary.revision != input.expected.revision
@@ -326,10 +353,10 @@ async fn receive(
     let encoded = serde_json::to_string(&snapshots)
         .map_err(|_| ApiFailure::internal("Data penerimaan tidak tersedia"))?;
     let now = now_utc_rfc3339();
-    let mut batch=vec![db.prepare("INSERT INTO purchase_receipts(id,order_id,expected_revision,document_reference,snapshot_json,actor_id,device_id,received_at)
-        VALUES(?1,?2,?3,?4,?5,?6,?7,?8)")
+    let mut batch=vec![db.prepare("INSERT INTO purchase_receipts(id,order_id,expected_revision,document_reference,snapshot_json,actor_id,device_id,received_at,due_on,prevent_duplicate_reference)
+        VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)")
         .bind(&[d1_str(&input.expected.idempotency_key),d1_str(id),d1_i64(input.expected.revision)?,d1_str(&reference),
-            d1_str(&encoded),d1_str(&claims.user_id),d1_str(&claims.device_id),d1_str(&now)])?];
+            d1_str(&encoded),d1_str(&claims.user_id),d1_str(&claims.device_id),d1_str(&now),d1_opt_str(input.due_on.as_deref()),d1_i64(i64::from(input.prevent_duplicate_reference))?])?];
     if order.summary.total_idr > 0 {
         let total = MoneyIdr(order.summary.total_idr);
         let entry = BalancedJournal::build(
@@ -367,6 +394,11 @@ async fn receive(
             return get(db, claims, id).await;
         }
         let message = error.to_string();
+        if message.contains("purchase_document_already_received") {
+            return Err(ApiFailure::conflict(
+                "Nomor nota ini sudah diterima untuk pemasok yang sama.",
+            ));
+        }
         if message.contains("purchase_inventory_changed") {
             return Err(ApiFailure::conflict(
                 "Stok berubah saat penerimaan. Ulangi dengan permintaan yang sama.",

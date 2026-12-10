@@ -70,6 +70,12 @@ cp apps/web/static/index.html apps/web/dist/index.html
 cp apps/web/static/manifest.webmanifest apps/web/dist/manifest.webmanifest
 cp apps/web/static/sw.js apps/web/dist/sw.js
 cp -R apps/web/static/site apps/web/dist/site
+mkdir -p apps/web/dist/site/ocr
+cp node_modules/tesseract.js/dist/{tesseract.min.js,worker.min.js,tesseract.min.js.LICENSE.txt,worker.min.js.LICENSE.txt} apps/web/dist/site/ocr/
+cp node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js apps/web/dist/site/ocr/
+cp node_modules/@tesseract.js-data/ind/4.0.0_best_int/ind.traineddata.gz apps/web/dist/site/ocr/
+cp node_modules/tesseract.js/LICENSE.md apps/web/dist/site/ocr/LICENSE.md
+cp node_modules/tesseract.js-core/LICENSE apps/web/dist/site/ocr/LICENSE-core
 
 echo "[karsa-web] Building Tailwind CSS..."
 npx tailwindcss -i apps/web/styles/input.css -o apps/web/dist/styles.css --minify
