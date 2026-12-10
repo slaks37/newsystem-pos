@@ -33,6 +33,7 @@
     "run_worker_first": [
       "/*",
       "!/pkg/*",
+      "!/site/*",
       "!/styles.css",
       "!/sw.js",
       "!/manifest.webmanifest",

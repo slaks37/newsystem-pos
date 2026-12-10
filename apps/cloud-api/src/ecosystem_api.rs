@@ -1187,7 +1187,14 @@ pub async fn serve_public_website(
     req: &Request,
     env: &Env,
 ) -> worker::Result<Response> {
-    // 1. Check CMS-managed 301/302 redirects first
+    if path == "/pricing" || path == "/pricing/" {
+        let headers = Headers::new();
+        headers.set("Location", "/why-free")?;
+        headers.set("Cache-Control", "public, max-age=300")?;
+        return Ok(Response::empty()?.with_status(301).with_headers(headers));
+    }
+
+    // Check CMS-managed redirects for other public pages.
     #[derive(Deserialize)]
     struct RedirectRow {
         to_path: String,
@@ -1286,6 +1293,11 @@ pub async fn serve_public_website(
                 "no-store",
             )
         }
+        "/demo" => html_response(
+            200,
+            karsa_website_ssr::render_demo(origin),
+            "public, max-age=300",
+        ),
         "/tools" => html_response(200, render_tools_index(origin), "public, max-age=300"),
         p if p.starts_with("/tools/") => {
             let slug = p.trim_start_matches("/tools/");

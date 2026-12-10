@@ -1,0 +1,43 @@
+<div class="site-frame site-detail site-demo">
+  <nav aria-label="Breadcrumb"><a href="/">Beranda</a> <span aria-hidden="true">/</span> Demo Kasir</nav>
+  <header>
+    <h1>Coba Kasir</h1>
+    <p>Pilih jenis usaha, masukkan produk atau jasa ke keranjang, lalu coba pembayaran tunai. Semua angka di halaman ini adalah data simulasi.</p>
+  </header>
+  <noscript><p>Aktifkan JavaScript untuk mencoba keranjang dan pembayaran simulasi. <a href="/app">Mulai Gratis</a></p></noscript>
+  <div id="demo-pos" class="demo-layout" hidden>
+    <section class="demo-panel" aria-labelledby="demo-catalog-label">
+      <div class="demo-panel-heading">
+        <h2 id="demo-catalog-label">Katalog contoh</h2>
+        <label for="demo-sector">Jenis usaha</label>
+        <select id="demo-sector">
+          <option value="food">Restoran &amp; Kafe</option>
+          <option value="retail">Retail &amp; Minimarket</option>
+          <option value="laundry">Laundry</option>
+          <option value="carwash">Carwash &amp; Detailing</option>
+          <option value="salon">Barbershop &amp; Salon</option>
+        </select>
+      </div>
+      <ul id="demo-products" class="demo-products"></ul>
+    </section>
+    <section class="demo-panel" aria-labelledby="demo-cart-label">
+      <div class="demo-panel-heading"><h2 id="demo-cart-label">Keranjang</h2></div>
+      <p id="demo-empty">Pilih produk atau jasa untuk memulai.</p>
+      <ul id="demo-cart" class="demo-cart"></ul>
+      <p class="demo-total">Total <output id="demo-total">Rp0</output></p>
+      <form id="demo-pay">
+        <label for="demo-cash">Uang diterima (Rp)</label>
+        <input type="number" id="demo-cash" min="0" max="999999999" step="1" required inputmode="numeric">
+        <button class="site-btn site-btn-primary" type="submit" id="demo-checkout" disabled>Simulasikan Pembayaran Tunai</button>
+      </form>
+      <p id="demo-message" role="status" aria-live="polite"></p>
+      <section id="demo-receipt" class="demo-receipt" hidden aria-labelledby="demo-receipt-title">
+        <h3 id="demo-receipt-title" tabindex="-1">Struk simulasi</h3>
+        <ul id="demo-receipt-items"></ul>
+        <dl></dl>
+        <a class="site-btn site-btn-outline" href="/app">Siapkan Bisnis Saya</a>
+      </section>
+    </section>
+  </div>
+</div>
+<script src="/site/demo.js" defer></script>

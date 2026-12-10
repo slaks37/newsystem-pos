@@ -73,7 +73,7 @@ async function main() {
   await step("1. Public Rust SSR pages render crawlable HTML without WASM + valid OpenAPI/Robots/Sitemap", async () => {
     const home = await reqRaw("GET", "/");
     assert.equal(home.status, 200);
-    assert.match(home.text, /Jangan sekadar mencatat bisnis Anda/);
+    assert.match(home.text, /Naik kelas bersama\./);
     assert.match(home.text, /<link rel="canonical"/);
     assert.match(home.text, /application\/ld\+json/);
     assert.ok(!home.text.includes("karsa_web_bg.wasm"), "Public homepage must not depend on client WASM");

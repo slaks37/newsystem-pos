@@ -1,0 +1,671 @@
+[
+  {
+    "path": "/why-free",
+    "title": "Kenapa New System POS Gratis? | New System POS",
+    "description": "Pahami model POS gratis untuk setiap level bisnis dan rencana kemitraan sukarela New System POS.",
+    "heading": "Kenapa gratis?",
+    "intro": "Kami ingin bertumbuh bersamamu. New System POS menyediakan kasir dan pengelolaan usaha gratis di setiap tahap perjalanan bisnis.",
+    "details": [
+      {
+        "title": "Akses gratis di setiap tahap",
+        "body": "Gunakan POS, pencatatan stok, dan laporan tanpa langganan. Bertambahnya omzet atau outlet tidak menimbulkan biaya langganan POS."
+      },
+      {
+        "title": "Kemitraan sukarela",
+        "body": "Dalam jangka panjang, kami ingin menjajaki pendampingan, kolaborasi, dan investasi pada usaha terpilih. Kepemilikan dan keputusan tetap di tanganmu."
+      },
+      {
+        "title": "Layanan pihak ketiga",
+        "body": "Asisten AI, penyedia pembayaran, dan layanan eksternal yang dipilih sendiri mengikuti ketentuan dan biaya masing-masing penyedia."
+      }
+    ],
+    "links": [
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      },
+      {
+        "label": "Coba Demo",
+        "path": "/demo"
+      },
+      {
+        "label": "Jelajahi Kemitraan",
+        "path": "/partnership"
+      }
+    ]
+  },
+  {
+    "path": "/growth",
+    "title": "Perjalanan Naik Kelas untuk UMKM | New System POS",
+    "description": "Kenali tahap usaha, tentukan target, dan bangun kebiasaan yang memperbaiki kondisi bisnis.",
+    "heading": "Perjalanan bisnis",
+    "intro": "Mulai dari kondisi usahamu saat ini. Ukur kemajuan berdasarkan catatan penjualan, keuangan, stok, atau proses yang bisa ditinjau ulang.",
+    "details": [
+      {
+        "title": "Kenali tahap usaha",
+        "body": "Enam tahap menggambarkan aktivitas yang relevan dari transaksi pertama hingga persiapan evaluasi kemitraan.",
+        "link": {
+          "label": "Temukan Level Bisnismu",
+          "path": "/growth/levels"
+        }
+      },
+      {
+        "title": "Tentukan langkah berikutnya",
+        "body": "Pilih satu hal yang bisa kamu ukur dan lakukan tindakan yang menghasilkan bukti.",
+        "link": {
+          "label": "Jelajahi Misi Pertumbuhan",
+          "path": "/growth/missions"
+        }
+      },
+      {
+        "title": "Lihat kualitas data",
+        "body": "Baca apa yang perlu dicatat sebelum menilai kesehatan bisnis dengan angka.",
+        "link": {
+          "label": "Kenali Growth Score",
+          "path": "/growth/score"
+        }
+      }
+    ],
+    "links": [
+      {
+        "label": "Buka Ruang Naik Kelas",
+        "path": "/app/growth"
+      },
+      {
+        "label": "Kenapa Gratis?",
+        "path": "/why-free"
+      }
+    ]
+  },
+  {
+    "path": "/growth/levels",
+    "title": "Level Bisnis | New System POS",
+    "description": "Pelajari enam tahap bisnis gratis dari Starter hingga Investment Ready.",
+    "heading": "Level bisnis",
+    "intro": "Setiap level membantu memilih tindakan yang sesuai. Kriteria usaha bisa berbeda menurut sektor dan kelengkapan data.",
+    "details": [
+      {
+        "title": "Starter",
+        "body": "Catat transaksi nyata pertama dan biasakan mencocokkan struk, stok, serta kas. Bukti awal diambil dari transaksi yang sudah diterima sistem.",
+        "link": {
+          "label": "Pelajari Starter",
+          "path": "/growth/levels/starter"
+        }
+      },
+      {
+        "title": "Builder",
+        "body": "Bangun kebiasaan memeriksa HPP, mencatat biaya, serta melihat laba kotor secara konsisten. Simpan bukti operasional saat catatan sudah cukup.",
+        "link": {
+          "label": "Pelajari Builder",
+          "path": "/growth/levels/builder"
+        }
+      },
+      {
+        "title": "Grower",
+        "body": "Bandingkan hasil pada beberapa periode yang setara. Pilih perbaikan seperti margin, produk yang lebih menguntungkan, atau kesiapan stok.",
+        "link": {
+          "label": "Pelajari Grower",
+          "path": "/growth/levels/grower"
+        }
+      },
+      {
+        "title": "Scaler",
+        "body": "Bagikan peran, dokumentasikan proses rutin, serta lakukan rekonsiliasi yang bisa dijalankan tim tanpa pendiri hadir setiap waktu.",
+        "link": {
+          "label": "Pelajari Scaler",
+          "path": "/growth/levels/scaler"
+        }
+      },
+      {
+        "title": "Expander",
+        "body": "Uji kapasitas dan arus kas sebelum memperluas pasar. Ekspansi dapat berupa tambahan kapasitas, kanal penjualan baru, atau outlet berikutnya.",
+        "link": {
+          "label": "Pelajari Expander",
+          "path": "/growth/levels/expander"
+        }
+      },
+      {
+        "title": "Investment Ready",
+        "body": "Siapkan data terverifikasi, catatan keuangan, dan dokumen tata kelola untuk evaluasi profesional. Keputusan kemitraan tetap melalui penilaian manusia dan kesepakatan bersama.",
+        "link": {
+          "label": "Pelajari Investment Ready",
+          "path": "/growth/levels/investment-ready"
+        }
+      }
+    ],
+    "links": [
+      {
+        "label": "Kembali ke Perjalanan Bisnis",
+        "path": "/growth"
+      }
+    ]
+  },
+  {
+    "path": "/growth/levels/starter",
+    "title": "Level Bisnis Starter | New System POS",
+    "description": "Catat transaksi nyata pertama dan biasakan mencocokkan struk, stok, serta kas. Bukti awal diambil dari transaksi yang sudah diterima sistem.",
+    "heading": "Starter",
+    "intro": "Catat transaksi nyata pertama dan biasakan mencocokkan struk, stok, serta kas. Bukti awal diambil dari transaksi yang sudah diterima sistem.",
+    "details": [
+      {
+        "title": "Mulai dari kondisi nyata",
+        "body": "Pilih bukti yang bisa kamu periksa kembali, seperti struk, laporan periode, pencatatan stok, atau SOP yang dipakai tim."
+      },
+      {
+        "title": "Akses POS di setiap level",
+        "body": "Semua tahap memakai akses POS gratis. Deskripsi ini adalah panduan pengembangan usaha. Evaluasi resmi bergantung pada data dan kriteria yang berlaku."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Semua Level Bisnis",
+        "path": "/growth/levels"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
+    "path": "/growth/levels/builder",
+    "title": "Level Bisnis Builder | New System POS",
+    "description": "Bangun kebiasaan memeriksa HPP, mencatat biaya, serta melihat laba kotor secara konsisten. Simpan bukti operasional saat catatan sudah cukup.",
+    "heading": "Builder",
+    "intro": "Bangun kebiasaan memeriksa HPP, mencatat biaya, serta melihat laba kotor secara konsisten. Simpan bukti operasional saat catatan sudah cukup.",
+    "details": [
+      {
+        "title": "Mulai dari kondisi nyata",
+        "body": "Pilih bukti yang bisa kamu periksa kembali, seperti struk, laporan periode, pencatatan stok, atau SOP yang dipakai tim."
+      },
+      {
+        "title": "Akses POS di setiap level",
+        "body": "Semua tahap memakai akses POS gratis. Deskripsi ini adalah panduan pengembangan usaha. Evaluasi resmi bergantung pada data dan kriteria yang berlaku."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Semua Level Bisnis",
+        "path": "/growth/levels"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
+    "path": "/growth/levels/grower",
+    "title": "Level Bisnis Grower | New System POS",
+    "description": "Bandingkan hasil pada beberapa periode yang setara. Pilih perbaikan seperti margin, produk yang lebih menguntungkan, atau kesiapan stok.",
+    "heading": "Grower",
+    "intro": "Bandingkan hasil pada beberapa periode yang setara. Pilih perbaikan seperti margin, produk yang lebih menguntungkan, atau kesiapan stok.",
+    "details": [
+      {
+        "title": "Mulai dari kondisi nyata",
+        "body": "Pilih bukti yang bisa kamu periksa kembali, seperti struk, laporan periode, pencatatan stok, atau SOP yang dipakai tim."
+      },
+      {
+        "title": "Akses POS di setiap level",
+        "body": "Semua tahap memakai akses POS gratis. Deskripsi ini adalah panduan pengembangan usaha. Evaluasi resmi bergantung pada data dan kriteria yang berlaku."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Semua Level Bisnis",
+        "path": "/growth/levels"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
+    "path": "/growth/levels/scaler",
+    "title": "Level Bisnis Scaler | New System POS",
+    "description": "Bagikan peran, dokumentasikan proses rutin, serta lakukan rekonsiliasi yang bisa dijalankan tim tanpa pendiri hadir setiap waktu.",
+    "heading": "Scaler",
+    "intro": "Bagikan peran, dokumentasikan proses rutin, serta lakukan rekonsiliasi yang bisa dijalankan tim tanpa pendiri hadir setiap waktu.",
+    "details": [
+      {
+        "title": "Mulai dari kondisi nyata",
+        "body": "Pilih bukti yang bisa kamu periksa kembali, seperti struk, laporan periode, pencatatan stok, atau SOP yang dipakai tim."
+      },
+      {
+        "title": "Akses POS di setiap level",
+        "body": "Semua tahap memakai akses POS gratis. Deskripsi ini adalah panduan pengembangan usaha. Evaluasi resmi bergantung pada data dan kriteria yang berlaku."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Semua Level Bisnis",
+        "path": "/growth/levels"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
+    "path": "/growth/levels/expander",
+    "title": "Level Bisnis Expander | New System POS",
+    "description": "Uji kapasitas dan arus kas sebelum memperluas pasar. Ekspansi dapat berupa tambahan kapasitas, kanal penjualan baru, atau outlet berikutnya.",
+    "heading": "Expander",
+    "intro": "Uji kapasitas dan arus kas sebelum memperluas pasar. Ekspansi dapat berupa tambahan kapasitas, kanal penjualan baru, atau outlet berikutnya.",
+    "details": [
+      {
+        "title": "Mulai dari kondisi nyata",
+        "body": "Pilih bukti yang bisa kamu periksa kembali, seperti struk, laporan periode, pencatatan stok, atau SOP yang dipakai tim."
+      },
+      {
+        "title": "Akses POS di setiap level",
+        "body": "Semua tahap memakai akses POS gratis. Deskripsi ini adalah panduan pengembangan usaha. Evaluasi resmi bergantung pada data dan kriteria yang berlaku."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Semua Level Bisnis",
+        "path": "/growth/levels"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
+    "path": "/growth/levels/investment-ready",
+    "title": "Level Bisnis Investment Ready | New System POS",
+    "description": "Siapkan data terverifikasi, catatan keuangan, dan dokumen tata kelola untuk evaluasi profesional. Keputusan kemitraan tetap melalui penilaian manusia dan kesepakatan bersama.",
+    "heading": "Investment Ready",
+    "intro": "Siapkan data terverifikasi, catatan keuangan, dan dokumen tata kelola untuk evaluasi profesional. Keputusan kemitraan tetap melalui penilaian manusia dan kesepakatan bersama.",
+    "details": [
+      {
+        "title": "Mulai dari kondisi nyata",
+        "body": "Pilih bukti yang bisa kamu periksa kembali, seperti struk, laporan periode, pencatatan stok, atau SOP yang dipakai tim."
+      },
+      {
+        "title": "Akses POS di setiap level",
+        "body": "Semua tahap memakai akses POS gratis. Deskripsi ini adalah panduan pengembangan usaha. Evaluasi resmi bergantung pada data dan kriteria yang berlaku."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Semua Level Bisnis",
+        "path": "/growth/levels"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
+    "path": "/growth/score",
+    "title": "Indikator Kesehatan Bisnis | New System POS",
+    "description": "Pelajari cara membaca indikator dan kelengkapan data Growth Score.",
+    "heading": "Growth Score",
+    "intro": "Sebelum memberi skor, kami memerlukan periode, sumber, dan cakupan data yang cukup. Skor keseluruhan akan tersedia setelah indikator yang relevan bisa diverifikasi.",
+    "details": [
+      {
+        "title": "Keuangan dan penjualan",
+        "body": "Mulai dari penjualan terkonfirmasi, refund, HPP, biaya dan margin. Periksa kelengkapan pencatatan sebelum membandingkan dua periode."
+      },
+      {
+        "title": "Operasional dan tata kelola",
+        "body": "Lihat bagaimana stok diperiksa, tanggung jawab tim dibagi, dan tindakan penting tercatat."
+      },
+      {
+        "title": "Pelanggan dan pembelajaran",
+        "body": "Retensi membutuhkan identitas pelanggan yang dikelola sesuai izin. Kemajuan belajar perlu dibedakan dari penerapan di usaha."
+      }
+    ],
+    "links": [
+      {
+        "label": "Kembali ke Perjalanan Bisnis",
+        "path": "/growth"
+      },
+      {
+        "label": "Buka Academy",
+        "path": "/learn"
+      }
+    ]
+  },
+  {
+    "path": "/growth/missions",
+    "title": "Misi Pertumbuhan Bisnis | New System POS",
+    "description": "Mulai dari misi yang bisa diverifikasi oleh catatan usaha, seperti transaksi nyata pertama.",
+    "heading": "Misi pertumbuhan",
+    "intro": "Pilih misi yang sesuai kebutuhan bisnis. Setiap langkah sebaiknya menghasilkan catatan yang dapat diperiksa kembali.",
+    "details": [
+      {
+        "title": "Penjualan pertama",
+        "body": "Selesaikan transaksi tunai untuk pelanggan dan sinkronkan perangkat. Ruang Naik Kelas membaca status terkonfirmasi dari POS."
+      },
+      {
+        "title": "Periksa kondisi operasional",
+        "body": "Setelah terbiasa mencatat transaksi, gunakan stok opname dan laporan biaya untuk perbaikan berikutnya."
+      }
+    ],
+    "links": [
+      {
+        "label": "Buka Misi di Aplikasi",
+        "path": "/app/growth"
+      },
+      {
+        "label": "Lihat Pencapaian",
+        "path": "/growth/achievements"
+      }
+    ]
+  },
+  {
+    "path": "/growth/achievements",
+    "title": "Pencapaian Bisnis | New System POS",
+    "description": "Pahami bukti yang diperlukan untuk mencatat pencapaian pertama bisnis.",
+    "heading": "Pencapaian bisnis",
+    "intro": "Pencapaian mengikuti bukti aktivitas usaha yang terverifikasi dan tampil di ruang merchant.",
+    "details": [
+      {
+        "title": "First Sale",
+        "body": "Pencapaian pertama berasal dari transaksi tunai positif yang sudah diterima POS. Riwayat aktivitas tetap tercatat bila transaksi kemudian diretur."
+      },
+      {
+        "title": "Jaga privasi usahamu",
+        "body": "Riwayat pencapaian terkait dengan akun merchant. Nilai penjualan, margin, dan identitas pelanggan tetap berada pada akses yang berizin."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Pencapaian Saya",
+        "path": "/app/growth"
+      },
+      {
+        "label": "Kembali ke Perjalanan Bisnis",
+        "path": "/growth"
+      }
+    ]
+  },
+  {
+    "path": "/partnership",
+    "title": "Growth Partnership untuk UMKM | New System POS",
+    "description": "Pahami rencana pendampingan, kolaborasi, dan evaluasi sukarela Growth Partnership.",
+    "heading": "Growth Partnership",
+    "intro": "Kami sedang menyiapkan program sukarela bagi usaha yang ingin menjajaki pendampingan, kolaborasi, atau pengembangan bisnis bersama.",
+    "details": [
+      {
+        "title": "Persiapkan usahamu",
+        "body": "Catatan penjualan, biaya, proses kerja, serta target yang realistis membantu menjelaskan kebutuhan usahamu."
+      },
+      {
+        "title": "Evaluasi profesional",
+        "body": "Peluang bergantung pada kesiapan usaha, due diligence, ketersediaan modal, dan kesepakatan bersama. Pengajuan publik dibuka setelah program disetujui."
+      },
+      {
+        "title": "Data dan kepemilikan",
+        "body": "Persetujuan penggunaan data evaluasi dan keputusan kepemilikan berada di tangan pemilik usaha. Pemakaian POS gratis tetap tersedia."
+      }
+    ],
+    "links": [
+      {
+        "label": "Kembali ke Perjalanan Bisnis",
+        "path": "/growth"
+      },
+      {
+        "label": "Pelajari Persiapan Investasi",
+        "path": "/investment"
+      }
+    ]
+  },
+  {
+    "path": "/investment",
+    "title": "Persiapan Evaluasi Investasi | New System POS",
+    "description": "Pahami kesiapan usaha dan tujuan evaluasi profesional untuk rencana kemitraan sukarela.",
+    "heading": "Persiapan evaluasi investasi",
+    "intro": "Status kesiapan membantu menyusun materi untuk penilaian profesional dalam program kemitraan yang sedang disiapkan.",
+    "details": [
+      {
+        "title": "Susun catatan yang lengkap",
+        "body": "Siapkan pemisahan kas usaha, laporan keuangan, arus kas, kewajiban, dan rencana penggunaan modal. Periksa datanya dengan pihak yang kompeten."
+      },
+      {
+        "title": "Pemilik mengendalikan akses",
+        "body": "Evaluasi memerlukan persetujuan terpisah untuk tujuan, kategori data, penerima akses, dan masa berlakunya."
+      }
+    ],
+    "links": [
+      {
+        "label": "Baca Growth Partnership",
+        "path": "/partnership"
+      },
+      {
+        "label": "Kenapa Gratis?",
+        "path": "/why-free"
+      }
+    ]
+  },
+  {
+    "path": "/features/pos",
+    "title": "Aplikasi Kasir Tunai Gratis | New System POS",
+    "description": "Catat transaksi tunai, cetak struk, dan sinkronkan penjualan saat koneksi pulih.",
+    "heading": "Aplikasi kasir tunai",
+    "intro": "Siapkan produk, pilih jumlah, terima uang tunai, dan lihat kembalian serta struk.",
+    "details": [
+      {
+        "title": "Saat internet terputus",
+        "body": "Muat katalog terlebih dahulu. Perangkat menyimpan transaksi untuk disinkronkan ketika koneksi tersedia."
+      },
+      {
+        "title": "Setelah transaksi diterima",
+        "body": "Stok dan jurnal diperbarui dari transaksi terkonfirmasi. Owner bisa memeriksa laporan dan retur sesuai izin."
+      }
+    ],
+    "links": [
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      },
+      {
+        "label": "Coba Demo",
+        "path": "/demo"
+      }
+    ]
+  },
+  {
+    "path": "/features/inventory",
+    "title": "Manajemen Stok dan Stok Opname | New System POS",
+    "description": "Lacak saldo, mutasi, koreksi inventori serta penerimaan dari pemasok.",
+    "heading": "Manajemen stok",
+    "intro": "Lihat barang yang tersedia dan catat setiap perubahan stok bersama sumber pergerakannya.",
+    "details": [
+      {
+        "title": "Periksa stok fisik",
+        "body": "Ambil snapshot, masukkan hasil hitung, lalu cocokkan selisih dan posting koreksi dengan izin."
+      },
+      {
+        "title": "Terima barang dari pemasok",
+        "body": "Pesanan pembelian yang disetujui dapat diterima penuh dan menyimpan perubahan persediaan serta biaya rata-rata."
+      }
+    ],
+    "links": [
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      },
+      {
+        "label": "Hitung Kebutuhan Restok",
+        "path": "/tools/kalkulator-restock"
+      }
+    ]
+  },
+  {
+    "path": "/features/finance",
+    "title": "Laporan Keuangan dan Biaya Usaha | New System POS",
+    "description": "Pantau penjualan tunai, HPP, koreksi retur dan biaya operasional tercatat.",
+    "heading": "Keuangan bisnis",
+    "intro": "Hubungkan penjualan, HPP dan biaya yang tercatat untuk menilai hasil periode usaha.",
+    "details": [
+      {
+        "title": "Lihat sumber angka",
+        "body": "Periksa transaksi dan jurnal yang seimbang. Perlakukan biaya di luar POS sebagai data yang masih perlu dicatat."
+      },
+      {
+        "title": "Catat dan koreksi beban",
+        "body": "Owner dapat mencatat biaya dan membuat pembalik dengan jejak audit. Laporan periode menggunakan batas hari WIB."
+      }
+    ],
+    "links": [
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      },
+      {
+        "label": "Kalkulator HPP",
+        "path": "/tools/kalkulator-hpp"
+      }
+    ]
+  },
+  {
+    "path": "/features/customers",
+    "title": "Membangun Retensi Pelanggan | New System POS",
+    "description": "Pahami cara mulai mencatat pola pembelian dan kebutuhan pelanggan secara bertanggung jawab.",
+    "heading": "Pelanggan",
+    "intro": "Mulai dengan memperhatikan produk yang sering dibeli kembali. POS mencatat barang terjual dan riwayat transaksi.",
+    "details": [
+      {
+        "title": "Ukur retensi dengan izin",
+        "body": "Catatan pelanggan memerlukan tujuan yang jelas dan persetujuan yang sesuai. Modul profil dan retensi pelanggan masih dalam pengembangan."
+      }
+    ],
+    "links": [
+      {
+        "label": "Baca Panduan Bisnis",
+        "path": "/blog"
+      },
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      }
+    ]
+  },
+  {
+    "path": "/features/multi-outlet",
+    "title": "Akses Tim dan Data per Outlet | New System POS",
+    "description": "Pahami cara New System POS membatasi transaksi, persediaan dan perangkat berdasarkan outlet.",
+    "heading": "Tim dan akses outlet",
+    "intro": "Atur peran owner dan kasir. Perangkat di outlet yang sama menerima pembaruan setelah transaksi tersinkron.",
+    "details": [
+      {
+        "title": "Pembagian wewenang",
+        "body": "Peran kasir melayani transaksi. Tindakan seperti mengubah produk, menyetujui selisih, dan mengakses laporan mengikuti izin pemilik."
+      },
+      {
+        "title": "Persiapan cabang berikutnya",
+        "body": "Konsolidasi dan konfigurasi cabang lanjutan masih dalam pengembangan. Pertimbangkan SOP, stok, dan kapasitas tim sebelum membuka cabang."
+      }
+    ],
+    "links": [
+      {
+        "label": "Mulai Gratis",
+        "path": "/app"
+      },
+      {
+        "label": "Lihat Perjalanan Bisnis",
+        "path": "/growth"
+      }
+    ]
+  },
+  {
+    "path": "/features/ai",
+    "title": "Hubungkan Asisten AI dengan Izin | New System POS",
+    "description": "Pelajari akses asisten AI yang dibatasi per merchant dan cara mencabut koneksi.",
+    "heading": "Hubungkan asisten AI",
+    "intro": "Integrasi bersifat opsional. Gunakan klien yang mendukung otorisasi sesuai panduan Developer Hub.",
+    "details": [
+      {
+        "title": "Pilih data yang diizinkan",
+        "body": "Scope koneksi membatasi data yang dapat dibaca. Pemilik dapat mencabut akses. Biaya penggunaan asisten mengikuti penyedia pilihanmu."
+      }
+    ],
+    "links": [
+      {
+        "label": "Panduan MCP",
+        "path": "/developers/mcp"
+      },
+      {
+        "label": "Lihat Integrasi",
+        "path": "/integrations"
+      }
+    ]
+  },
+  {
+    "path": "/developers/api",
+    "title": "Referensi REST API | New System POS",
+    "description": "Lihat kontrak OpenAPI New System POS untuk autentikasi, operasional merchant, dan integrasi.",
+    "heading": "REST API",
+    "intro": "Kontrak OpenAPI mendeskripsikan otorisasi, struktur permintaan dan respons API yang tersedia.",
+    "details": [
+      {
+        "title": "Mulai dari sandbox lokal",
+        "body": "Gunakan data sintetis, buat kredensial terpisah, dan uji batas scope sebelum menghubungkan akun merchant."
+      }
+    ],
+    "links": [
+      {
+        "label": "Buka OpenAPI JSON",
+        "path": "/api/v1/openapi.json"
+      },
+      {
+        "label": "Developer Hub",
+        "path": "/developers"
+      }
+    ]
+  },
+  {
+    "path": "/developers/mcp",
+    "title": "Panduan Merchant MCP | New System POS",
+    "description": "Pelajari koneksi MCP, pemisahan tenant, dan persetujuan OAuth pada New System POS.",
+    "heading": "Merchant MCP",
+    "intro": "Klien MCP yang berizin dapat meminta data ringkasan dan operasional sesuai scope merchant.",
+    "details": [
+      {
+        "title": "Otorisasi dan cakupan",
+        "body": "Gunakan OAuth dan PKCE untuk alur yang didukung. Pilih akses sesuai tujuan dan cabut token ketika koneksi selesai dipakai."
+      }
+    ],
+    "links": [
+      {
+        "label": "Lihat Integrasi",
+        "path": "/integrations"
+      },
+      {
+        "label": "Developer Hub",
+        "path": "/developers"
+      }
+    ]
+  },
+  {
+    "path": "/developers/sdk",
+    "title": "SDK Rust dan TypeScript | New System POS",
+    "description": "Gunakan SDK Rust dan TypeScript yang diuji terhadap kontrak OpenAPI New System POS.",
+    "heading": "SDK",
+    "intro": "SDK Rust dan TypeScript tersedia di repositori dan menggunakan kontrak API yang sama.",
+    "details": [
+      {
+        "title": "Uji kompatibilitas",
+        "body": "Jalankan tes kontrak bersama build SDK. Gunakan ID idempotensi yang sama untuk mengulang permintaan dengan payload yang sama. SDK Python berada di jalur pengembangan terpisah."
+      }
+    ],
+    "links": [
+      {
+        "label": "Kontrak API",
+        "path": "/developers/api"
+      },
+      {
+        "label": "Developer Hub",
+        "path": "/developers"
+      }
+    ]
+  }
+]

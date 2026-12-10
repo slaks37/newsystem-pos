@@ -1,8 +1,16 @@
-//! Pure-Rust Server-Side HTML, XML Sitemap, Robots.txt, and RSS 2.0 renderer for New System Pos.
+//! Pure-Rust Server-Side HTML, XML Sitemap, Robots.txt, and RSS 2.0 renderer for New System POS.
 //! Guarantees meaningful crawlable HTML without requiring client-side WASM execution,
 //! strict HTML escaping (XSS defense), and truthful JSON-LD structured data.
 
 use serde::{Deserialize, Serialize};
+
+mod demo;
+mod marketing;
+
+pub use demo::render_demo;
+pub use marketing::{
+    homepage_template, parse_homepage_content, render_homepage_with_content, HomepageContent,
+};
 
 pub fn escape_html(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
@@ -66,18 +74,27 @@ pub struct PageMeta<'a> {
 }
 
 fn render_layout(origin: &str, meta: &PageMeta<'_>, body_html: &str) -> String {
-    let canonical = format!("{}{}", origin.trim_end_matches('/'), meta.canonical_path);
+    let canonical = escape_html(&format!(
+        "{}{}",
+        origin.trim_end_matches('/'),
+        meta.canonical_path
+    ));
     let title = escape_html(meta.title);
     let desc = escape_html(meta.description);
     let og_type = escape_html(meta.og_type);
     let json_ld_tag = meta
         .json_ld
         .as_deref()
-        .map(|j| format!(r#"<script type="application/ld+json">{j}</script>"#))
+        .map(|j| {
+            format!(
+                r#"<script type="application/ld+json">{}</script>"#,
+                j.replace('<', "\\u003c")
+            )
+        })
         .unwrap_or_default();
 
     format!(
-        r#"<!DOCTYPE html>
+        r##"<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -89,73 +106,80 @@ fn render_layout(origin: &str, meta: &PageMeta<'_>, body_html: &str) -> String {
   <meta property="og:description" content="{desc}" />
   <meta property="og:type" content="{og_type}" />
   <meta property="og:url" content="{canonical}" />
-  <meta property="og:site_name" content="New System Pos" />
+  <meta property="og:site_name" content="New System POS" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="alternate" type="application/rss+xml" title="New System Pos Blog &amp; Berita Bisnis" href="/rss.xml" />
+  <link rel="alternate" type="application/rss+xml" title="New System POS Blog &amp; Berita Bisnis" href="/rss.xml" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/site/brand.css" />
   {json_ld_tag}
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
-  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-    <div class="mx-auto max-w-6xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <a href="/" class="flex items-center gap-2.5 font-bold text-slate-900">
-        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white text-xs font-bold">NS</span>
-        <span class="text-base tracking-tight">New System Pos</span>
-      </a>
-      <nav aria-label="Navigasi Utama" class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-600">
-        <a href="/aplikasi-kasir" class="hover:text-teal-700">Produk</a>
-        <a href="/solutions" class="hover:text-teal-700">Jenis Usaha</a>
-        <a href="/features" class="hover:text-teal-700">Fitur</a>
-        <a href="/pricing" class="hover:text-teal-700">Harga</a>
-        <a href="/learn" class="hover:text-teal-700">Belajar</a>
-        <a href="/help" class="hover:text-teal-700">Bantuan</a>
+<body class="site-shell">
+  <a href="#site-content" class="site-skip">Lewati ke konten</a>
+  <header class="site-header">
+    <div class="site-frame site-header-inner">
+      <a href="/" class="site-wordmark"><b aria-hidden="true">NS</b><span>New System <strong>POS</strong></span></a>
+      <nav class="site-nav" aria-label="Navigasi Utama">
+        <details><summary>Produk</summary><div>
+          <a href="/features/pos">Aplikasi Kasir</a><a href="/features/inventory">Manajemen Stok</a>
+          <a href="/features/finance">Keuangan Bisnis</a><a href="/features/customers">Pelanggan</a>
+          <a href="/features/multi-outlet">Tim &amp; Outlet</a><a href="/features/ai">Integrasi AI</a>
+        </div></details>
+        <details><summary>Solusi Bisnis</summary><div>
+          <a href="/solutions/restoran">Restoran &amp; Kafe</a><a href="/solutions/minimarket">Retail &amp; Minimarket</a>
+          <a href="/solutions/laundry">Laundry</a><a href="/solutions/carwash">Carwash &amp; Detailing</a>
+          <a href="/solutions/barbershop">Barbershop &amp; Salon</a>
+        </div></details>
+        <details><summary>Naik Kelas</summary><div>
+          <a href="/growth">Perjalanan Bisnis</a><a href="/growth/levels">Level Bisnis</a>
+          <a href="/growth/score">Growth Score</a><a href="/growth/missions">Misi Pertumbuhan</a>
+          <a href="/growth/achievements">Pencapaian</a>
+        </div></details>
+        <details><summary>Belajar</summary><div>
+          <a href="/learn">Business Academy</a><a href="/tools">Kalkulator Bisnis</a>
+          <a href="/templates">Template Bisnis</a><a href="/blog">Artikel</a><a href="/news">Berita Bisnis</a>
+        </div></details>
+        <details><summary>Kemitraan</summary><div>
+          <a href="/partnership">Growth Partnership</a><a href="/investment">Persiapan Investasi</a>
+        </div></details>
       </nav>
-      <div class="flex items-center gap-3">
-        <a href="/app/masuk" class="text-sm font-semibold text-slate-700 hover:text-teal-700">Masuk</a>
-        <a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 transition">Mulai Sekarang</a>
+      <div class="site-header-actions">
+        <a href="/app/masuk">Masuk</a>
+        <a href="/app" class="site-btn site-btn-primary">Mulai Gratis</a>
       </div>
     </div>
   </header>
 
-  <main class="flex-1">{body_html}</main>
+  <main id="site-content" class="site-main">{body_html}</main>
 
-  <footer class="border-t border-slate-200 bg-white mt-16">
-    <div class="mx-auto max-w-6xl px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-xs text-slate-600">
-      <div class="space-y-2 col-span-2 md:col-span-1">
-        <div class="font-bold text-slate-900 text-sm">New System Pos</div>
-        <p>Aplikasi kasir, stok dan laporan untuk usaha Indonesia. Catat penjualan tunai meski internet terputus.</p>
+  <footer class="site-footer">
+    <div class="site-frame site-footer-grid">
+      <div class="site-footer-brand">
+        <div class="site-wordmark"><b aria-hidden="true">NS</b><span>New System <strong>POS</strong></span></div>
+        <p>Start Small. Grow Big. Grow Together.</p>
       </div>
-      <div class="space-y-1.5">
-        <div class="font-semibold text-slate-900">Produk &amp; Solusi</div>
-        <div><a href="/features" class="hover:text-teal-700">Fitur Business OS</a></div>
-        <div><a href="/solutions/restoran" class="hover:text-teal-700">Solusi Restoran &amp; Kafe</a></div>
-        <div><a href="/solutions/minimarket" class="hover:text-teal-700">Solusi Ritel &amp; Minimarket</a></div>
-        <div><a href="/solutions/laundry" class="hover:text-teal-700">Solusi Laundry</a></div>
-        <div><a href="/solutions/carwash" class="hover:text-teal-700">Solusi Carwash</a></div>
-        <div><a href="/solutions/barbershop" class="hover:text-teal-700">Solusi Barbershop &amp; Salon</a></div>
+      <div><h2>Jalankan Usaha</h2>
+        <a href="/features/pos">Aplikasi Kasir</a><a href="/features/inventory">Stok</a>
+        <a href="/features/finance">Keuangan</a><a href="/solutions">Solusi Bisnis</a>
+        <a href="/demo">Demo Kasir</a>
       </div>
-      <div class="space-y-1.5">
-        <div class="font-semibold text-slate-900">Edukasi &amp; Alat</div>
-        <div><a href="/learn" class="hover:text-teal-700">Akademi Bisnis UMKM</a></div>
-        <div><a href="/tools" class="hover:text-teal-700">Kalkulator HPP, Margin &amp; BEP</a></div>
-        <div><a href="/templates" class="hover:text-teal-700">Pustaka Template Bisnis</a></div>
-        <div><a href="/blog" class="hover:text-teal-700">Artikel &amp; Panduan</a></div>
-        <div><a href="/news" class="hover:text-teal-700">Berita Bisnis</a></div>
-        <div><a href="/developers" class="hover:text-teal-700">Dokumentasi API &amp; MCP</a></div>
+      <div><h2>Naik Kelas</h2>
+        <a href="/growth">Perjalanan Bisnis</a><a href="/growth/missions">Misi</a>
+        <a href="/learn">Business Academy</a><a href="/tools">Kalkulator</a>
+        <a href="/templates">Template</a><a href="/blog">Artikel &amp; Panduan</a><a href="/news">Berita</a>
       </div>
-      <div class="space-y-1.5">
-        <div class="font-semibold text-slate-900">Tata Kelola &amp; Portal</div>
-        <div><a href="/privacy" class="hover:text-teal-700">Kebijakan Privasi (UU PDP)</a></div>
-        <div><a href="/data-usage" class="hover:text-teal-700">Tata Kelola Data Merchant</a></div>
-        <div><a href="/security" class="hover:text-teal-700">Arsitektur Keamanan</a></div>
-        <div><a href="/terms" class="hover:text-teal-700">Syarat Layanan</a></div>
-        <div><a href="/status" class="hover:text-teal-700">Status Layanan</a></div>
-        <div><a href="/studio" class="hover:text-teal-700">Content Studio</a> · <a href="/admin" class="hover:text-teal-700">Platform Admin</a></div>
+      <div><h2>Tentang Kami</h2>
+        <a href="/why-free">Kenapa Gratis?</a><a href="/partnership">Growth Partnership</a>
+        <a href="/security">Keamanan</a><a href="/privacy">Privasi</a><a href="/terms">Syarat Layanan</a>
+        <a href="/help">Bantuan</a>
+      </div>
+      <div><h2>Developer</h2>
+        <a href="/developers">Developer Hub</a><a href="/developers/api">API</a>
+        <a href="/developers/sdk">SDK</a><a href="/developers/mcp">MCP</a><a href="/status">Status Layanan</a>
       </div>
     </div>
   </footer>
 </body>
-</html>"#
+</html>"##
     )
 }
 
@@ -164,202 +188,13 @@ pub fn render_homepage(
     recent_articles: &[PublicArticleSummary],
     courses: &[PublicCourseSummary],
 ) -> String {
-    let json_ld = serde_json::json!({
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "New System Pos",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web, Progressive Web App",
-        "inLanguage": "id-ID",
-        "description": "Sistem Operasi Bisnis berbasis Rust untuk UMKM Indonesia dengan POS offline-first, buku stok teraudit, akuntansi double-entry, sinkronisasi real-time, dan integrasi MCP."
-    })
-    .to_string();
-
-    let articles_html = if recent_articles.is_empty() {
-        r#"<p class="text-sm text-slate-500">Artikel panduan bisnis terbaru akan tampil di sini segera setelah dipublikasikan di Content Studio.</p>"#.to_string()
-    } else {
-        recent_articles
-            .iter()
-            .take(3)
-            .map(|a| {
-                format!(
-                    r#"<article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 hover:border-teal-600 transition">
-  <div class="text-xs font-semibold text-teal-700">{}</div>
-  <h3 class="text-base font-bold text-slate-900"><a href="/blog/{}" class="hover:text-teal-700">{}</a></h3>
-  <p class="text-xs text-slate-600">{}</p>
-</article>"#,
-                    escape_html(&a.category),
-                    escape_html(&a.slug),
-                    escape_html(&a.title),
-                    escape_html(&a.excerpt)
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-
-    let courses_html = if courses.is_empty() {
-        r#"<p class="text-sm text-slate-500">Modul Akademi Bisnis UMKM tersedia di halaman <a href="/learn" class="text-teal-700 underline">Akademi Bisnis</a>.</p>"#.to_string()
-    } else {
-        courses
-            .iter()
-            .take(3)
-            .map(|c| {
-                format!(
-                    r#"<article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-2">
-  <div class="text-xs font-semibold text-slate-500">{} · {}</div>
-  <h3 class="text-base font-bold text-slate-900"><a href="/learn/{}" class="hover:text-teal-700">{}</a></h3>
-  <p class="text-xs text-slate-600">{}</p>
-</article>"#,
-                    escape_html(&c.category),
-                    escape_html(&c.level),
-                    escape_html(&c.slug),
-                    escape_html(&c.title),
-                    escape_html(&c.description)
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-
-    let body = format!(
-        r#"<section class="bg-white border-b border-slate-200">
-  <div class="mx-auto max-w-6xl px-4 py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-    <div class="lg:col-span-7 space-y-6">
-      <div class="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-        Rust-First · Offline-First · Akuntansi Double-Entry · Remote MCP Ready
-      </div>
-      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
-        Jangan sekadar mencatat bisnis Anda. Pahami. Kendalikan. Lindungi. Kembangkan.
-      </h1>
-      <p class="text-base md:text-lg text-slate-600 leading-relaxed">
-        New System Pos adalah Sistem Operasi Bisnis untuk UMKM Indonesia — menggabungkan kasir POS yang tetap berjalan saat internet mati, buku mutasi stok teraudit, jurnal keuangan otomatis seimbang, sinkronisasi multi-perangkat real-time, hingga integrasi asisten AI pribadi melalui protokol MCP.
-      </p>
-      <div class="flex flex-wrap gap-3">
-        <a href="/app" class="rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition">Daftar &amp; Mulai Gratis</a>
-        <a href="/tools/kalkulator-hpp" class="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition">Coba Kalkulator HPP Gratis</a>
-        <a href="/developers" class="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:text-slate-900 transition">Dokumentasi MCP &amp; API</a>
-      </div>
-    </div>
-    <div class="lg:col-span-5 grid grid-cols-2 gap-3">
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-1.5">
-        <div class="text-xs font-bold uppercase text-teal-700">Know Your Money</div>
-        <div class="font-bold text-slate-900 text-sm">Laba Kotor &amp; Kas Akurat</div>
-        <p class="text-xs text-slate-600">Jurnal double-entry otomatis seimbang dengan snapshot HPP historis tanpa angka floating-point.</p>
-      </div>
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-1.5">
-        <div class="text-xs font-bold uppercase text-teal-700">Control Your Business</div>
-        <div class="font-bold text-slate-900 text-sm">Stok &amp; Multi-Perangkat</div>
-        <p class="text-xs text-slate-600">Buku mutasi stok append-only dan sinkronisasi WebSocket real-time antar kasir.</p>
-      </div>
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-1.5">
-        <div class="text-xs font-bold uppercase text-teal-700">Protect Your Business</div>
-        <div class="font-bold text-slate-900 text-sm">Kontrol Akses &amp; Audit</div>
-        <p class="text-xs text-slate-600">Otorisasi RBAC sisi server, isolasi tenant ketat, dan pencatatan anomali operasional.</p>
-      </div>
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-1.5">
-        <div class="text-xs font-bold uppercase text-teal-700">Grow Your Business</div>
-        <div class="font-bold text-slate-900 text-sm">Akademi &amp; Hubungkan AI</div>
-        <p class="text-xs text-slate-600">Tersedia tanpa ketergantungan AI, namun siap terhubung aman ke klien MCP via OAuth PKCE.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="mx-auto max-w-6xl px-4 py-14 space-y-6">
-  <div class="flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <h2 class="text-2xl font-bold text-slate-900">Dirancang untuk 5 Sektor Utama UMKM Indonesia</h2>
-      <p class="text-sm text-slate-600 mt-1">Konfigurasi otomatis sesuai sektor usaha tanpa membebani kasir dengan menu yang tidak relevan.</p>
-    </div>
-    <a href="/solutions" class="text-sm font-semibold text-teal-700 hover:underline">Lihat semua solusi →</a>
-  </div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-    <a href="/solutions/restoran" class="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-600 transition">
-      <div class="font-bold text-slate-900 text-sm">Kuliner &amp; F&amp;B</div>
-      <p class="text-xs text-slate-600 mt-1">Restoran, kafe, warung: menu, resep HPP, kasir cepat offline.</p>
-    </a>
-    <a href="/solutions/minimarket" class="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-600 transition">
-      <div class="font-bold text-slate-900 text-sm">Ritel &amp; Minimarket</div>
-      <p class="text-xs text-slate-600 mt-1">SKU barcode, buku stok teraudit, multi-perangkat kasir.</p>
-    </a>
-    <a href="/solutions/laundry" class="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-600 transition">
-      <div class="font-bold text-slate-900 text-sm">Laundry</div>
-      <p class="text-xs text-slate-600 mt-1">Satuan kilogram presisi (milli-unit), alur cuci hingga ambil.</p>
-    </a>
-    <a href="/solutions/carwash" class="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-600 transition">
-      <div class="font-bold text-slate-900 text-sm">Carwash &amp; Detailing</div>
-      <p class="text-xs text-slate-600 mt-1">Paket layanan, catatan kendaraan, komisi karyawan terukur.</p>
-    </a>
-    <a href="/solutions/barbershop" class="rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-600 transition">
-      <div class="font-bold text-slate-900 text-sm">Barbershop &amp; Salon</div>
-      <p class="text-xs text-slate-600 mt-1">Katalog perawatan, produktivitas barber/stylist, pelanggan tetap.</p>
-    </a>
-  </div>
-</section>
-
-<section class="bg-white border-y border-slate-200">
-  <div class="mx-auto max-w-6xl px-4 py-14 space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h2 class="text-2xl font-bold text-slate-900">Kalkulator Bisnis Gratis (Tanpa Login)</h2>
-        <p class="text-sm text-slate-600 mt-1">Ditenagai pustaka aritmetika desimal Rust yang sama dengan mesin keuangan New System Pos.</p>
-      </div>
-      <a href="/tools" class="text-sm font-semibold text-teal-700 hover:underline">Semua kalkulator &amp; template →</a>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <a href="/tools/kalkulator-hpp" class="rounded-2xl border border-slate-200 p-5 hover:border-teal-600 transition">
-        <div class="font-bold text-slate-900 text-sm">Kalkulator HPP Produk</div>
-        <p class="text-xs text-slate-600 mt-1">Hitung biaya bahan, kemasan, tenaga kerja, dan saran harga jual.</p>
-      </a>
-      <a href="/tools/kalkulator-margin" class="rounded-2xl border border-slate-200 p-5 hover:border-teal-600 transition">
-        <div class="font-bold text-slate-900 text-sm">Kalkulator Margin &amp; Markup</div>
-        <p class="text-xs text-slate-600 mt-1">Bandingkan margin laba kotor aktual vs markup harga jual.</p>
-      </a>
-      <a href="/tools/kalkulator-bep" class="rounded-2xl border border-slate-200 p-5 hover:border-teal-600 transition">
-        <div class="font-bold text-slate-900 text-sm">Kalkulator BEP (Titik Impas)</div>
-        <p class="text-xs text-slate-600 mt-1">Ketahui omzet dan jumlah unit minimum agar usaha tidak rugi.</p>
-      </a>
-      <a href="/tools/kalkulator-restock" class="rounded-2xl border border-slate-200 p-5 hover:border-teal-600 transition">
-        <div class="font-bold text-slate-900 text-sm">Kalkulator Restock &amp; Safety Stock</div>
-        <p class="text-xs text-slate-600 mt-1">Tentukan titik pemesanan ulang berdasarkan lead time pemasok.</p>
-      </a>
-    </div>
-  </div>
-</section>
-
-<section class="mx-auto max-w-6xl px-4 py-14 grid grid-cols-1 lg:grid-cols-2 gap-10">
-  <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <h2 class="text-xl font-bold text-slate-900">Akademi Bisnis UMKM</h2>
-      <a href="/learn" class="text-xs font-semibold text-teal-700 hover:underline">Lihat semua kursus →</a>
-    </div>
-    <div class="space-y-3">{courses_html}</div>
-  </div>
-  <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <h2 class="text-xl font-bold text-slate-900">Artikel &amp; Panduan Terbaru</h2>
-      <a href="/blog" class="text-xs font-semibold text-teal-700 hover:underline">Lihat semua artikel →</a>
-    </div>
-    <div class="space-y-3">{articles_html}</div>
-  </div>
-</section>"#
-    );
-
-    render_layout(
-        origin,
-        &PageMeta {
-            title: "New System Pos — Sistem Operasi Bisnis & Aplikasi Kasir Offline-First UMKM Indonesia",
-            description: "Sistem Operasi Bisnis berbasis Rust untuk UMKM Indonesia: aplikasi kasir offline-first, sinkronisasi multi-perangkat real-time, buku stok teraudit, keuangan double-entry, akademi bisnis, dan integrasi MCP.",
-            canonical_path: "/",
-            og_type: "website",
-            json_ld: Some(json_ld),
-        },
-        &body,
-    )
+    render_homepage_with_content(origin, homepage_template(), recent_articles, courses)
 }
 
 pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> {
+    if let Some(page) = marketing::render_info_page(origin, slug) {
+        return Some(page);
+    }
     let (title, desc, path, heading, intro, sections_html) = match slug {
         "aplikasi-kasir" => (
             "Aplikasi Kasir untuk Usaha Indonesia | New System POS",
@@ -397,8 +232,8 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             <p><a class="font-semibold text-teal-700 underline" href="/app">Mulai siapkan kasir Anda</a></p>"#,
         ),
         "features" => (
-            "Fitur New System Pos — POS Offline, Inventori, Akuntansi Double-Entry & MCP",
-            "Pelajari fitur inti New System Pos: kasir offline-first IndexedDB, sinkronisasi WebSocket real-time, buku mutasi stok, jurnal keuangan seimbang, dan remote MCP Server.",
+            "Fitur New System POS — POS Offline, Inventori, Akuntansi Double-Entry & MCP",
+            "Pelajari fitur inti New System POS: kasir offline-first IndexedDB, sinkronisasi WebSocket real-time, buku mutasi stok, jurnal keuangan seimbang, dan remote MCP Server.",
             "/features",
             "Satu Mesin Bisnis Terpadu, Bukan Sekadar Aplikasi Kasir",
             "Setiap transaksi kasir otomatis menggerakkan buku stok, jurnal keuangan double-entry, dan laporan pemilik secara atomik.",
@@ -410,8 +245,8 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             </div>"#,
         ),
         "solutions" => (
-            "Solusi Industri UMKM — Restoran, Minimarket, Laundry, Carwash & Barbershop | New System Pos",
-            "Temukan konfigurasi New System Pos untuk restoran, kafe, minimarket, laundry, carwash, dan barbershop di Indonesia.",
+            "Solusi Industri UMKM — Restoran, Minimarket, Laundry, Carwash & Barbershop | New System POS",
+            "Temukan konfigurasi New System POS untuk restoran, kafe, minimarket, laundry, carwash, dan barbershop di Indonesia.",
             "/solutions",
             "Solusi Spesifik Sektor Usaha di Atas Satu Mesin Inti",
             "Pilih jenis usaha saat mendaftar untuk menyesuaikan istilah dan satuan. Kelima jenis usaha memakai kasir tunai, pencatatan stok dan laporan inti.",
@@ -424,15 +259,15 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             </div>"#,
         ),
         "solutions/restoran" => (
-            "Aplikasi Kasir Restoran & Kafe Offline-First Indonesia | New System Pos",
+            "Aplikasi Kasir Restoran & Kafe Offline-First Indonesia | New System POS",
             "Kelola kasir kafe, restoran, dan warung dengan HPP akurat, transaksi offline tahan putus internet, dan sinkronisasi multi-perangkat.",
             "/solutions/restoran",
             "Aplikasi Kasir & Sistem Bisnis untuk Restoran dan Kafe",
             "Jaga kecepatan transaksi saat jam sibuk meski Wi-Fi terputus, sekaligus pantau HPP dan laba kotor per menu secara otomatis.",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p><strong>Tantangan umum F&amp;B:</strong> Koneksi internet tidak stabil di jam makan siang, HPP bahan baku tidak terhitung, dan sulit melacak selisih kas shift.</p><p><strong>Pendekatan New System Pos:</strong> Setiap penjualan tunai tersimpan lokal terlebih dahulu, otomatis mencatat mutasi stok dan jurnal HPP ketika tersinkronisasi, serta mendukung kalkulator HPP dan BEP gratis.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Coba Mode F&amp;B Sekarang</a></div></div>"#,
+            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p><strong>Tantangan umum F&amp;B:</strong> Koneksi internet tidak stabil di jam makan siang, HPP bahan baku tidak terhitung, dan sulit melacak selisih kas shift.</p><p><strong>Pendekatan New System POS:</strong> Setiap penjualan tunai tersimpan lokal terlebih dahulu, otomatis mencatat mutasi stok dan jurnal HPP ketika tersinkronisasi, serta mendukung kalkulator HPP dan BEP gratis.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Coba Mode F&amp;B Sekarang</a></div></div>"#,
         ),
         "solutions/minimarket" => (
-            "Aplikasi Kasir Minimarket & Toko Ritel Stok Teraudit | New System Pos",
+            "Aplikasi Kasir Minimarket & Toko Ritel Stok Teraudit | New System POS",
             "Aplikasi kasir toko ritel dan minimarket dengan buku mutasi stok append-only, pencarian SKU/barcode cepat, dan rekonsiliasi neraca saldo.",
             "/solutions/minimarket",
             "Aplikasi Kasir & Kontrol Stok untuk Minimarket dan Ritel",
@@ -440,39 +275,31 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p><strong>Keunggulan untuk Ritel:</strong> Pencarian SKU &amp; barcode lokal seketika dari IndexedDB, kontrol diskon dan perubahan harga berbasis peran (RBAC), serta rekonsiliasi otomatis saldo stok vs buku mutasi.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Ritel</a></div></div>"#,
         ),
         "solutions/laundry" => (
-            "Aplikasi Kasir Laundry Kiloan & Satuan Presisi | New System Pos",
+            "Aplikasi Kasir Laundry Kiloan & Satuan Presisi | New System POS",
             "Kelola bisnis laundry kiloan dengan perhitungan berat presisi (milli-unit), laporan kas harian, dan pencatatan transparan.",
             "/solutions/laundry",
             "Sistem Bisnis untuk Usaha Laundry Kiloan & Satuan",
             "Hitung berat desimal seperti 2,35 kg secara akurat tanpa galat angka floating-point dan pantau arus kas masuk outlet.",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>New System Pos menyimpan kuantitas dalam milli-unit integer sehingga berat cucian kiloan selalu dihitung presisi terhadap tarif Rupiah dan tercatat otomatis di jurnal keuangan.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Laundry</a></div></div>"#,
+            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>New System POS menyimpan kuantitas dalam milli-unit integer sehingga berat cucian kiloan selalu dihitung presisi terhadap tarif Rupiah dan tercatat otomatis di jurnal keuangan.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Laundry</a></div></div>"#,
         ),
         "solutions/carwash" => (
-            "Aplikasi Kasir Carwash & Auto Detailing | New System Pos",
-            "Atur paket cuci kendaraan, pantau omzet harian, dan kelola komisi karyawan secara transparan dengan New System Pos.",
+            "Aplikasi Kasir Carwash & Auto Detailing | New System POS",
+            "Atur paket cuci kendaraan, pantau omzet harian, dan kelola komisi karyawan secara transparan dengan New System POS.",
             "/solutions/carwash",
             "Sistem Operasi Bisnis untuk Carwash & Auto Detailing",
             "Catat setiap paket cuci dan add-on dengan bukti struk, kontrol diskon kasir, dan visibilitas profitabilitas harian.",
             r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>Dilengkapi kalkulator komisi tim, kontrol akses peran untuk mencegah diskon tanpa izin, serta akses laporan pemilik secara real-time.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Carwash</a></div></div>"#,
         ),
         "solutions/barbershop" => (
-            "Aplikasi Kasir Barbershop & Salon Modern | New System Pos",
+            "Aplikasi Kasir Barbershop & Salon Modern | New System POS",
             "Kelola transaksi layanan barbershop dan salon, catat produk ritel perawatan, serta pantau laba bersih usaha secara rapi.",
             "/solutions/barbershop",
             "Sistem Operasi Bisnis untuk Barbershop & Salon",
             "Pisahkan pendapatan jasa dan produk ritel secara rapi di buku besar keuangan untuk mengetahui margin asli setiap layanan.",
             r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700"><p>Bekerja cepat di tablet maupun ponsel Android saat jaringan tidak stabil, sekaligus menyinkronkan data ke pemilik secara langsung saat online.</p><div class="pt-2"><a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Mulai Mode Barbershop &amp; Salon</a></div></div>"#,
         ),
-        "pricing" => (
-            "Aplikasi Kasir Gratis untuk UMKM | New System POS",
-            "Gunakan New System POS gratis untuk mencatat penjualan tunai, mengelola stok, dan melihat laporan usaha.",
-            "/pricing",
-            "Aplikasi Kasir Gratis",
-            "Catat penjualan tunai, kelola stok, dan pantau laporan usaha dalam satu aplikasi.",
-            r#"<a href="/app" class="inline-block rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 transition">Mulai Gratis</a>"#,
-        ),
         "templates" => (
-            "Pustaka Template Bisnis UMKM Gratis (CSV / Excel) | New System Pos",
+            "Pustaka Template Bisnis UMKM Gratis (CSV / Excel) | New System POS",
             "Unduh template laporan penjualan harian, stock opname, HPP produk, dan arus kas UMKM gratis dalam format CSV siap buka di Excel/Google Sheets.",
             "/templates",
             "Pustaka Template Operasional UMKM Gratis",
@@ -522,16 +349,16 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             </div>"#,
         ),
         "privacy" | "data-usage" => (
-            "Kebijakan Privasi & Tata Kelola Data Merchant (UU PDP) | New System Pos",
-            "Penjelasan transparan mengenai pengumpulan data, pemisahan tujuan pemrosesan, hak akses & penghapusan, serta kontrol opt-in analitik agregat New System Pos.",
+            "Kebijakan Privasi & Tata Kelola Data Merchant (UU PDP) | New System POS",
+            "Penjelasan transparan mengenai pengumpulan data, pemisahan tujuan pemrosesan, hak akses & penghapusan, serta kontrol opt-in analitik agregat New System POS.",
             "/privacy",
             "Kebijakan Privasi & Tata Kelola Data Merchant",
-            "Kepercayaan merchant adalah fondasi New System Pos. Kami memisahkan secara ketat tujuan operasional POS, dukungan pelanggan berizin, integrasi MCP, dan analitik pasar agregat.",
+            "Kepercayaan merchant adalah fondasi New System POS. Kami memisahkan secara ketat tujuan operasional POS, dukungan pelanggan berizin, integrasi MCP, dan analitik pasar agregat.",
             r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 text-sm text-slate-700">
               <h2 class="font-bold text-slate-900">Prinsip Tata Kelola (Selaras UU No. 27 Tahun 2022 tentang PDP)</h2>
               <ul class="list-disc pl-5 space-y-1.5">
                 <li><strong>Pemisahan Tujuan:</strong> Data transaksi dipakai untuk operasional POS, sinkronisasi, dan pelaporan merchant Anda sendiri.</li>
-                <li><strong>Tidak Menjual Data Identitas:</strong> New System Pos tidak menjual data transaksi yang dapat mengidentifikasi merchant atau kontak pelanggan Anda.</li>
+                <li><strong>Tidak Menjual Data Identitas:</strong> New System POS tidak menjual data transaksi yang dapat mengidentifikasi merchant atau kontak pelanggan Anda.</li>
                 <li><strong>Analitik Pasar Agregat Bersifat Opt-In:</strong> Hanya merchant yang memilih berpartisipasi (<code>analytics_opt_in</code>) yang masuk agregasi, dengan penekanan sel kecil (<em>small-cell suppression</em> minimal 5 merchant) agar kompetitor tidak dapat diidentifikasi.</li>
                 <li><strong>Akses Dukungan Terkontrol:</strong> Tim support hanya dapat melihat transaksi jika ada izin dukungan berbatas waktu (<code>SupportAccessGrant</code>) dan setiap akses tercatat permanen di log audit.</li>
                 <li><strong>AI &amp; MCP:</strong> Data merchant tidak digunakan untuk melatih model AI tanpa dasar hukum dan persetujuan eksplisit.</li>
@@ -539,8 +366,8 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             </div>"#,
         ),
         "security" => (
-            "Arsitektur Keamanan | New System Pos",
-            "Detail kontrol keamanan New System Pos: isolasi multi-tenant, PBKDF2-HMAC-SHA256 Web Crypto, RBAC sisi server, anti-SSRF, dan audit log immutable.",
+            "Arsitektur Keamanan | New System POS",
+            "Detail kontrol keamanan New System POS: isolasi multi-tenant, PBKDF2-HMAC-SHA256 Web Crypto, RBAC sisi server, anti-SSRF, dan audit log immutable.",
             "/security",
             "Keamanan by-Design dari Perangkat hingga Edge",
             "Keamanan dan integritas finansial tidak pernah dikorbankan demi penghematan biaya infrastruktur.",
@@ -554,20 +381,20 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             </div>"#,
         ),
         "terms" => (
-            "Syarat & Ketentuan Layanan | New System Pos",
-            "Syarat penggunaan layanan Business OS, Akademi Bisnis, kalkulator publik, dan integrasi API/MCP New System Pos.",
+            "Syarat & Ketentuan Layanan | New System POS",
+            "Syarat penggunaan layanan Business OS, Akademi Bisnis, kalkulator publik, dan integrasi API/MCP New System POS.",
             "/terms",
-            "Syarat & Ketentuan Layanan New System Pos",
-            "Ringkasan ketentuan penggunaan platform New System Pos untuk merchant, pengembang, dan pengunjung publik.",
+            "Syarat & Ketentuan Layanan New System POS",
+            "Ringkasan ketentuan penggunaan platform New System POS untuk merchant, pengembang, dan pengunjung publik.",
             r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 text-sm text-slate-700"><p>Merchant mempertahankan kepemilikan atas catatan bisnisnya dan berhak mengekspor data. Kalkulator publik dan analitik bersifat alat bantu perhitungan dan bukan jaminan hasil keuangan.</p></div>"#,
         ),
         "help" | "about" | "contact" => (
-            "Pusat Bantuan & Kontak | New System Pos",
-            "Panduan penggunaan New System Pos Business OS, informasi perusahaan, dan kanal bantuan resmi.",
+            "Pusat Bantuan & Kontak | New System POS",
+            "Panduan penggunaan New System POS Business OS, informasi perusahaan, dan kanal bantuan resmi.",
             "/help",
-            "Pusat Bantuan & Tentang New System Pos",
+            "Pusat Bantuan & Tentang New System POS",
             "Butuh panduan memulai POS offline, menyinkronkan perangkat kedua, atau menghubungkan klien MCP?",
-            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 text-sm text-slate-700"><p>Pelajari panduan operasional di <a href="/learn" class="text-teal-700 underline">Akademi Bisnis</a>, dokumentasi teknis di <a href="/developers" class="text-teal-700 underline">Developer Portal</a>, atau langsung mulai menggunakan aplikasi di <a href="/app" class="text-teal-700 underline">New System Pos Business OS</a>.</p></div>"#,
+            r#"<div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 text-sm text-slate-700"><p>Pelajari panduan operasional di <a href="/learn" class="text-teal-700 underline">Akademi Bisnis</a>, dokumentasi teknis di <a href="/developers" class="text-teal-700 underline">Developer Portal</a>, atau langsung mulai menggunakan aplikasi di <a href="/app" class="text-teal-700 underline">New System POS Business OS</a>.</p></div>"#,
         ),
         _ => return None,
     };
@@ -629,7 +456,7 @@ pub fn render_tools_index(origin: &str) -> String {
     render_layout(
         origin,
         &PageMeta {
-            title: "Kalkulator Bisnis UMKM Gratis (HPP, Margin, BEP, Restock) | New System Pos",
+            title: "Kalkulator Bisnis UMKM Gratis (HPP, Margin, BEP, Restock) | New System POS",
             description: "Kumpulan kalkulator bisnis gratis berbasis Rust untuk UMKM Indonesia: Kalkulator HPP, Margin & Markup, Break-Even Point (BEP), dan Reorder Stok.",
             canonical_path: "/tools",
             og_type: "website",
@@ -642,7 +469,7 @@ pub fn render_tools_index(origin: &str) -> String {
 pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
     let (title, desc, heading, problem, formula, api_path, form_html, js_payload) = match slug {
         "kalkulator-hpp" => (
-            "Kalkulator HPP Produk & Saran Harga Jual Gratis | New System Pos",
+            "Kalkulator HPP Produk & Saran Harga Jual Gratis | New System POS",
             "Hitung Harga Pokok Penjualan (HPP) per unit secara akurat dari biaya bahan baku, kemasan, tenaga kerja, dan overhead.",
             "Kalkulator HPP (Harga Pokok Penjualan)",
             "Banyak UMKM menetapkan harga jual hanya mengikuti kompetitor tanpa mengetahui biaya asli per unit, sehingga penjualan ramai namun kas tetap menipis.",
@@ -659,7 +486,7 @@ pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
             "material_cost_idr,packaging_cost_idr,direct_labor_idr,overhead_idr,yield_units,target_margin_pct",
         ),
         "kalkulator-margin" => (
-            "Kalkulator Margin & Markup Keuntungan | New System Pos",
+            "Kalkulator Margin & Markup Keuntungan | New System POS",
             "Hitung persentase margin laba kotor vs markup dari harga jual dan HPP produk Anda.",
             "Kalkulator Margin & Markup Keuntungan",
             "Kesalahan paling sering dalam penentuan harga adalah menyamakan markup dengan margin — padahal markup 50% hanya menghasilkan margin 33,33%.",
@@ -672,7 +499,7 @@ pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
             "selling_price_idr,cost_idr",
         ),
         "kalkulator-bep" => (
-            "Kalkulator BEP (Break-Even Point) Usaha UMKM | New System Pos",
+            "Kalkulator BEP (Break-Even Point) Usaha UMKM | New System POS",
             "Ketahui jumlah penjualan dan omzet minimum bulanan serta harian agar bisnis mencapai titik impas (BEP).",
             "Kalkulator BEP (Break-Even Point)",
             "Mengetahui titik impas membantu pemilik usaha menetapkan target penjualan harian realistis sebelum mengambil keputusan sewa tempat atau promosi.",
@@ -686,7 +513,7 @@ pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
             "monthly_fixed_cost_idr,selling_price_per_unit_idr,variable_cost_per_unit_idr",
         ),
         "kalkulator-restock" => (
-            "Kalkulator Restock & Safety Stock Inventori | New System Pos",
+            "Kalkulator Restock & Safety Stock Inventori | New System POS",
             "Hitung safety stock, titik pemesanan ulang (reorder point), dan jumlah belanja ideal agar produk terlaris tidak kehabisan stok.",
             "Kalkulator Reorder Point & Safety Stock",
             "Kehabisan stok produk terlaris menghilangkan omzet seketika, sementara pembelian berlebihan menahan uang kas di gudang.",
@@ -722,7 +549,7 @@ pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
   <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 text-sm text-slate-700">
     <h2 class="font-bold text-slate-900">Metodologi &amp; Asumsi Perhitungan</h2>
     <p>{formula}</p>
-    <p class="text-xs text-slate-500">Catatan: Hasil perhitungan bersifat estimasi matematis berdasarkan angka masukan dan bukan jaminan hasil finansial komersial. Untuk pencatatan otomatis dari transaksi kasir harian, gunakan <a href="/app" class="text-teal-700 underline">New System Pos Business OS</a>.</p>
+    <p class="text-xs text-slate-500">Catatan: Hasil perhitungan bersifat estimasi matematis berdasarkan angka masukan dan bukan jaminan hasil finansial komersial. Untuk pencatatan otomatis dari transaksi kasir harian, gunakan <a href="/app" class="text-teal-700 underline">New System POS Business OS</a>.</p>
   </section>
   <script>
     document.getElementById('karsa-calc-form').addEventListener('submit', async (e) => {{
@@ -758,14 +585,14 @@ pub fn render_blog_index(origin: &str, is_news: bool, articles: &[PublicArticleS
         (
             "Berita Bisnis & Ekosistem UMKM",
             "/news",
-            "Berita Bisnis UMKM Indonesia | New System Pos",
+            "Berita Bisnis UMKM Indonesia | New System POS",
             "Ringkasan berita bisnis, regulasi, dan perkembangan operasional UMKM Indonesia yang telah ditinjau secara editorial.",
         )
     } else {
         (
             "Blog & Panduan Bisnis UMKM",
             "/blog",
-            "Blog Keuangan, Stok & Operasional UMKM | New System Pos",
+            "Blog Keuangan, Stok & Operasional UMKM | New System POS",
             "Artikel mendalam tentang perhitungan HPP, laporan keuangan UMKM, manajemen stok, pencegahan kecurangan kasir, dan otomasi bisnis.",
         )
     };
@@ -844,7 +671,7 @@ pub fn render_article_detail(
         "datePublished": article.published_at,
         "dateModified": article.updated_at,
         "author": { "@type": "Person", "name": article.author_name },
-        "publisher": { "@type": "Organization", "name": "New System Pos" }
+        "publisher": { "@type": "Organization", "name": "New System POS" }
     })
     .to_string();
 
@@ -866,7 +693,7 @@ pub fn render_article_detail(
   <div class="space-y-4 text-base text-slate-700">{paragraphs}</div>
   <aside class="rounded-2xl border border-teal-200 bg-teal-50/60 p-6 flex flex-wrap items-center justify-between gap-4">
     <div>
-      <div class="font-bold text-slate-900 text-sm">Terapkan langsung di usaha Anda dengan New System Pos</div>
+      <div class="font-bold text-slate-900 text-sm">Terapkan langsung di usaha Anda dengan New System POS</div>
       <p class="text-xs text-slate-600 mt-0.5">Kasir offline-first, buku stok teraudit, dan laporan laba kotor otomatis.</p>
     </div>
     <a href="/app" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white">Buka Business OS</a>
@@ -920,7 +747,7 @@ pub fn render_academy_index(origin: &str, courses: &[PublicCourseSummary]) -> St
     let body = format!(
         r#"<div class="mx-auto max-w-5xl px-4 py-12 space-y-8">
   <div class="space-y-2">
-    <h1 class="text-3xl font-extrabold text-slate-900">Akademi Bisnis UMKM New System Pos</h1>
+    <h1 class="text-3xl font-extrabold text-slate-900">Akademi Bisnis UMKM New System POS</h1>
     <p class="text-sm text-slate-600">Materi edukasi praktis keuangan, HPP, manajemen stok, pencegahan kebocoran operasional, dan pemanfaatan AI untuk pengusaha Indonesia — terbuka bagi siapa saja.</p>
   </div>
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">{cards}</div>
@@ -930,7 +757,7 @@ pub fn render_academy_index(origin: &str, courses: &[PublicCourseSummary]) -> St
     render_layout(
         origin,
         &PageMeta {
-            title: "Akademi Bisnis UMKM — Belajar Keuangan, HPP & Operasional | New System Pos",
+            title: "Akademi Bisnis UMKM — Belajar Keuangan, HPP & Operasional | New System POS",
             description: "Kursus dan panduan praktis manajemen UMKM Indonesia: literasi keuangan, perhitungan HPP, stock opname, dan pengendalian operasional.",
             canonical_path: "/learn",
             og_type: "website",
@@ -948,7 +775,7 @@ pub fn render_lesson_page(origin: &str, lesson: &PublicLessonView) -> String {
         "name": lesson.title,
         "description": lesson.summary,
         "inLanguage": "id-ID",
-        "provider": { "@type": "Organization", "name": "New System Pos Business Academy" }
+        "provider": { "@type": "Organization", "name": "New System POS Business Academy" }
     })
     .to_string();
 
@@ -981,7 +808,7 @@ pub fn render_lesson_page(origin: &str, lesson: &PublicLessonView) -> String {
         origin,
         &PageMeta {
             title: &format!(
-                "{} — {} | Akademi New System Pos",
+                "{} — {} | Akademi New System POS",
                 lesson.title, lesson.course_title
             ),
             description: &lesson.summary,
@@ -1001,7 +828,7 @@ pub fn render_status_page(origin: &str, d1_ok: bool, server_time: &str) -> Strin
     };
     let body = format!(
         r#"<div class="mx-auto max-w-3xl px-4 py-12 space-y-6">
-  <h1 class="text-3xl font-extrabold text-slate-900">Status Layanan New System Pos</h1>
+  <h1 class="text-3xl font-extrabold text-slate-900">Status Layanan New System POS</h1>
   <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
     <div class="flex items-center justify-between"><span class="font-semibold text-sm">Cloud API &amp; Authoritative D1 Database</span>{status_badge}</div>
     <div class="flex items-center justify-between"><span class="font-semibold text-sm">Real-Time Durable Objects (WebSocket Hibernation)</span><span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">OPERATIONAL</span></div>
@@ -1014,8 +841,8 @@ pub fn render_status_page(origin: &str, d1_ok: bool, server_time: &str) -> Strin
     render_layout(
         origin,
         &PageMeta {
-            title: "Status Layanan | New System Pos",
-            description: "Status operasional langsung Cloud API, database D1, sinkronisasi real-time, dan Remote MCP New System Pos.",
+            title: "Status Layanan | New System POS",
+            description: "Status operasional langsung Cloud API, database D1, sinkronisasi real-time, dan Remote MCP New System POS.",
             canonical_path: "/status",
             og_type: "website",
             json_ld: None,
@@ -1040,8 +867,8 @@ pub fn render_not_found(origin: &str, requested_path: &str) -> String {
     render_layout(
         origin,
         &PageMeta {
-            title: "404 Halaman Tidak Ditemukan | New System Pos",
-            description: "Halaman yang Anda cari tidak ditemukan di New System Pos.",
+            title: "404 Halaman Tidak Ditemukan | New System POS",
+            description: "Halaman yang Anda cari tidak ditemukan di New System POS.",
             canonical_path: "/404",
             og_type: "website",
             json_ld: None,
@@ -1067,7 +894,7 @@ pub fn render_sitemap_xml(
         "/solutions/laundry",
         "/solutions/carwash",
         "/solutions/barbershop",
-        "/pricing",
+        "/demo",
         "/blog",
         "/news",
         "/learn",
@@ -1086,7 +913,7 @@ pub fn render_sitemap_xml(
         "/status",
     ];
     let mut urls = String::new();
-    for p in static_paths {
+    for p in static_paths.into_iter().chain(marketing::public_paths()) {
         urls.push_str(&format!("  <url><loc>{base}{p}</loc></url>\n"));
     }
     for (prefix, slug, updated) in published_articles {
@@ -1114,7 +941,7 @@ pub fn render_sitemap_xml(
 pub fn render_robots_txt(origin: &str) -> String {
     let base = origin.trim_end_matches('/');
     format!(
-        "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /app\nDisallow: /admin\nDisallow: /studio\nDisallow: /mcp\nSitemap: {base}/sitemap.xml\n"
+        "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /app\nDisallow: /admin\nDisallow: /studio\nDisallow: /capital\nDisallow: /mcp\nSitemap: {base}/sitemap.xml\n"
     )
 }
 
@@ -1139,7 +966,7 @@ pub fn render_rss_xml(origin: &str, published_articles: &[PublicArticleSummary])
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>New System Pos — Blog &amp; Berita Bisnis UMKM</title>
+    <title>New System POS — Blog &amp; Berita Bisnis UMKM</title>
     <link>{base}/blog</link>
     <description>Panduan keuangan, inventori, dan operasional UMKM Indonesia.</description>
 {items}  </channel>
@@ -1155,7 +982,7 @@ mod tests {
     fn public_html_renders_without_wasm_and_escapes_xss() {
         let html = render_homepage("https://pos.newsystem.space", &[], &[]);
         assert!(html.contains("<!DOCTYPE html>"));
-        assert!(html.contains("Jangan sekadar mencatat bisnis Anda"));
+        assert!(html.contains("Naik kelas bersama."));
         assert!(html.contains(r#"<link rel="canonical" href="https://pos.newsystem.space/" />"#));
         assert!(!html.contains("karsa_web_bg.wasm"));
 
@@ -1164,18 +991,12 @@ mod tests {
     }
 
     #[test]
-    fn pricing_page_offers_free_access() {
-        let html = render_static_marketing_page("https://pos.newsystem.space", "pricing").unwrap();
-
-        assert!(html.contains("Aplikasi Kasir Gratis untuk UMKM"));
-        assert!(
-            html.contains(r#"<link rel="canonical" href="https://pos.newsystem.space/pricing" />"#)
-        );
+    fn free_access_explainer_has_a_canonical_and_signup() {
+        let html = render_static_marketing_page("https://pos.newsystem.space", "why-free").unwrap();
+        assert!(html.contains("Kenapa gratis?"));
         assert!(html
-            .lines()
-            .any(|line| { line.contains(r#"href="/app""#) && line.contains(">Mulai Gratis</a>") }));
-        assert!(!html.contains("Paket Komersial"));
-        assert!(!html.contains("QRIS"));
+            .contains(r#"<link rel="canonical" href="https://pos.newsystem.space/why-free" />"#));
+        assert!(html.contains(r#"href="/app""#));
     }
 
     #[test]

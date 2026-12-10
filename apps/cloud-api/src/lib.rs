@@ -285,6 +285,7 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
 
     // 1. Static asset bypass for WASM/CSS/SW/Manifest
     if path.starts_with("/pkg/")
+        || path.starts_with("/site/")
         || path == "/styles.css"
         || path == "/sw.js"
         || path == "/manifest.webmanifest"

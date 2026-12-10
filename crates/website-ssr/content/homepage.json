@@ -1,0 +1,109 @@
+{
+  "seo_title": "Aplikasi Kasir Gratis & Pertumbuhan Bisnis UMKM | New System POS",
+  "seo_description": "Kelola kasir, stok, dan keuangan tanpa biaya langganan. Belajar bisnis, tentukan target pertumbuhan, dan kenali rencana kemitraan bersama New System POS.",
+  "headline": ["Mulai dari kecil.", "Bertumbuh lebih besar.", "Naik kelas bersama."],
+  "intro": "Kelola bisnismu dengan aplikasi kasir gratis. Pahami keuntungan, bangun sistem yang lebih baik, dan tentukan langkah berikutnya.",
+  "primary": {"label": "Mulai Gratis", "path": "/app"},
+  "secondary": {"label": "Coba Demo", "path": "/demo"},
+  "image_alt": "Pedagang hasil kebun di Pasar Pinasungkulan, Gorontalo",
+  "sections": [
+    {
+      "kind": "philosophy",
+      "title": "Kami ingin bertumbuh bersamamu.",
+      "body": "Teknologi dan pengetahuan bisnis seharusnya bisa diakses oleh setiap pengusaha. Gunakan New System POS gratis dan tentukan sendiri cara mengembangkan usahamu.",
+      "action": {"label": "Kenapa gratis?", "path": "/why-free"}
+    },
+    {
+      "kind": "journey",
+      "title": "Tentukan arti bertumbuh untuk bisnismu.",
+      "body": "Coba pikirkan satu hal yang ingin kamu perbaiki. Margin yang lebih sehat, stok yang lebih akurat, dan usaha yang tetap berjalan saat kamu cuti sama pentingnya dengan membuka cabang.",
+      "items": [
+        {"title": "Rp50 juta → Rp100 juta", "body": "Contoh target omzet bulanan."},
+        {"title": "1 outlet → 2 outlet", "body": "Contoh ekspansi saat arus kas dan tim siap."}
+      ],
+      "note": "Angka ini contoh perencanaan. Hasil setiap usaha berbeda.",
+      "action": {"label": "Lihat perjalanan bisnis", "path": "/growth"}
+    },
+    {
+      "kind": "features",
+      "title": "Satu sistem. Seluruh bisnismu. Gratis.",
+      "body": "Gunakan satu catatan untuk penjualan, stok, biaya, dan laporan outlet.",
+      "items": [
+        {"title": "Kasir tunai", "body": "Layani pelanggan dan buat struk, termasuk saat koneksi terputus.", "link": {"label": "Aplikasi kasir", "path": "/features/pos"}},
+        {"title": "Stok terkendali", "body": "Lacak mutasi dan periksa persediaan dengan stok opname.", "link": {"label": "Manajemen stok", "path": "/features/inventory"}},
+        {"title": "Keuangan lebih jelas", "body": "Lihat penjualan, HPP dan biaya yang sudah dicatat.", "link": {"label": "Keuangan bisnis", "path": "/features/finance"}},
+        {"title": "Tim dan outlet", "body": "Pisahkan peran owner dan kasir serta akses data per outlet.", "link": {"label": "Kelola outlet", "path": "/features/multi-outlet"}}
+      ]
+    },
+    {
+      "kind": "solutions",
+      "title": "Apa pun bisnismu, selalu ada ruang untuk bertumbuh.",
+      "body": "Pilih jenis usaha untuk melihat alur kasir dan pencatatan yang tersedia.",
+      "items": [
+        {"title": "Restoran & Kafe", "link": {"label": "Restoran & Kafe", "path": "/solutions/restoran"}},
+        {"title": "Retail & Minimarket", "link": {"label": "Retail & Minimarket", "path": "/solutions/minimarket"}},
+        {"title": "Laundry", "link": {"label": "Laundry", "path": "/solutions/laundry"}},
+        {"title": "Carwash & Detailing", "link": {"label": "Carwash & Detailing", "path": "/solutions/carwash"}},
+        {"title": "Barbershop & Salon", "link": {"label": "Barbershop & Salon", "path": "/solutions/barbershop"}}
+      ]
+    },
+    {
+      "kind": "growth",
+      "title": "Mulai dengan satu langkah yang bisa diukur.",
+      "body": "Catat penjualan pertama, pahami angka usahamu, lalu tentukan target yang sesuai dengan kapasitasmu.",
+      "items": [
+        {"title": "Kenali level", "body": "Pelajari enam tahap pengembangan usaha.", "link": {"label": "Level bisnis", "path": "/growth/levels"}},
+        {"title": "Kenali kesehatan usaha", "body": "Lihat indikator yang dibutuhkan untuk menilai perkembangan secara bertanggung jawab.", "link": {"label": "Growth Score", "path": "/growth/score"}},
+        {"title": "Bangun kebiasaan", "body": "Mulai dari aktivitas yang punya bukti, seperti transaksi pertama atau stok opname.", "link": {"label": "Misi & pencapaian", "path": "/growth/missions"}}
+      ]
+    },
+    {
+      "kind": "demo",
+      "title": "Coba satu transaksi sebelum daftar.",
+      "body": "Pilih jenis usaha, masukkan barang atau jasa ke keranjang, lalu coba pembayaran tunai dan lihat struk simulasi.",
+      "action": {"label": "Buka Demo Kasir", "path": "/demo"}
+    },
+    {
+      "kind": "learn",
+      "title": "Bisnis bertumbuh ketika pengusahanya bertumbuh.",
+      "body": "Buka materi Academy dan pilih topik yang bisa langsung kamu terapkan dalam usaha.",
+      "action": {"label": "Mulai Belajar Gratis", "path": "/learn"}
+    },
+    {
+      "kind": "tools",
+      "title": "Keputusan yang baik dimulai dari angka yang tepat.",
+      "body": "Hitung HPP, margin, titik impas, dan kebutuhan stok dengan alat bisnis gratis.",
+      "action": {"label": "Buka Kalkulator Bisnis", "path": "/tools"}
+    },
+    {
+      "kind": "partnership",
+      "title": "Jelajahi kemungkinan bertumbuh bersama.",
+      "body": "Growth Partnership adalah rencana program sukarela untuk menjajaki pendampingan, kolaborasi, dan investasi sesuai evaluasi profesional.",
+      "action": {"label": "Jelajahi Growth Partnership", "path": "/partnership"}
+    },
+    {
+      "kind": "trust",
+      "title": "Bisnismu tetap milikmu.",
+      "body": "Akses disesuaikan dengan peran, operasional kasir tunai didukung saat offline, dan akses tambahan untuk evaluasi kemitraan memerlukan persetujuan tersendiri.",
+      "action": {"label": "Pelajari Keamanan & Privasi", "path": "/security"}
+    },
+    {
+      "kind": "insights",
+      "title": "Pengetahuan baru. Peluang baru.",
+      "body": "Temukan panduan praktis untuk menjalankan, memahami, dan mengembangkan usaha.",
+      "action": {"label": "Jelajahi Business Insights", "path": "/blog"}
+    }
+  ],
+  "faq": [
+    {"question": "Apakah New System POS benar-benar gratis?", "answer": "Ya. Kasir dan pengelolaan usaha tersedia tanpa biaya berlangganan atau masa uji coba."},
+    {"question": "Apakah saya harus membayar ketika membuka cabang baru?", "answer": "Akses POS tetap gratis ketika usaha bertambah besar. Pengelolaan cabang mengikuti kemampuan operasional aplikasi."},
+    {"question": "Bagaimana New System POS membiayai pengembangan?", "answer": "Dalam jangka panjang kami ingin menjajaki kemitraan strategis dan investasi secara selektif, berdasarkan evaluasi dan kesepakatan bersama."},
+    {"question": "Apakah saya harus menyerahkan saham atau menerima investasi?", "answer": "Bisnismu tetap milikmu dan kemitraan bersifat sukarela. Akses POS gratis tetap tersedia apa pun keputusanmu."},
+    {"question": "Apakah setiap merchant akan mendapatkan investasi?", "answer": "Peluang akan bergantung pada evaluasi profesional, due diligence, ketersediaan modal, dan kesepakatan bersama. Program masih dalam persiapan."},
+    {"question": "Bagaimana cara mengetahui level bisnisku?", "answer": "Lihat tahapan pengembangan dari transaksi pertama sampai tata kelola. Perkembangan bisa terlihat dari profitabilitas, operasional, atau ketahanan usaha. Omzet dan jumlah cabang adalah sebagian indikator."},
+    {"question": "Bagaimana data dipakai untuk evaluasi kemitraan?", "answer": "Penggunaan data untuk evaluasi akan memerlukan pilihan aktif dari pemilik usaha dan persetujuan terpisah dengan tujuan serta cakupan jelas."},
+    {"question": "Apakah kasir bisa bekerja tanpa internet?", "answer": "Kasir tunai dapat memakai katalog yang sudah dimuat dan menyimpan transaksi pada perangkat. Sinkronisasi dan pembaruan antarperangkat berjalan setelah koneksi pulih."},
+    {"question": "Jenis usaha apa yang didukung?", "answer": "Kasir dasar tersedia untuk restoran dan kafe, retail, laundry, carwash, serta barbershop dan salon. Halaman solusi menjelaskan cakupan masing-masing."},
+    {"question": "Apakah saya harus menggunakan AI atau membayar layanan lain?", "answer": "Asisten AI dan layanan pihak ketiga bersifat opsional. Biaya yang berlaku mengikuti penyedia, misalnya layanan AI yang kamu pilih sendiri."}
+  ]
+}

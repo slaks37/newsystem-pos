@@ -69,6 +69,7 @@ echo "[karsa-web] Copying PWA static assets..."
 cp apps/web/static/index.html apps/web/dist/index.html
 cp apps/web/static/manifest.webmanifest apps/web/dist/manifest.webmanifest
 cp apps/web/static/sw.js apps/web/dist/sw.js
+cp -R apps/web/static/site apps/web/dist/site
 
 echo "[karsa-web] Building Tailwind CSS..."
 npx tailwindcss -i apps/web/styles/input.css -o apps/web/dist/styles.css --minify
