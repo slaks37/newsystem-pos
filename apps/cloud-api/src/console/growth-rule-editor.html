@@ -1,0 +1,33 @@
+<section id="growth-rule-console" hidden class="rounded-xl border border-slate-200 bg-white p-5 space-y-3" aria-labelledby="growth-rule-title">
+  <header class="flex flex-wrap justify-between gap-3">
+    <div>
+      <h2 id="growth-rule-title" class="text-lg font-bold">Aturan Growth Score</h2>
+      <p id="growth-rule-state" class="text-sm text-slate-600"></p>
+    </div>
+    <button id="growth-rule-reload" type="button" class="min-h-11 rounded border px-3 text-sm">Muat ulang aturan</button>
+  </header>
+  <form id="growth-rule-form" class="space-y-3">
+    <label class="grid gap-1 text-sm">Versi aturan
+      <select id="growth-rule-select" class="max-w-sm min-h-11 rounded border px-2"></select>
+    </label>
+    <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+      <label>Jendela hari <input id="growth-rule-days" type="number" min="7" max="90" class="block w-full rounded border px-2 py-1" required></label>
+      <label>Minimum hari jual <input id="growth-rule-sale-days" type="number" min="1" max="90" class="block w-full rounded border px-2 py-1" required></label>
+      <label>Cakupan untuk skor (%) <input id="growth-rule-coverage" type="number" min="60" max="100" class="block w-full rounded border px-2 py-1" required></label>
+      <label>Transaksi terkait pelanggan (%) <input id="growth-rule-customers" type="number" min="1" max="100" class="block w-full rounded border px-2 py-1" required></label>
+    </div>
+    <p class="text-xs text-slate-600">Jumlah bobot harus 100%. Untuk ambang indikator, 100 basis poin sama dengan 1%.</p>
+    <div id="growth-rule-dimensions" class="grid gap-2 md:grid-cols-2"></div>
+    <label class="grid gap-1 text-sm">Alasan perubahan
+      <input id="growth-rule-note" maxlength="300" class="min-h-11 rounded border px-2" required>
+    </label>
+    <div class="flex flex-wrap gap-2 text-sm">
+      <button id="growth-rule-save" type="submit" class="min-h-11 rounded bg-teal-800 px-4 text-white disabled:opacity-60">Simpan draf</button>
+      <button id="growth-rule-copy" type="button" class="min-h-11 rounded border px-3">Simpan sebagai draf baru</button>
+      <button id="growth-rule-preview" type="button" class="min-h-11 rounded border px-3">Simulasikan aturan</button>
+      <div id="growth-rule-actions" class="flex flex-wrap gap-2"></div>
+    </div>
+  </form>
+  <p id="growth-rule-result" role="status" class="text-sm text-slate-800"></p>
+  <ul id="growth-rule-simulation" class="grid gap-2 sm:grid-cols-2 text-sm"></ul>
+</section>

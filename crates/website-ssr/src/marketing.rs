@@ -170,6 +170,7 @@ const ALLOWED_LINKS: &[&str] = &[
     "/app",
     "/app/masuk",
     "/app/growth",
+    "/app/partnership",
     "/demo",
     "/demo?sector=retail",
     "/demo?sector=minimarket",
@@ -384,6 +385,10 @@ pub(crate) fn public_paths() -> impl Iterator<Item = &'static str> {
 }
 
 pub(crate) fn render_info_page(origin: &str, slug: &str) -> Option<String> {
+    render_info_page_with_sections(origin, slug, "")
+}
+
+fn render_info_page_with_sections(origin: &str, slug: &str, sections: &str) -> Option<String> {
     let page = pages()
         .iter()
         .find(|page| page.path.strip_prefix('/') == Some(slug))?;
@@ -405,6 +410,7 @@ pub(crate) fn render_info_page(origin: &str, slug: &str) -> Option<String> {
         }
         body.push_str("</section>");
     }
+    body.push_str(sections);
     if !page.links.is_empty() {
         body.push_str(r#"<div class="site-actions">"#);
         for link in &page.links {
@@ -424,6 +430,45 @@ pub(crate) fn render_info_page(origin: &str, slug: &str) -> Option<String> {
         },
         &body,
     ))
+}
+
+pub fn render_growth_score_page(
+    origin: &str,
+    method: Option<&karsa_shared_types::PublishedScoreMethod>,
+    guide: Option<(&str, &str)>,
+) -> String {
+    let mut sections = String::new();
+    if let Some(method) = method {
+        let rules = &method.rules;
+        let _ = write!(
+            sections,
+            r#"<section aria-labelledby="method-title"><h2 id="method-title">Metode skor versi {}</h2>
+            <p>Skor menggunakan {} hari kalender WIB yang sudah selesai. Nilai keseluruhan ditampilkan saat cakupan bukti mencapai {}%.</p>
+            <dl class="grid gap-3 sm:grid-cols-2">"#,
+            method.version, rules.window_days, rules.min_coverage_pct
+        );
+        for criterion in &rules.criteria {
+            let (label, description, _) = criterion.dimension.labels();
+            let _ = write!(
+                sections,
+                r#"<div><dt class="text-lg font-semibold">{} · {}%</dt><dd>{}</dd></div>"#,
+                escape_html(label),
+                criterion.weight_pct,
+                escape_html(description)
+            );
+        }
+        sections.push_str("</dl></section>");
+    }
+    if let Some((title, body)) = guide {
+        let _ = write!(sections, "<section><h2>{}</h2>", escape_html(title));
+        for paragraph in body.lines().filter(|line| !line.trim().is_empty()) {
+            let _ = write!(sections, "<p>{}</p>", escape_html(paragraph));
+        }
+        sections.push_str("</section>");
+    }
+    sections.push_str(r#"<div class="site-actions"><a class="site-btn site-btn-primary" href="/app/growth">Lihat skor usahamu</a></div>"#);
+    render_info_page_with_sections(origin, "growth/score", &sections)
+        .expect("registered Growth Score page")
 }
 
 #[cfg(test)]

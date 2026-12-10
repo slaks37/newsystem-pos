@@ -15,7 +15,26 @@ Ruang **Naik Kelas** di `/app/growth` tersedia untuk pemilik merchant. Halaman m
 
 Aturan v1 untuk First Sale memberi 50 XP setelah satu penjualan tunai dengan nominal positif terverifikasi. Ledger menyimpan ID transaksi, versi aturan dan waktu penerimaan. Kunci tunggal per merchant dan aturan menjaga rekam jejak saat transaksi atau permintaan diulang. Bukti historis tetap tersedia setelah retur. Status awal Starter berasal dari bukti ini. Pentahapan Builder hingga Investment Ready masih berupa panduan pengembangan di halaman publik.
 
-Skor 0–100, rekomendasi berdasarkan sektor, misi berbukti dokumen, aturan yang dapat diedit admin dan riwayat level resmi masih dalam rancangan. Satu dimensi penjualan belum mencukupi untuk skor kesehatan usaha. Perhitungan skor memerlukan syarat cakupan, periode, sumber terverifikasi, aturan versi dan pembuktian dampak. XP merupakan bukti aktivitas. Keputusan investasi memerlukan evaluasi manusia dan persetujuan terpisah.
+Level resmi setelah Starter, kriteria per sektor, misi dengan bukti aktivitas, dan target selain omzet masih menjadi pekerjaan lanjutan. Ledger XP aktivitas dan penilaian kesiapan kemitraan memiliki fungsi masing-masing.
+
+## Growth Score
+
+Pemilik melihat Growth Score di `/app/growth` dan indikator pelanggan di `/app/customers`. Rentang awal mengambil 30 hari lengkap terakhir dalam WIB serta periode pembanding yang sama panjang. Penjualan pada hari berjalan menjadi bukti setelah hari itu berakhir. Setiap dimensi menampilkan bobot, indikator sumber, kecukupan bukti dan saran tindakan.
+
+| Dimensi | Bobot awal | Bukti POS |
+| --- | --- | --- |
+| Kesehatan keuangan | 30% | Margin dari omzet bersih, HPP lengkap per transaksi dan biaya operasional yang masih berlaku |
+| Pertumbuhan penjualan | 20% | Perbandingan omzet tunai terkonfirmasi pada dua periode |
+| Keunggulan operasional | 20% | Persentase baris stok opname terposting yang cocok sebelum koreksi |
+| Tata kelola | 15% | Persentase transaksi tunai dengan status terverifikasi dan rekonsiliasi yang sesuai |
+| Pertumbuhan pelanggan | 10% | Persentase pelanggan teridentifikasi dengan pembelian berulang |
+| Pembelajaran | 5% | Persentase hasil kuis Academy yang lulus |
+
+Kasir dapat menghubungkan penjualan dengan pelanggan lewat kode anggota tepat di cabangnya. Pencarian mengembalikan kode dan ID saja. Pembayaran dari perangkat offline, retur, dan rekonsiliasi mengikuti status di server. Cakupan menggunakan total bobot dimensi dengan bukti cukup. Versi awal mensyaratkan 85%. Di bawah ambang, skor keseluruhan kosong. Ambang ini adalah konfigurasi operasional yang dapat ditelaah.
+
+Pemilik dapat menyimpan snapshot dari hasil saat ini. Penyimpanan ulang hasil terakhir dengan bukti dan versi yang sama bersifat idempoten, termasuk dua permintaan bersamaan. Perubahan yang mengembalikan hasil ke kondisi lama tetap tercatat sebagai snapshot baru. Riwayat menunjukkan periode, cakupan, dan versi, serta menjelaskan perbedaan dari snapshot terakhir. Snapshot menyimpan agregat dan perhitungan pada saat dinilai.
+
+Halaman publik `/growth/score` menjelaskan metode terbit. `/studio` mengelola judul dan panduan editorial melalui draf, tinjauan, persetujuan dan publikasi. Versi publik tetap tersedia selama pengerjaan draf baru. `/admin` menyediakan konfigurasi bertipe, pratinjau dengan data simulasi, peninjau terpisah, dan publikasi oleh pemilik platform. Perubahan metode tercatat menurut revisi beserta pembuat perubahan dan alasannya. [Kemitraan](INVESTMENT_WORKFLOW.md)
 
 ## Otorisasi dan versi data
 

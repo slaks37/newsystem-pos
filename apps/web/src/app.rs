@@ -6,7 +6,9 @@ mod catalog_bulk;
 mod crm;
 mod expenses;
 mod growth;
+mod partnership;
 mod purchases;
+mod score;
 mod shifts;
 mod stocktake;
 mod suppliers;
@@ -22,11 +24,11 @@ use std::cell::RefCell;
 use karsa_domain::{price_cash_sale, CatalogItemSnapshot};
 use karsa_shared_types::{
     format_wib_timestamp, new_uuid_v7, now_utc_rfc3339, AuthContextDto, CreateProductRequest,
-    CreateStaffDeviceRequest, FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto,
-    LoginRequest, MoneyIdr, OfflineTxState, PaymentMethod, PaymentVerificationState, Permission,
-    ProductDto, PushCashSaleCommand, QuantityMilli, RealtimeServerMessage, RefundSaleRequest,
-    RegisterMerchantRequest, Role, SaleLineInputDto, SaleTransactionDto, SectorCode,
-    StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
+    CreateStaffDeviceRequest, CustomerMembership, FinancialReportSummaryDto, InventoryMovementDto,
+    JournalEntryDto, LoginRequest, MoneyIdr, OfflineTxState, PaymentMethod,
+    PaymentVerificationState, Permission, ProductDto, PushCashSaleCommand, QuantityMilli,
+    RealtimeServerMessage, RefundSaleRequest, RegisterMerchantRequest, Role, SaleLineInputDto,
+    SaleTransactionDto, SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
 };
 use karsa_storage_indexeddb::LocalStore;
 use karsa_sync_engine::OutboxRecord;
@@ -56,6 +58,7 @@ enum ActiveTab {
     Expenses,
     Customers,
     Growth,
+    Partnership,
     Devices,
     ConnectAi,
 }
@@ -100,6 +103,8 @@ impl AppState {
             auth: RwSignal::new(None),
             active_tab: RwSignal::new(if app_route_is("/app/growth") {
                 ActiveTab::Growth
+            } else if app_route_is("/app/partnership") {
+                ActiveTab::Partnership
             } else {
                 ActiveTab::Sell
             }),
@@ -1051,6 +1056,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 })}
                 {can_growth.then(|| view! {
                     <NavTab tab=ActiveTab::Growth testid="tab-growth" label_id="Naik Kelas" label_en="Growth" />
+                    <NavTab tab=ActiveTab::Partnership testid="tab-partnership" label_id="Kemitraan" label_en="Partnership" />
                 })}
                 {can_devices.then(|| view! {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
@@ -1080,6 +1086,8 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Customers => view! { <CashierView /> }.into_any(),
                 ActiveTab::Growth if can_growth => view! { <GrowthView /> }.into_any(),
                 ActiveTab::Growth => view! { <CashierView /> }.into_any(),
+                ActiveTab::Partnership if can_growth => view! { <partnership::PartnershipView /> }.into_any(),
+                ActiveTab::Partnership => view! { <CashierView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),
                 ActiveTab::ConnectAi => view! { <ConnectAiView /> }.into_any(),
             }}
@@ -1129,6 +1137,10 @@ fn CashierView() -> impl IntoView {
     let apply_ppn = RwSignal::new(false);
     let cash_input = RwSignal::new(String::new());
     let checkout_busy = RwSignal::new(false);
+    let sale_member = RwSignal::new(None::<CustomerMembership>);
+    let member_code = RwSignal::new(String::new());
+    let member_status = RwSignal::new(String::new());
+    let member_search_busy = RwSignal::new(false);
 
     let filtered_products = Memo::new(move |_| {
         let q = search_q.get().trim().to_lowercase();
@@ -1190,6 +1202,9 @@ fn CashierView() -> impl IntoView {
     };
 
     let complete_cash_sale = move |_| {
+        if checkout_busy.get_untracked() || member_search_busy.get_untracked() {
+            return;
+        }
         let Some(auth) = state.auth.get_untracked() else {
             return;
         };
@@ -1227,6 +1242,7 @@ fn CashierView() -> impl IntoView {
             idempotency_key: idempotency_key.clone(),
             client_created_at: client_ts.clone(),
             cashier_shift_id: state.shift_id.get_untracked(),
+            customer_id: sale_member.get_untracked().map(|member| member.customer_id),
             was_offline: !is_online,
             items: cart_items
                 .iter()
@@ -1341,6 +1357,9 @@ fn CashierView() -> impl IntoView {
             // Clear cart & display printable receipt immediately
             state.cart.set(Vec::new());
             cash_input.set(String::new());
+            let _ = sale_member.try_set(None);
+            let _ = member_code.try_set(String::new());
+            let _ = member_status.try_set(String::new());
             state.receipt_modal.set(Some(local_receipt));
             checkout_busy.set(false);
 
@@ -1565,6 +1584,7 @@ fn CashierView() -> impl IntoView {
                         </div>
                     </div>
 
+                    <crm::CashierMembership selected=sale_member code=member_code searching=member_search_busy status=member_status checkout_busy=checkout_busy />
                     <div class="space-y-2">
                         <label class="block text-xs font-semibold text-slate-700">"Uang Tunai Diterima (Rp)"</label>
                         <input
@@ -1604,7 +1624,7 @@ fn CashierView() -> impl IntoView {
                     <button
                         type="button"
                         data-testid="btn-checkout-cash"
-                        disabled=move || checkout_busy.get() || state.cart.get().is_empty()
+                        disabled=move || checkout_busy.get() || member_search_busy.get() || state.cart.get().is_empty()
                         class="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40 transition"
                         on:click=complete_cash_sale
                     >

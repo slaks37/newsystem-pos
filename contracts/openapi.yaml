@@ -4756,6 +4756,657 @@
         ]
       }
     },
+    "/api/v1/public/growth/score-method": {
+      "get": {
+        "operationId": "getPublishedScoreMethod",
+        "summary": "Metode Growth Score aktif",
+        "tags": [
+          "Publik"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedScoreMethod"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/crm/membership/lookup": {
+      "post": {
+        "operationId": "lookupCustomerMembership",
+        "summary": "Temukan anggota berdasarkan kode di cabang aktif",
+        "tags": [
+          "Pelanggan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerMembership"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipLookup"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/score": {
+      "get": {
+        "operationId": "getGrowthScore",
+        "summary": "Baca penilaian usaha dan riwayat sebagai pemilik",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthScoreProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/score/snapshot": {
+      "post": {
+        "operationId": "saveGrowthScoreSnapshot",
+        "summary": "Simpan perubahan penilaian sebagai snapshot",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthScoreProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/partnership/applications": {
+      "get": {
+        "operationId": "listPartnershipApplications",
+        "summary": "Daftar pengajuan usaha dan status penerimaan",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipWorkspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Kursor next_before dari halaman sebelumnya."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createPartnershipDraft",
+        "summary": "Buat draf pengajuan kemitraan",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePartnershipApplication"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partnership/applications/{id}": {
+      "get": {
+        "operationId": "getPartnershipApplication",
+        "summary": "Baca pengajuan, riwayat, dan persetujuan usaha",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ]
+      },
+      "put": {
+        "operationId": "updatePartnershipApplication",
+        "summary": "Simpan perubahan draf atau lengkapi informasi",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePartnershipApplication"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partnership/applications/{id}/submit": {
+      "post": {
+        "operationId": "submitPartnershipApplication",
+        "summary": "Kirim pengajuan untuk penelaahan",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnershipRevision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partnership/applications/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawPartnershipApplication",
+        "summary": "Tarik pengajuan dan cabut semua izin ringkasan",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnershipRevision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partnership/applications/{id}/consent": {
+      "post": {
+        "operationId": "grantPartnershipConsent",
+        "summary": "Setujui kategori ringkasan untuk peninjau kasus",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantPartnershipConsent"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partnership/applications/{id}/consent/revoke": {
+      "post": {
+        "operationId": "revokePartnershipConsent",
+        "summary": "Cabut persetujuan berbagi ringkasan",
+        "tags": [
+          "Kemitraan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnershipDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnershipRevoke"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/catalog-drive/config": {
       "get": {
         "operationId": "getDrivePickerConfig",
@@ -4787,6 +5438,845 @@
   },
   "components": {
     "schemas": {
+      "MembershipLookup": {
+        "type": "object",
+        "required": [
+          "member_code"
+        ],
+        "properties": {
+          "member_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          }
+        }
+      },
+      "CustomerMembership": {
+        "type": "object",
+        "required": [
+          "customer_id",
+          "member_code"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "member_code": {
+            "type": "string"
+          }
+        }
+      },
+      "ScoreDimension": {
+        "type": "string",
+        "enum": [
+          "financial_health",
+          "sales_growth",
+          "operations",
+          "governance",
+          "customer_growth",
+          "learning"
+        ]
+      },
+      "ScoreCriterion": {
+        "type": "object",
+        "required": [
+          "dimension",
+          "weight_pct",
+          "floor_bps",
+          "target_bps",
+          "minimum_records"
+        ],
+        "properties": {
+          "dimension": {
+            "$ref": "#/components/schemas/ScoreDimension"
+          },
+          "weight_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "floor_bps": {
+            "type": "integer"
+          },
+          "target_bps": {
+            "type": "integer"
+          },
+          "minimum_records": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ScoreRules": {
+        "type": "object",
+        "required": [
+          "window_days",
+          "min_sale_days",
+          "min_coverage_pct",
+          "min_customer_link_pct",
+          "criteria"
+        ],
+        "properties": {
+          "window_days": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 90
+          },
+          "min_sale_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "min_coverage_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "min_customer_link_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoreCriterion"
+            },
+            "minItems": 6,
+            "maxItems": 6
+          }
+        }
+      },
+      "PublishedScoreMethod": {
+        "type": "object",
+        "required": [
+          "version",
+          "published_at",
+          "rules"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "$ref": "#/components/schemas/ScoreRules"
+          }
+        }
+      },
+      "ScoreEvidence": {
+        "type": "object",
+        "required": [
+          "period_start",
+          "period_end",
+          "baseline_start",
+          "baseline_end",
+          "latest_confirmed_sale",
+          "net_sales_idr",
+          "baseline_sales_idr",
+          "cost_idr",
+          "expenses_idr",
+          "sales_count",
+          "sales_days",
+          "baseline_count",
+          "baseline_days",
+          "costed_sales",
+          "posted_expenses",
+          "stocktake_lines",
+          "matching_stocktake_lines",
+          "recorded_sales",
+          "reconciled_sales",
+          "customer_sales",
+          "identified_customers",
+          "repeat_customers",
+          "crm_contacts",
+          "members",
+          "academy_quizzes",
+          "academy_passes"
+        ],
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "latest_confirmed_sale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "net_sales_idr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyIdr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline_sales_idr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyIdr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost_idr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyIdr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expenses_idr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyIdr"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sales_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sales_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "baseline_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "baseline_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "costed_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "posted_expenses": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stocktake_lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "matching_stocktake_lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recorded_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reconciled_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "customer_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "identified_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "repeat_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "crm_contacts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "members": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "academy_quizzes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "academy_passes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ScoreComponent": {
+        "type": "object",
+        "required": [
+          "dimension",
+          "score",
+          "metric_bps",
+          "weight_pct",
+          "records",
+          "reason",
+          "action"
+        ],
+        "properties": {
+          "dimension": {
+            "$ref": "#/components/schemas/ScoreDimension"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metric_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weight_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ScoreReport": {
+        "type": "object",
+        "required": [
+          "rule_version",
+          "assessed_at",
+          "score",
+          "coverage_pct",
+          "required_coverage_pct",
+          "evidence",
+          "components",
+          "changes"
+        ],
+        "properties": {
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assessed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "required_coverage_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ScoreEvidence"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoreComponent"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ScoreHistoryPoint": {
+        "type": "object",
+        "required": [
+          "rule_version",
+          "period_end",
+          "assessed_at",
+          "score",
+          "coverage_pct"
+        ],
+        "properties": {
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "assessed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "GrowthScoreProfile": {
+        "type": "object",
+        "required": [
+          "report",
+          "history"
+        ],
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ScoreReport"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoreHistoryPoint"
+            }
+          }
+        }
+      },
+      "PartnershipAim": {
+        "type": "string",
+        "enum": [
+          "mentoring",
+          "commercial_collaboration",
+          "growth_review"
+        ]
+      },
+      "PartnershipStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "submitted",
+          "screening",
+          "needs_info",
+          "interview",
+          "due_diligence",
+          "recommended",
+          "declined",
+          "withdrawn",
+          "closed"
+        ]
+      },
+      "PartnershipScope": {
+        "type": "string",
+        "enum": [
+          "growth_summary",
+          "financial_summary"
+        ]
+      },
+      "PartnershipApplication": {
+        "type": "object",
+        "required": [
+          "id",
+          "merchant_name",
+          "title",
+          "goals",
+          "aim",
+          "status",
+          "revision",
+          "reviewer_id",
+          "reviewer_name",
+          "public_message",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "merchant_name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "goals": {
+            "type": "string"
+          },
+          "aim": {
+            "$ref": "#/components/schemas/PartnershipAim"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PartnershipStatus"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reviewer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "public_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SavePartnershipApplication": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "title",
+          "goals",
+          "aim"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "goals": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "aim": {
+            "$ref": "#/components/schemas/PartnershipAim"
+          }
+        }
+      },
+      "PartnershipRevision": {
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "PartnershipRevoke": {
+        "type": "object",
+        "required": [
+          "consent_id"
+        ],
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PartnershipConsent": {
+        "type": "object",
+        "required": [
+          "id",
+          "recipient_id",
+          "recipient_name",
+          "scopes",
+          "policy_version",
+          "granted_at",
+          "expires_at",
+          "revoked_at",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnershipScope"
+            }
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GrantPartnershipConsent": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "recipient_id",
+          "scopes",
+          "days",
+          "policy_version"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnershipScope"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "policy_version": {
+            "type": "string"
+          }
+        }
+      },
+      "PartnershipTimelineItem": {
+        "type": "object",
+        "required": [
+          "status",
+          "at",
+          "public_message"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PartnershipStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "public_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PartnershipDetail": {
+        "type": "object",
+        "required": [
+          "application",
+          "timeline",
+          "consents"
+        ],
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/PartnershipApplication"
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnershipTimelineItem"
+            }
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnershipConsent"
+            }
+          }
+        }
+      },
+      "PartnershipWorkspace": {
+        "type": "object",
+        "required": [
+          "intake_enabled",
+          "consent_policy_version",
+          "applications",
+          "next_before"
+        ],
+        "properties": {
+          "intake_enabled": {
+            "type": "boolean"
+          },
+          "consent_policy_version": {
+            "type": "string"
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnershipApplication"
+            }
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "MoneyIdr": {
         "type": "integer",
         "format": "int64",
@@ -5309,6 +6799,18 @@
                 "type": "null"
               }
             ]
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pelanggan dari cabang yang sama. Sediakan ID yang dikembalikan oleh pencarian kode anggota."
           },
           "cashier_shift_id": {
             "type": "string",

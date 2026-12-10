@@ -213,9 +213,77 @@ pub struct ContentItemDto {
 }
 
 pub const HOMEPAGE_SLUG: &str = "website-beranda";
+pub const GROWTH_GUIDE_SLUG: &str = "growth-score-guide";
 
-fn is_homepage(item: &ContentItemDto) -> bool {
-    item.slug == HOMEPAGE_SLUG && item.content_type == ContentType::LandingPage.as_str()
+#[derive(Clone, Copy)]
+#[repr(i64)]
+enum PublishedLanding {
+    Homepage = 1,
+    GrowthGuide = 2,
+}
+
+impl PublishedLanding {
+    fn parse(slug: &str, kind: &str) -> Option<Self> {
+        match (slug, kind) {
+            (HOMEPAGE_SLUG, "LANDING_PAGE") => Some(Self::Homepage),
+            (GROWTH_GUIDE_SLUG, "LANDING_PAGE") => Some(Self::GrowthGuide),
+            _ => None,
+        }
+    }
+
+    fn validate(self, title: &str, body: &str) -> Result<(), ApiFailure> {
+        match self {
+            Self::Homepage => {
+                parse_homepage_content(body).map_err(ApiFailure::bad_request)?;
+            }
+            Self::GrowthGuide
+                if title.trim().is_empty()
+                    || title.chars().count() > 100
+                    || body.trim().is_empty()
+                    || body.len() > 4_000 =>
+            {
+                return Err(ApiFailure::bad_request(
+                    "Judul dan penjelasan Growth Score wajib diisi, dengan isi hingga 4 KB",
+                ));
+            }
+            Self::GrowthGuide => {}
+        }
+        Ok(())
+    }
+}
+
+pub async fn load_growth_guide_editor(
+    db: &D1Database,
+    actor: &PlatformSessionClaims,
+) -> Result<Option<ContentItemDto>, ApiFailure> {
+    platform_to_marketing_role(actor.role)?;
+    Ok(db
+        .prepare(
+            "SELECT id,slug,content_type,title,excerpt,body_markdown,category,author_name,status,
+                seo_title,seo_description,scheduled_at,published_at,version,created_at,updated_at
+         FROM content_items WHERE slug=?1 AND content_type='LANDING_PAGE'",
+        )
+        .bind(&[d1_str(GROWTH_GUIDE_SLUG)])?
+        .first::<ContentItemDto>(None)
+        .await?)
+}
+
+#[derive(Deserialize)]
+struct GrowthGuide {
+    title: String,
+    body_markdown: String,
+}
+
+async fn load_published_growth_guide(db: &D1Database) -> Result<Option<GrowthGuide>, ApiFailure> {
+    Ok(db
+        .prepare(
+            "SELECT r.title,r.body_markdown FROM content_items c
+         JOIN content_revisions r ON r.id=c.growth_guide_active_revision_id AND r.content_id=c.id
+         WHERE c.slug=?1 AND c.content_type='LANDING_PAGE'",
+        )
+        .bind(&[d1_str(GROWTH_GUIDE_SLUG)])?
+        .first::<GrowthGuide>(None)
+        .await?)
 }
 
 #[derive(Serialize)]
@@ -308,13 +376,10 @@ pub async fn create_article_draft(
         ));
     }
     let slug = normalize_slug(&req.slug).map_err(|e| ApiFailure::bad_request(e.to_string()))?;
-    if slug == HOMEPAGE_SLUG {
-        if req.content_type != ContentType::LandingPage {
-            return Err(ApiFailure::bad_request(
-                "Slug ini dikhususkan untuk beranda",
-            ));
-        }
-        parse_homepage_content(&req.body_markdown).map_err(ApiFailure::bad_request)?;
+    if matches!(slug.as_str(), HOMEPAGE_SLUG | GROWTH_GUIDE_SLUG) {
+        let landing = PublishedLanding::parse(&slug, req.content_type.as_str())
+            .ok_or_else(|| ApiFailure::bad_request("Slug ini dikhususkan untuk halaman situs"))?;
+        landing.validate(&req.title, &req.body_markdown)?;
     }
     if req.title.trim().is_empty() || req.body_markdown.trim().is_empty() {
         return Err(ApiFailure::bad_request("Judul dan isi konten wajib diisi"));
@@ -397,8 +462,8 @@ pub async fn update_article_content(
         ));
     }
     let existing = get_content_by_id(db, content_id).await?;
-    if is_homepage(&existing) {
-        return save_homepage_revision(db, actor, &existing, req).await;
+    if let Some(landing) = PublishedLanding::parse(&existing.slug, &existing.content_type) {
+        return save_landing_revision(db, actor, &existing, landing, req).await;
     }
     match existing.status.as_str() {
         "PUBLISHED" if !mrole.can_publish_content() => {
@@ -461,15 +526,16 @@ pub async fn update_article_content(
     get_content_by_id(db, content_id).await
 }
 
-async fn save_homepage_revision(
+async fn save_landing_revision(
     db: &D1Database,
     actor: &PlatformSessionClaims,
     existing: &ContentItemDto,
+    landing: PublishedLanding,
     req: UpdateContentRequest,
 ) -> Result<ContentItemDto, ApiFailure> {
     if req.expected_version != Some(existing.version) {
         return Err(ApiFailure::conflict(
-            "Muat ulang sebelum menyunting versi beranda ini",
+            "Muat ulang sebelum menyunting versi halaman ini",
         ));
     }
     if !matches!(
@@ -477,27 +543,32 @@ async fn save_homepage_revision(
         "DRAFT" | "REVISION_REQUIRED" | "PUBLISHED" | "UNPUBLISHED"
     ) {
         return Err(ApiFailure::conflict(
-            "Selesaikan tinjauan sebelum menyunting beranda",
+            "Selesaikan tinjauan sebelum menyunting halaman",
         ));
     }
-    parse_homepage_content(&req.body_markdown).map_err(ApiFailure::bad_request)?;
+    landing.validate(&req.title, &req.body_markdown)?;
+    let title = match landing {
+        PublishedLanding::Homepage => &existing.title,
+        PublishedLanding::GrowthGuide => req.title.trim(),
+    };
+    let body = req.body_markdown.trim();
     let revision_id = new_uuid_v7();
     let now = now_utc_rfc3339();
     let result = db.batch(vec![
         db.prepare(
             "INSERT INTO content_revisions (id, content_id, version, title, body_markdown, edited_by, created_at)
-             SELECT ?1, id, version + 1, title, ?2, ?3, ?4 FROM content_items
+             SELECT ?1, id, version + 1, ?8, ?2, ?3, ?4 FROM content_items
              WHERE id = ?5 AND version = ?6 AND status = ?7",
         ).bind(&[
-            d1_str(&revision_id), d1_str(&req.body_markdown), d1_str(&actor.name), d1_str(&now),
-            d1_str(&existing.id), d1_i64(existing.version), d1_str(&existing.status),
+            d1_str(&revision_id), d1_str(body), d1_str(&actor.name), d1_str(&now),
+            d1_str(&existing.id), d1_i64(existing.version), d1_str(&existing.status), d1_str(title),
         ])?,
         db.prepare(
             "UPDATE content_items SET body_markdown = ?1, version = version + 1, status = 'DRAFT',
-             scheduled_at = NULL, updated_at = ?2 WHERE id = ?3 AND version = ?4 AND status = ?5",
+             scheduled_at = NULL, updated_at = ?2, title = ?6 WHERE id = ?3 AND version = ?4 AND status = ?5",
         ).bind(&[
-            d1_str(&req.body_markdown), d1_str(&now), d1_str(&existing.id),
-            d1_i64(existing.version), d1_str(&existing.status),
+            d1_str(body), d1_str(&now), d1_str(&existing.id),
+            d1_i64(existing.version), d1_str(&existing.status), d1_str(title),
         ])?,
     ]).await?;
     if result
@@ -507,7 +578,7 @@ async fn save_homepage_revision(
         != Some(1)
     {
         return Err(ApiFailure::conflict(
-            "Versi beranda berubah. Muat ulang dan coba lagi",
+            "Versi halaman berubah. Muat ulang dan coba lagi",
         ));
     }
     get_content_by_id(db, &existing.id).await
@@ -523,25 +594,25 @@ pub async fn transition_article_status(
     let existing = get_content_by_id(db, content_id).await?;
     let from = ContentStatus::parse(&existing.status)
         .ok_or_else(|| ApiFailure::internal("Unknown stored content status"))?;
-    let home = is_homepage(&existing);
-    let hide_older_publication = home
+    let landing = PublishedLanding::parse(&existing.slug, &existing.content_type);
+    let hide_older_publication = landing.is_some()
         && from != ContentStatus::Published
         && req.target_status == ContentStatus::Unpublished
         && existing.published_at.is_some();
-    if home {
+    if landing.is_some() {
         if req.expected_version != Some(existing.version) {
             return Err(ApiFailure::conflict(
-                "Tinjau ulang versi beranda sebelum mengubah status",
+                "Tinjau ulang versi halaman sebelum mengubah status",
             ));
         }
         if req.target_status == ContentStatus::Scheduled {
             return Err(ApiFailure::bad_request(
-                "Jadwal publikasi beranda belum tersedia",
+                "Jadwal publikasi halaman ini belum tersedia",
             ));
         }
         if from == ContentStatus::Unpublished && req.target_status == ContentStatus::Published {
             return Err(ApiFailure::conflict(
-                "Ajukan kembali revisi beranda untuk disetujui",
+                "Ajukan kembali revisi halaman untuk disetujui",
             ));
         }
     }
@@ -572,7 +643,12 @@ pub async fn transition_article_status(
                 WHEN ?8 = 1 AND ?1 = 'PUBLISHED' THEN
                     (SELECT r.id FROM content_revisions r WHERE r.content_id = ?5 AND r.version = ?6 LIMIT 1)
                 WHEN ?8 = 1 AND ?1 = 'UNPUBLISHED' THEN NULL
-                ELSE homepage_active_revision_id END
+                ELSE homepage_active_revision_id END,
+            growth_guide_active_revision_id = CASE
+                WHEN ?8 = 2 AND ?1 = 'PUBLISHED' THEN
+                    (SELECT r.id FROM content_revisions r WHERE r.content_id = ?5 AND r.version = ?6 LIMIT 1)
+                WHEN ?8 = 2 AND ?1 = 'UNPUBLISHED' THEN NULL
+                ELSE growth_guide_active_revision_id END
          WHERE id = ?5 AND version = ?6 AND status = ?7
          AND (?8 = 0 OR ?1 <> 'PUBLISHED' OR EXISTS
                  (SELECT 1 FROM content_revisions r WHERE r.content_id = ?5 AND r.version = ?6))",
@@ -585,7 +661,7 @@ pub async fn transition_article_status(
         d1_str(content_id),
         d1_i64(existing.version),
         d1_str(&existing.status),
-        d1_i64(i64::from(home)),
+        d1_i64(landing.map_or(0, |value| value as i64)),
     ])?
     .run()
     .await?;
@@ -1392,7 +1468,7 @@ async fn load_published_articles(
     } else {
         Ok(db.prepare(
             "SELECT slug, content_type, title, excerpt, body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
-             FROM content_items WHERE status = 'PUBLISHED' AND (slug <> 'website-beranda' OR content_type <> 'LANDING_PAGE') ORDER BY published_at DESC LIMIT 50",
+             FROM content_items WHERE status = 'PUBLISHED' AND (slug NOT IN ('website-beranda','growth-score-guide') OR content_type <> 'LANDING_PAGE') ORDER BY published_at DESC LIMIT 50",
         ))
     };
     let Ok(stmt) = query else {
@@ -1534,6 +1610,20 @@ pub async fn serve_public_website(
                 "no-store",
             )
         }
+        "/growth/score" => {
+            let method = crate::growth_score::rules::public_method(db).await.ok();
+            let guide = load_published_growth_guide(db).await.map_err(|_| {
+                worker::Error::RustError("Panduan Growth Score tidak tersedia".into())
+            })?;
+            let html = karsa_website_ssr::render_growth_score_page(
+                origin,
+                method.as_ref(),
+                guide
+                    .as_ref()
+                    .map(|guide| (guide.title.as_str(), guide.body_markdown.as_str())),
+            );
+            html_response(200, html, "public, max-age=0, must-revalidate")
+        }
         "/demo" => html_response(
             200,
             karsa_website_ssr::render_demo(origin),
@@ -1573,7 +1663,7 @@ pub async fn serve_public_website(
             let found = db
                 .prepare(
                     "SELECT slug, content_type, title, excerpt, body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
-                     FROM content_items WHERE slug = ?1 AND status = 'PUBLISHED' AND (slug <> 'website-beranda' OR content_type <> 'LANDING_PAGE') LIMIT 1",
+                     FROM content_items WHERE slug = ?1 AND status = 'PUBLISHED' AND (slug NOT IN ('website-beranda','growth-score-guide') OR content_type <> 'LANDING_PAGE') LIMIT 1",
                 )
                 .bind(&[d1_str(slug)])?
                 .first::<PublicArticleSummary>(None)

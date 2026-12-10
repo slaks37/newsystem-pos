@@ -1,20 +1,21 @@
-# Rancangan Growth Partnership dan investasi
+# Pengajuan dan penelaahan kemitraan
 
-Status internal · persiapan. Halaman `/partnership` dan `/investment` menjelaskan pilihan sukarela, kesiapan dan jenis evaluasi yang direncanakan.
+Pemilik usaha mengisi tujuan, kebutuhan dan hasil yang diharapkan di `/app/partnership`. Pengajuan dimulai sebagai draf privat. Pemilik dapat mengirim, melengkapi informasi saat diminta, melihat status, atau menarik pengajuan. Penerimaan baru diatur oleh `PARTNERSHIP_INTAKE_ENABLED`. Staging privat mengaktifkannya untuk pengujian. Nilai default menutup penerimaan.
 
-## Rancangan intake dan penilaian
+## Penelaahan internal
 
-1. Pemilik mengirim minat dan tujuan kemitraan secara sukarela dari sesi merchant. Permintaan tersimpan dengan waktu, identitas pemohon dan riwayat status.
-2. Tampilkan permintaan persetujuan terpisah dengan tujuan, kategori data, penerima, kebijakan dan masa berlaku. Akses sensitif memerlukan grant aktif pada kasus yang sama. Sediakan riwayat dan pencabutan bagi pemilik.
-3. Peninjau yang ditugaskan mencatat screening, wawancara, due diligence, temuan dan keputusan manusia. Peran finansial, legal, komite dan portofolio memiliki tanggung jawab dan izin yang berbeda. Catat siapa mengakses data serta alasan, waktu dan keputusan.
-4. Perjanjian dan rekam disbursement mengikuti otorisasi terpisah. Pengoperasian nasional, ketersediaan modal, dokumen, kebijakan retensi, dan model pendanaan memerlukan persetujuan bisnis serta legal.
-5. Setelah perjanjian disetujui, catat milestone, penggunaan dana, risiko dan jadwal pelaporan sesuai ruang lingkup yang disepakati.
+- Pemilik platform menugaskan peninjau aktif dengan autentikator yang sudah terdaftar. Peninjau hanya membuka kasus yang ditugaskan melalui `/capital` dan sesi platform. Sesi perlu verifikasi autentikator yang masih berlaku.
+- Peninjau dapat memulai penelaahan, meminta informasi tambahan, melanjutkan wawancara atau penelaahan lanjutan, mencatat rekomendasi, atau mengakhiri penelaahan. Penutupan rekomendasi dilakukan pemilik platform.
+- Pemohon melihat pesan untuk usaha dan riwayat status. Catatan tim tersedia di ruang penelaahan. Perubahan status, penugasan, serta akses ringkasan tercatat di log.
 
-## Kriteria pekerjaan berikutnya
+## Persetujuan berbagi data
 
-- Bentuk kasus privat dengan akses berdasarkan penugasan dan scope consent. Gunakan jenis data minimal dan audit append-only. Pembatalan akses efektif terhadap permintaan berikutnya.
-- Sediakan toggle yang default-nya menutup intake eksternal. Verifikasi dua tenant, dua kasus, sesi berakhir, pencabutan dan akses lintas peran pada fixture sebelum mempertimbangkan peluncuran.
-- Simpan pengelolaan dokumen sensitif dan perjanjian pada ruang penyimpanan terbatas yang telah disetujui.
-- Akses POS gratis berdiri sendiri. Status Starter, XP dan Growth Score memberi konteks operasional. Keputusan investasi memakai penilaian manusia dan kesepakatan bersama.
+Pemilik memilih peninjau, cakupan ringkasan Growth Score atau keuangan, dan masa izin 1–90 hari. Persetujuan menyimpan tujuan, penerima, kategori data, versi kebijakan dan waktu. Perubahan penugasan, penarikan atau penutupan kasus mencabut izin. Pemilik juga dapat mencabut izin dari POS. Sistem memeriksa izin sebelum setiap akses dan mencatatnya pada saat ringkasan dibaca.
+
+Ringkasan berasal dari snapshot Growth Score yang disimpan pemilik. Kategori Growth Score meliputi skor, cakupan, versi, dan periode. Kategori keuangan meliputi omzet bersih, HPP, biaya, dan jumlah transaksi periode tersebut. Detail penjualan dan kontak pelanggan tetap di POS.
+
+## Tahap berikutnya
+
+Pembukaan program eksternal memerlukan persetujuan bisnis dan legal. Tahap lanjutan meliputi kebijakan dokumen sensitif, persetujuan investasi, perjanjian dan pemantauan portofolio. Proses modal memerlukan otorisasi terpisah. POS tetap gratis bagi semua pemilik usaha.
 
 [Data Governance](DATA_GOVERNANCE.md) · [Master Implementation Plan](MASTER_IMPLEMENTATION_PLAN.md)

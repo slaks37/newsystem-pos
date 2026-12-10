@@ -60,6 +60,7 @@ function run() {
   };
   if (environment === 'staging') {
     config.vars.WEBHOOK_ALLOWED_ORIGINS = 'https://' + targets.sandbox.host;
+    config.vars.PARTNERSHIP_INTAKE_ENABLED = 'true';
     config.triggers = { crons: ['*/5 * * * *'] };
   }
 

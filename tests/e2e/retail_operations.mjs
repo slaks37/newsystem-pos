@@ -129,6 +129,7 @@ try {
         build() { return this; }
         setVisible() { this.callback({ action: 'picked', docs: [
           { name: 'Engsel_Pintu.jpg', mimeType: 'image/jpeg' },
+          { name: 'Kunci_Pagar.png', mimeType: 'image/png' },
           { name: 'Dilewati.pdf', mimeType: 'application/pdf' },
         ]}); }
       }
@@ -148,7 +149,20 @@ try {
   await page.getByRole('button', { name: 'Pilih foto di Google Drive' }).click();
   await page.getByText(/Lengkapi harga tiap foto pilihan dari Google Drive/).waitFor();
   assert.match(await csv.inputValue(), /"Engsel Pintu"/);
+  assert.match(await csv.inputValue(), /"Kunci Pagar"/);
   assert.doesNotMatch(await csv.inputValue(), /Dilewati/);
+  const driveRows = (await csv.inputValue()).split('\n');
+  for (let index = 1; index < driveRows.length; index++) {
+    driveRows[index] = driveRows[index].replace(/^([^,]+,"[^"]+",),/, (_match, start) => start + '25000,');
+  }
+  await csv.fill(driveRows.join('\n'));
+  await review.click();
+  await page.getByText('2 baris siap disimpan.').waitFor();
+  await save.click();
+  await page.getByText('2 baris tersimpan.', {exact: true}).waitFor();
+  const importedDriveItems = (await catalog()).products.filter(item => ['Kunci Pagar', 'Engsel Pintu'].includes(item.name));
+  assert.equal(importedDriveItems.length, 2);
+  assert.ok(importedDriveItems.every(item => item.price_idr === 25000));
 
   await page.getByTestId('tab-purchases').click();
   await page.getByTestId('purchase-supplier').selectOption(supplier.id);

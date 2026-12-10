@@ -92,6 +92,13 @@ pub async fn handle(
     }
 
     match (method, path) {
+        (&Method::Get, "/api/v1/growth/score")
+        | (&Method::Post, "/api/v1/growth/score/snapshot") => {
+            let score =
+                crate::growth_score::evaluate(db, &claims.merchant_id, method == &Method::Post)
+                    .await?;
+            Ok(json_response(200, &score)?)
+        }
         (&Method::Get, PROFILE) => {
             json_response(200, &profile(db, &claims.merchant_id).await?).map_err(ApiFailure::from)
         }

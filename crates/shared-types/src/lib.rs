@@ -4,6 +4,8 @@
 mod crm;
 mod expenses;
 mod growth;
+mod growth_score;
+mod partnership;
 mod purchases;
 mod shifts;
 mod stocktake;
@@ -11,6 +13,8 @@ mod suppliers;
 pub use crm::*;
 pub use expenses::*;
 pub use growth::*;
+pub use growth_score::*;
+pub use partnership::*;
 pub use purchases::*;
 pub use shifts::*;
 pub use stocktake::*;
@@ -614,6 +618,8 @@ pub struct PushCashSaleCommand {
     /// Optional reference saved with new offline receipts. Legacy queued receipts remain valid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cashier_shift_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer_id: Option<String>,
     pub was_offline: bool,
     pub items: Vec<SaleLineInputDto>,
     pub order_discount_idr: i64,

@@ -307,7 +307,7 @@
     "title": "Indikator Kesehatan Bisnis | New System POS",
     "description": "Pelajari cara membaca indikator dan kelengkapan data Growth Score.",
     "heading": "Growth Score",
-    "intro": "Sebelum memberi skor, kami memerlukan periode, sumber, dan cakupan data yang cukup. Skor keseluruhan akan tersedia setelah indikator yang relevan bisa diverifikasi.",
+    "intro": "Growth Score membantu pemilik menilai kebiasaan operasional usahanya. Periode, sumber, dan cakupan bukti menentukan kapan skor dapat dihitung.",
     "details": [
       {
         "title": "Keuangan dan penjualan",
@@ -319,7 +319,7 @@
       },
       {
         "title": "Pelanggan dan pembelajaran",
-        "body": "Retensi membutuhkan identitas pelanggan yang dikelola sesuai izin. Kemajuan belajar perlu dibedakan dari penerapan di usaha."
+        "body": "Pembelian berulang dihitung dari penjualan terkonfirmasi yang terkait pelanggan. Bukti Academy memakai hasil kuis yang tercatat."
       }
     ],
     "links": [
@@ -400,7 +400,7 @@
       },
       {
         "title": "Evaluasi profesional",
-        "body": "Peluang bergantung pada kesiapan usaha, due diligence, ketersediaan modal, dan kesepakatan bersama. Pengajuan publik dibuka setelah program disetujui."
+        "body": "Peluang bergantung pada kesiapan usaha, due diligence, ketersediaan modal, dan kesepakatan bersama. Periksa status pengajuan dari akun pemilik usaha."
       },
       {
         "title": "Data dan kepemilikan",
@@ -408,6 +408,10 @@
       }
     ],
     "links": [
+      {
+        "label": "Buka pengajuan kemitraan",
+        "path": "/app/partnership"
+      },
       {
         "label": "Kembali ke Perjalanan Bisnis",
         "path": "/growth"

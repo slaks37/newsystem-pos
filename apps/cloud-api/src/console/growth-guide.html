@@ -1,0 +1,22 @@
+<section class="rounded-xl border border-slate-200 bg-white p-5 space-y-3" aria-labelledby="growth-guide-heading">
+  <header class="flex flex-wrap justify-between gap-2">
+    <div>
+      <h2 id="growth-guide-heading" class="text-lg font-bold">Panduan Growth Score</h2>
+      <p id="growth-guide-state" class="text-sm text-slate-600"></p>
+    </div>
+    <a class="min-h-11 inline-flex items-center text-sm text-teal-800 underline" href="/growth/score">Buka halaman publik</a>
+  </header>
+  <form id="growth-guide-form" class="grid gap-2 text-sm">
+    <label class="grid gap-1">Judul bagian panduan
+      <input id="growth-guide-title" class="min-h-11 rounded border px-2" maxlength="100" required>
+    </label>
+    <label class="grid gap-1">Penjelasan untuk pengunjung
+      <textarea id="growth-guide-body" class="rounded border p-2" rows="4" maxlength="4000" required></textarea>
+    </label>
+    <div class="flex flex-wrap gap-2">
+      <button id="growth-guide-save" class="min-h-11 rounded bg-teal-800 px-3 text-white disabled:opacity-60" type="submit">Simpan draf panduan</button>
+      <div id="growth-guide-actions" class="flex flex-wrap gap-2"></div>
+    </div>
+  </form>
+  <p id="growth-guide-result" role="status" class="text-sm text-slate-800"></p>
+</section>

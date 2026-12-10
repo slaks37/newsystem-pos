@@ -15,8 +15,10 @@ mod db;
 mod ecosystem_api;
 mod expenses;
 mod growth;
+mod growth_score;
 mod integrations;
 mod mcp_api;
+mod partnership;
 mod platform_api;
 mod platform_auth;
 mod purchases;
@@ -316,6 +318,10 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
         return console_response(consoles::render_platform_admin_app());
     }
 
+    if method == Method::Get && path == "/capital" {
+        return console_response(consoles::render_capital_app());
+    }
+
     if method == Method::Get && path == "/integrations/authorize" {
         return console_response(include_str!("console/integration-consent.html").replace(
             "/* INTEGRATION_CONSENT */",
@@ -503,6 +509,13 @@ async fn handle_api_request(
             }),
         )
         .map_err(ApiFailure::from);
+    }
+
+    if method == &Method::Get && path == "/api/v1/public/growth/score-method" {
+        return Ok(json_response(
+            200,
+            &growth_score::rules::public_method(&db).await?,
+        )?);
     }
 
     if method == &Method::Get && path == "/api/v1/openapi.json" {
@@ -708,6 +721,12 @@ async fn handle_api_request(
         }
 
         actor.authorize_route(path, method.clone())?;
+        if partnership::review::is_route(path) {
+            return partnership::review::handle(req, &db, env, &actor.claims, path, method).await;
+        }
+        if growth_score::rules::is_route(path) {
+            return growth_score::rules::handle(req, &db, &actor.claims, path, method).await;
+        }
         let audit_keys = platform_api::AuditKeys::from_env(env, &secret)?;
         return handle_platform_and_studio_api(req, &db, &actor.claims, &audit_keys, path, method)
             .await;
@@ -770,6 +789,15 @@ async fn handle_api_request(
     } else {
         authenticate_merchant(req, env, &db, false).await?
     };
+
+    if partnership::is_route(path) {
+        if integration_token.is_some() {
+            return Err(ApiFailure::forbidden(
+                "Gunakan sesi pemilik usaha untuk pengajuan kemitraan",
+            ));
+        }
+        return partnership::handle(req, &db, env, &claims, path, method).await;
+    }
 
     if growth::is_route(path) {
         if integration_token.is_some() {
@@ -1282,6 +1310,10 @@ async fn handle_platform_and_studio_api(
         }
 
         // CMS & SEO Center
+        (&Method::Get, "/api/v1/content/growth-score-guide") => {
+            let item = ecosystem_api::load_growth_guide_editor(db, actor).await?;
+            Ok(json_response(200, &serde_json::json!({"item":item}))?)
+        }
         (&Method::Get, "/api/v1/content/homepage") => {
             let data = ecosystem_api::load_homepage_editor(db, actor).await?;
             json_response(200, &data).map_err(ApiFailure::from)

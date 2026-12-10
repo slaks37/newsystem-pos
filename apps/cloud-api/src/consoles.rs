@@ -1,7 +1,8 @@
 //! Server-rendered, zero-mock functional web consoles for:
 //! - `/studio` (Content Studio, Business Academy Editor, SEO Center & Marketing Automation Builder)
 //! - `/admin` (Platform Control Center, Transaction Explorer, Support Grants & Market Intelligence)
-//! Both authenticate exclusively against isolated `kpa.` platform endpoints — never sharing merchant cookies.
+//! - `/capital` (Partnership intake and consent-bound reviewer workspace)
+//! All authenticate against isolated platform endpoints.
 
 pub fn render_content_studio_app() -> String {
     r#"<!DOCTYPE html>
@@ -38,6 +39,7 @@ pub fn render_content_studio_app() -> String {
     <div id="studio-workspace" class="hidden space-y-6">
       <button id="platform-logout" type="button" class="rounded border bg-white px-3 py-1 text-sm">Keluar</button>
       <!-- HOMEPAGE_EDITOR -->
+      <!-- GROWTH_GUIDE -->
       <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
         <h2 class="text-sm font-bold">Article &amp; News Studio — Buat Draf Baru</h2>
         <form id="draft-form" class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -78,7 +80,7 @@ pub fn render_content_studio_app() -> String {
       const list = byId('content-list');
       list.replaceChildren();
       for (const item of data.items || []) {
-        if (item.content_type === 'LANDING_PAGE' && item.slug === 'website-beranda') continue;
+        if (item.content_type === 'LANDING_PAGE' && ['website-beranda','growth-score-guide'].includes(item.slug)) continue;
         const row = node('div', '', 'py-3 flex flex-wrap items-center justify-between gap-2');
         const metadata = document.createElement('div');
         metadata.append(
@@ -106,8 +108,9 @@ pub fn render_content_studio_app() -> String {
       if (!list.children.length) list.append(node('p', 'Belum ada konten.', 'text-xs text-slate-500 py-4'));
     }
     /* HOMEPAGE_EDITOR */
+    /* GROWTH_GUIDE */
     bindPlatformLogin('studio', async (session) => {
-      await Promise.all([loadContent(), loadHomepage(session.role)]);
+      await Promise.all([loadContent(), loadHomepage(session.role), loadGrowthGuide(session.role)]);
       byId('studio-user-badge').textContent = session.name;
     });
     document.getElementById('draft-form').addEventListener('submit', async (e) => {
@@ -133,6 +136,8 @@ pub fn render_content_studio_app() -> String {
         .replace("/* PLATFORM_SESSION */", include_str!("console/platform-session.js"))
         .replace("<!-- HOMEPAGE_EDITOR -->", include_str!("console/homepage-editor.html"))
         .replace("/* HOMEPAGE_EDITOR */", include_str!("console/homepage-editor.js"))
+        .replace("<!-- GROWTH_GUIDE -->", include_str!("console/growth-guide.html"))
+        .replace("/* GROWTH_GUIDE */", include_str!("console/growth-guide.js"))
 }
 
 pub fn render_platform_admin_app() -> String {
@@ -153,7 +158,10 @@ pub fn render_platform_admin_app() -> String {
         <p class="text-xs text-slate-300">Pemisahan GMV vs Pendapatan Platform · Transaction Explorer Teraudit · Market Intelligence Privasi</p>
       </div>
     </div>
-    <span id="admin-user-badge" class="text-xs text-teal-300 font-semibold"></span>
+    <div class="flex flex-wrap items-center gap-3 text-xs">
+      <a class="text-teal-300 underline" href="/capital">Penelaahan kemitraan</a>
+      <span id="admin-user-badge" class="text-teal-300 font-semibold"></span>
+    </div>
   </header>
 
   <main class="mx-auto max-w-6xl p-6 space-y-6">
@@ -166,6 +174,7 @@ pub fn render_platform_admin_app() -> String {
 
     <div id="admin-workspace" class="hidden space-y-6">
       <button id="platform-logout" type="button" class="rounded border bg-white px-3 py-1 text-sm">Keluar</button>
+      <!-- GROWTH_RULE_EDITOR -->
       <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
         <h2 class="text-sm font-bold">Platform Overview (Data Terkonfirmasi D1)</h2>
         <pre id="overview-json" class="rounded-xl bg-slate-900 text-emerald-300 p-4 text-xs overflow-x-auto tabular-nums"></pre>
@@ -192,10 +201,12 @@ pub fn render_platform_admin_app() -> String {
 
   <script>
     /* PLATFORM_SESSION */
+    /* GROWTH_RULE_EDITOR */
     bindPlatformLogin('admin', async (session) => {
       const overview = await api('GET', '/api/v1/platform/overview');
       byId('admin-user-badge').textContent = session.name;
       byId('overview-json').textContent = JSON.stringify(overview, null, 2);
+      await loadScoreRules(session.role);
     });
     document.getElementById('btn-explore-tx').addEventListener('click', async () => {
       try {
@@ -235,4 +246,19 @@ pub fn render_platform_admin_app() -> String {
 </html>"#
         .replace("<!-- PLATFORM_LOGIN -->", include_str!("console/login.html"))
         .replace("/* PLATFORM_SESSION */", include_str!("console/platform-session.js"))
+        .replace("<!-- GROWTH_RULE_EDITOR -->", include_str!("console/growth-rule-editor.html"))
+        .replace("/* GROWTH_RULE_EDITOR */", include_str!("console/growth-rule-editor.js"))
+}
+
+pub fn render_capital_app() -> String {
+    include_str!("console/capital.html")
+        .replace(
+            "<!-- PLATFORM_LOGIN -->",
+            include_str!("console/login.html"),
+        )
+        .replace(
+            "/* PLATFORM_SESSION */",
+            include_str!("console/platform-session.js"),
+        )
+        .replace("/* CAPITAL */", include_str!("console/capital.js"))
 }

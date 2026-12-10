@@ -1181,6 +1181,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/growth/score-method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metode Growth Score aktif */
+        get: operations["getPublishedScoreMethod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/membership/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Temukan anggota berdasarkan kode di cabang aktif */
+        post: operations["lookupCustomerMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca penilaian usaha dan riwayat sebagai pemilik */
+        get: operations["getGrowthScore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/score/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simpan perubahan penilaian sebagai snapshot */
+        post: operations["saveGrowthScoreSnapshot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partnership/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar pengajuan usaha dan status penerimaan */
+        get: operations["listPartnershipApplications"];
+        put?: never;
+        /** Buat draf pengajuan kemitraan */
+        post: operations["createPartnershipDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partnership/applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca pengajuan, riwayat, dan persetujuan usaha */
+        get: operations["getPartnershipApplication"];
+        /** Simpan perubahan draf atau lengkapi informasi */
+        put: operations["updatePartnershipApplication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partnership/applications/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kirim pengajuan untuk penelaahan */
+        post: operations["submitPartnershipApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partnership/applications/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tarik pengajuan dan cabut semua izin ringkasan */
+        post: operations["withdrawPartnershipApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partnership/applications/{id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui kategori ringkasan untuk peninjau kasus */
+        post: operations["grantPartnershipConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partnership/applications/{id}/consent/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cabut persetujuan berbagi ringkasan */
+        post: operations["revokePartnershipConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/catalog-drive/config": {
         parameters: {
             query?: never;
@@ -1202,6 +1374,179 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        MembershipLookup: {
+            member_code: string;
+        };
+        CustomerMembership: {
+            /** Format: uuid */
+            customer_id: string;
+            member_code: string;
+        };
+        /** @enum {string} */
+        ScoreDimension: "financial_health" | "sales_growth" | "operations" | "governance" | "customer_growth" | "learning";
+        ScoreCriterion: {
+            dimension: components["schemas"]["ScoreDimension"];
+            weight_pct: number;
+            floor_bps: number;
+            target_bps: number;
+            minimum_records: number;
+        };
+        ScoreRules: {
+            window_days: number;
+            min_sale_days: number;
+            min_coverage_pct: number;
+            min_customer_link_pct: number;
+            criteria: components["schemas"]["ScoreCriterion"][];
+        };
+        PublishedScoreMethod: {
+            version: number;
+            published_at: string | null;
+            rules: components["schemas"]["ScoreRules"];
+        };
+        ScoreEvidence: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: date */
+            baseline_start: string;
+            /** Format: date */
+            baseline_end: string;
+            latest_confirmed_sale: string | null;
+            net_sales_idr: components["schemas"]["MoneyIdr"] | null;
+            baseline_sales_idr: components["schemas"]["MoneyIdr"] | null;
+            cost_idr: components["schemas"]["MoneyIdr"] | null;
+            expenses_idr: components["schemas"]["MoneyIdr"] | null;
+            sales_count: number;
+            sales_days: number;
+            baseline_count: number;
+            baseline_days: number;
+            costed_sales: number;
+            posted_expenses: number;
+            stocktake_lines: number;
+            matching_stocktake_lines: number;
+            recorded_sales: number;
+            reconciled_sales: number;
+            customer_sales: number;
+            identified_customers: number;
+            repeat_customers: number;
+            crm_contacts: number;
+            members: number;
+            academy_quizzes: number;
+            academy_passes: number;
+        };
+        ScoreComponent: {
+            dimension: components["schemas"]["ScoreDimension"];
+            score: number | null;
+            metric_bps: number | null;
+            weight_pct: number;
+            records: number;
+            reason: string;
+            action: string | null;
+        };
+        ScoreReport: {
+            rule_version: number;
+            /** Format: date-time */
+            assessed_at: string;
+            score: number | null;
+            coverage_pct: number;
+            required_coverage_pct: number;
+            evidence: components["schemas"]["ScoreEvidence"];
+            components: components["schemas"]["ScoreComponent"][];
+            changes: string[];
+        };
+        ScoreHistoryPoint: {
+            rule_version: number;
+            /** Format: date */
+            period_end: string;
+            /** Format: date-time */
+            assessed_at: string;
+            score: number | null;
+            coverage_pct: number;
+        };
+        GrowthScoreProfile: {
+            report: components["schemas"]["ScoreReport"];
+            history: components["schemas"]["ScoreHistoryPoint"][];
+        };
+        /** @enum {string} */
+        PartnershipAim: "mentoring" | "commercial_collaboration" | "growth_review";
+        /** @enum {string} */
+        PartnershipStatus: "draft" | "submitted" | "screening" | "needs_info" | "interview" | "due_diligence" | "recommended" | "declined" | "withdrawn" | "closed";
+        /** @enum {string} */
+        PartnershipScope: "growth_summary" | "financial_summary";
+        PartnershipApplication: {
+            /** Format: uuid */
+            id: string;
+            merchant_name: string;
+            title: string;
+            goals: string;
+            aim: components["schemas"]["PartnershipAim"];
+            status: components["schemas"]["PartnershipStatus"];
+            revision: number;
+            reviewer_id: string | null;
+            reviewer_name: string | null;
+            public_message: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SavePartnershipApplication: {
+            /** Format: uuid */
+            idempotency_key: string;
+            revision?: number | null;
+            title: string;
+            goals: string;
+            aim: components["schemas"]["PartnershipAim"];
+        };
+        PartnershipRevision: {
+            revision: number;
+        };
+        PartnershipRevoke: {
+            /** Format: uuid */
+            consent_id: string;
+        };
+        PartnershipConsent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            recipient_id: string;
+            recipient_name: string;
+            scopes: components["schemas"]["PartnershipScope"][];
+            policy_version: string;
+            /** Format: date-time */
+            granted_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            revoked_at: string | null;
+            active: boolean;
+        };
+        GrantPartnershipConsent: {
+            /** Format: uuid */
+            idempotency_key: string;
+            /** Format: uuid */
+            recipient_id: string;
+            scopes: components["schemas"]["PartnershipScope"][];
+            days: number;
+            policy_version: string;
+        };
+        PartnershipTimelineItem: {
+            status: components["schemas"]["PartnershipStatus"];
+            /** Format: date-time */
+            at: string;
+            public_message: string | null;
+        };
+        PartnershipDetail: {
+            application: components["schemas"]["PartnershipApplication"];
+            timeline: components["schemas"]["PartnershipTimelineItem"][];
+            consents: components["schemas"]["PartnershipConsent"][];
+        };
+        PartnershipWorkspace: {
+            intake_enabled: boolean;
+            consent_policy_version: string;
+            applications: components["schemas"]["PartnershipApplication"][];
+            next_before: string | null;
+        };
         /**
          * Format: int64
          * @description Rupiah utuh dan bertanda. Jumlah dan saldo menggunakan bilangan bulat.
@@ -1370,6 +1715,8 @@ export interface components {
             tax_bps: number;
             cash_tendered_idr: components["schemas"]["MoneyIdr"];
             note?: string | null;
+            /** @description Pelanggan dari cabang yang sama. Sediakan ID yang dikembalikan oleh pencarian kode anggota. */
+            customer_id?: string | null;
             /**
              * Format: uuid
              * @description Referensi shift milik kasir dan cabang yang sama. Penjualan offline yang diterima setelah tutup terlihat terpisah pada laporan shift.
@@ -4839,6 +5186,356 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerReceivable"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getPublishedScoreMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedScoreMethod"];
+                };
+            };
+            500: components["responses"]["Error500"];
+        };
+    };
+    lookupCustomerMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipLookup"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerMembership"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getGrowthScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthScoreProfile"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    saveGrowthScoreSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthScoreProfile"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listPartnershipApplications: {
+        parameters: {
+            query?: {
+                /** @description Kursor next_before dari halaman sebelumnya. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipWorkspace"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createPartnershipDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePartnershipApplication"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipApplication"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getPartnershipApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipDetail"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    updatePartnershipApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePartnershipApplication"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipApplication"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    submitPartnershipApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnershipRevision"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipApplication"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    withdrawPartnershipApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnershipRevision"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipApplication"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    grantPartnershipConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantPartnershipConsent"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipDetail"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    revokePartnershipConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnershipRevoke"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipDetail"];
                 };
             };
             400: components["responses"]["Error400"];

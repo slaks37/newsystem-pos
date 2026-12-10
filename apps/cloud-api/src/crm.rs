@@ -1,7 +1,8 @@
 use karsa_security::SessionClaims;
 use karsa_shared_types::{
     can_manage_customers, now_utc_rfc3339, CreateReceivable, Customer, CustomerContact,
-    CustomerPage, CustomerReceivable, ReceivablePage, SaveCustomer,
+    CustomerMembership, CustomerPage, CustomerReceivable, LookupMembership, Permission,
+    ReceivablePage, SaveCustomer,
 };
 use serde::{de::DeserializeOwned, Deserialize};
 use worker::{D1Database, Method, Request, Response};
@@ -387,6 +388,28 @@ pub async fn handle(
     path: &str,
     method: &Method,
 ) -> Result<Response, ApiFailure> {
+    if path == "/api/v1/crm/membership/lookup" && method == &Method::Post {
+        if !claims.role.has_permission(Permission::SalesCreate) {
+            return Err(ApiFailure::forbidden(
+                "Peran ini tidak dapat memilih anggota di kasir",
+            ));
+        }
+        let input: LookupMembership = body(req).await?;
+        let code = clean(&input.member_code, 48)?;
+        if code.is_empty()
+            || !code
+                .bytes()
+                .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, b'-' | b'_'))
+        {
+            return Err(ApiFailure::bad_request("Kode anggota tidak valid"));
+        }
+        let member = db.prepare(
+            "SELECT id AS customer_id,member_code FROM customers WHERE merchant_id=?1 AND outlet_id=?2 AND member_code=?3"
+        ).bind(&[d1_str(&claims.merchant_id),d1_str(&claims.outlet_id),d1_str(code)])?
+        .first::<CustomerMembership>(None).await?
+        .ok_or_else(|| ApiFailure::not_found("Kode anggota tidak ditemukan di outlet ini"))?;
+        return Ok(json_response(200, &member)?);
+    }
     if !can_manage_customers(claims.role) {
         return Err(ApiFailure::forbidden(
             "Peran ini tidak dapat mengakses data pelanggan",

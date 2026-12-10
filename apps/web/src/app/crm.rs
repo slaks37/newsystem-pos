@@ -1,13 +1,13 @@
 use std::future::Future;
 
 use karsa_shared_types::{
-    new_uuid_v7, CreateReceivable, Customer, CustomerContact, CustomerPage, CustomerReceivable,
-    MoneyIdr, ReceivablePage, SaveCustomer,
+    new_uuid_v7, CreateReceivable, Customer, CustomerContact, CustomerMembership, CustomerPage,
+    CustomerReceivable, LookupMembership, MoneyIdr, ReceivablePage, Role, SaveCustomer,
 };
 use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
-use super::{browser_is_online, AppState};
+use super::{browser_is_online, score::GrowthScorePanel, AppState};
 use crate::api::{self, ApiError};
 
 const CUSTOMERS: &str = "/api/v1/crm/customers";
@@ -153,6 +153,9 @@ pub(super) fn CustomersView() -> impl IntoView {
     view! {
         <section class="space-y-4" aria-labelledby="customers-title">
             <h1 id="customers-title" class="text-xl font-bold">"Pelanggan & Keanggotaan"</h1>
+            <Show when=move || workspace.app.auth.with(|auth| auth.as_ref().is_some_and(|auth| auth.role == Role::Owner))>
+                <GrowthScorePanel customer_only=true />
+            </Show>
             <div class="grid items-start gap-4 lg:grid-cols-2">
                 <section class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4" aria-label="Daftar pelanggan">
                     <form class="flex flex-wrap items-end gap-2" on:submit=move |event| {
@@ -390,5 +393,61 @@ fn ReceivableRow(workspace: Workspace, record: CustomerReceivable) -> impl IntoV
                     }>"Tandai lunas"</button>
             })}
         </li>
+    }
+}
+
+#[component]
+pub(super) fn CashierMembership(
+    selected: RwSignal<Option<CustomerMembership>>,
+    code: RwSignal<String>,
+    searching: RwSignal<bool>,
+    status: RwSignal<String>,
+    checkout_busy: RwSignal<bool>,
+) -> impl IntoView {
+    let app = expect_context::<AppState>();
+    view! {
+        <details class="space-y-2 rounded-lg border border-slate-200 p-3">
+            <summary class="cursor-pointer text-sm font-semibold">
+                {move || selected.get().map(|member|format!("Anggota {}",member.member_code))
+                    .unwrap_or_else(||"Hubungkan anggota".into())}
+            </summary>
+            <label class="grid gap-1 text-sm">"Kode anggota"
+                <input class=FIELD maxlength="48" prop:value=move || code.get()
+                    disabled=move || checkout_busy.get() || searching.get()
+                    on:input=move |event| {
+                        code.set(event_target_value(&event));
+                        selected.set(None);
+                        status.set(String::new());
+                    } />
+            </label>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class=BUTTON
+                    disabled=move || checkout_busy.get() || searching.get() || code.with(|value|value.trim().is_empty())
+                    on:click=move |_| {
+                        if !browser_is_online() {
+                            status.set("Sambungkan perangkat untuk mencari kode anggota.".into());
+                            return;
+                        }
+                        let Some(auth)=app.auth.get_untracked() else { return };
+                        let member_code=code.get_untracked();
+                        searching.set(true);
+                        spawn_local(async move {
+                            let result = api::send_json::<_,CustomerMembership>("POST","/api/v1/crm/membership/lookup",
+                                Some(&auth.token),Some(&LookupMembership{member_code})).await;
+                            let _ = searching.try_set(false);
+                            if checkout_busy.try_get_untracked().unwrap_or(true) { return }
+                            match result {
+                                Ok(member) => { let _=selected.try_set(Some(member)); let _=status.try_set("Anggota terhubung ke transaksi ini.".into()); }
+                                Err(error) => { let _=status.try_set(error.display_message()); }
+                            }
+                        });
+                    }>"Cari kode"</button>
+                <button type="button" class=BUTTON disabled=move || checkout_busy.get() || searching.get()
+                    on:click=move |_| { code.set(String::new()); selected.set(None); status.set(String::new()); }>
+                    "Lepas anggota"
+                </button>
+            </div>
+            <p class="text-xs text-slate-700" role="status">{move || status.get()}</p>
+        </details>
     }
 }

@@ -10,7 +10,8 @@ mod planning;
 
 pub use demo::render_demo;
 pub use marketing::{
-    homepage_template, parse_homepage_content, render_homepage_with_content, HomepageContent,
+    homepage_template, parse_homepage_content, render_growth_score_page,
+    render_homepage_with_content, HomepageContent,
 };
 
 pub fn escape_html(input: &str) -> String {

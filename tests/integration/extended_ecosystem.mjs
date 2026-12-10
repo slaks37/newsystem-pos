@@ -20,6 +20,7 @@ import { enrollPlatform, totp } from '../support/platform-auth.mjs';
 import { fixtureD1, localD1, sqlString } from '../support/local-d1.mjs';
 import { testTarget } from '../support/test-target.mjs';
 import { chromium } from 'playwright-core';
+import { verifyGrowthAndPartnership } from './growth_partnership.mjs';
 
 const { base, request, hosted, grantBrowserAccess } = await testTarget('http://127.0.0.1:8797');
 const BASE_URL = base.origin;
@@ -1022,6 +1023,14 @@ async function main() {
   });
 
   }
+  if (process.env.KARSA_LOCAL_D1 || process.env.KARSA_QA_ENV === 'staging') {
+    await step('Growth Score sources, publishing and private partnership consent in POS and Capital', () =>
+      verifyGrowthAndPartnership({
+        request: reqRaw, base, grantBrowserAccess, platformOwner: ownerTok, writer: writerTok,
+        editor: editorTok, publisher: publisherTok, quizPath: '/api/v1/learning/lessons/' + publicLessonId + '/quiz',
+      }));
+  }
+
   if (process.env.KARSA_LOCAL_D1 || hosted) {
     fixtureD1(`UPDATE platform_users SET role = 'content_editor' WHERE id = ${sqlString(researchAccount.platform_user_id)}`);
     assert.equal((await reqRaw('GET', '/api/v1/content', researchTok)).status, 401);

@@ -3,6 +3,8 @@
 
 mod expenses;
 mod growth;
+mod growth_score;
+pub use growth_score::{evaluate_score, score_changes, validate_score_rules};
 mod purchases;
 mod shifts;
 mod stocktake;
@@ -325,6 +327,7 @@ mod tests {
             idempotency_key: new_uuid_v7(),
             client_created_at: "2026-12-09T01:00:00Z".into(),
             cashier_shift_id: None,
+            customer_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),
@@ -353,6 +356,7 @@ mod tests {
             idempotency_key: new_uuid_v7(),
             client_created_at: "2026-12-09T01:00:00Z".into(),
             cashier_shift_id: None,
+            customer_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),

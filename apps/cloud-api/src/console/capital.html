@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Penelaahan Kemitraan – New System POS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <header class="bg-slate-900 px-5 py-4 text-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+      <div>
+        <p class="text-xs text-teal-300">New System POS</p>
+        <h1 class="text-lg font-bold">Penelaahan kemitraan</h1>
+      </div>
+      <a href="/admin" class="text-sm text-teal-300 underline">Admin platform</a>
+    </div>
+  </header>
+  <main class="mx-auto max-w-6xl p-4 md:p-6">
+    <section id="capital-auth-box" class="mx-auto max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <h2 class="font-semibold">Masuk dengan akun platform</h2>
+      <!-- PLATFORM_LOGIN -->
+      <p id="capital-auth-err" class="hidden text-sm text-rose-700" role="alert"></p>
+    </section>
+    <div id="capital-workspace" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p id="capital-name" class="text-sm font-semibold"></p>
+        <button id="platform-logout" type="button" class="rounded border bg-white px-3 py-1.5 text-sm">Keluar</button>
+      </div>
+      <p id="capital-intake" class="text-sm text-slate-600"></p>
+      <p id="capital-status" class="text-sm text-slate-700" role="status"></p>
+      <fieldset id="capital-controls" class="grid gap-4 md:grid-cols-3">
+        <section class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold">Pengajuan</h2>
+            <button id="capital-refresh" type="button" class="rounded border px-2 py-1 text-sm">Muat ulang</button>
+          </div>
+          <ul id="capital-cases" class="space-y-2"></ul>
+          <button id="capital-next" type="button" hidden class="rounded border px-3 py-1.5 text-sm">Muat pengajuan lainnya</button>
+        </section>
+        <section class="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 md:col-span-2">
+          <p id="capital-placeholder" class="text-sm text-slate-600">Pilih pengajuan untuk melihat rinciannya.</p>
+          <div id="capital-detail" class="space-y-4" hidden>
+            <div>
+              <h2 id="capital-title" class="break-words text-lg font-semibold"></h2>
+              <p id="capital-byline" class="text-sm text-slate-600"></p>
+            </div>
+            <p id="capital-goals" class="whitespace-pre-wrap break-words text-sm"></p>
+            <p id="capital-reviewer" class="text-sm text-slate-700"></p>
+            <form id="capital-assign" class="space-y-2 border-t border-slate-200 pt-4" hidden>
+              <label for="capital-reviewer-select" class="block text-sm font-semibold">Peninjau yang ditugaskan</label>
+              <select id="capital-reviewer-select" required class="w-full rounded border border-slate-300 bg-white px-2 py-2 text-sm"></select>
+              <button type="submit" class="rounded bg-teal-700 px-3 py-2 text-sm font-semibold text-white">Simpan penugasan</button>
+            </form>
+            <form id="capital-review" class="space-y-3 border-t border-slate-200 pt-4" hidden>
+              <label class="grid gap-1 text-sm font-semibold">Tindakan
+                <select id="capital-action" required class="rounded border border-slate-300 bg-white px-2 py-2 text-sm font-normal"></select>
+              </label>
+              <label class="grid gap-1 text-sm font-semibold">Pesan untuk pemohon
+                <textarea id="capital-message" required rows="2" maxlength="300" class="rounded border border-slate-300 px-2 py-2 font-normal"></textarea>
+              </label>
+              <label class="grid gap-1 text-sm font-semibold">Catatan internal (opsional)
+                <textarea id="capital-note" rows="2" maxlength="700" class="rounded border border-slate-300 px-2 py-2 font-normal"></textarea>
+              </label>
+              <button type="submit" class="rounded bg-teal-700 px-3 py-2 text-sm font-semibold text-white">Simpan hasil penelaahan</button>
+            </form>
+            <section id="capital-evidence" class="space-y-2 border-t border-slate-200 pt-4" hidden>
+              <h3 class="text-sm font-semibold">Ringkasan atas persetujuan pemilik usaha</h3>
+              <div class="flex flex-wrap gap-2">
+                <button id="capital-growth" type="button" class="rounded border px-3 py-1.5 text-sm">Buka ringkasan Growth Score</button>
+                <button id="capital-financial" type="button" class="rounded border px-3 py-1.5 text-sm">Buka ringkasan keuangan</button>
+              </div>
+              <div id="capital-evidence-result" class="text-sm text-slate-800" aria-live="polite"></div>
+            </section>
+            <section class="space-y-2 border-t border-slate-200 pt-4">
+              <h3 class="text-sm font-semibold">Riwayat pengajuan</h3>
+              <ol id="capital-timeline" class="space-y-2 text-sm"></ol>
+            </section>
+          </div>
+        </section>
+      </fieldset>
+    </div>
+  </main>
+  <script>
+    /* PLATFORM_SESSION */
+    /* CAPITAL */
+  </script>
+</body>
+</html>

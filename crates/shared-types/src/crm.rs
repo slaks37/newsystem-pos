@@ -62,3 +62,14 @@ pub struct ReceivablePage {
     pub receivables: Vec<CustomerReceivable>,
     pub next_after: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CustomerMembership {
+    pub customer_id: String,
+    pub member_code: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LookupMembership {
+    pub member_code: String,
+}

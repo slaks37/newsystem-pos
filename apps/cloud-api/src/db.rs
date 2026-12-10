@@ -1420,6 +1420,21 @@ async fn replay_cash_sale(
     {
         return Err(conflict());
     }
+    if let Some(customer_id) = command.customer_id.as_deref() {
+        let same_customer = db
+            .prepare("SELECT id FROM sales_transactions WHERE id=?1 AND merchant_id=?2 AND outlet_id=?3 AND customer_id=?4")
+            .bind(&[
+                d1_str(&command.transaction_id),
+                d1_str(&claims.merchant_id),
+                d1_str(&claims.outlet_id),
+                d1_str(customer_id),
+            ])?
+            .first::<String>(Some("id"))
+            .await?;
+        if same_customer.is_none() {
+            return Err(conflict());
+        }
+    }
     response.deduplicated = true;
     Ok(Some(response))
 }
@@ -1438,6 +1453,11 @@ pub async fn push_cash_sale(
     if let Some(id) = cmd.cashier_shift_id.as_deref() {
         validate_shift_id(id)?;
     }
+    if let Some(customer_id) = cmd.customer_id.as_deref() {
+        if uuid::Uuid::parse_str(customer_id).is_err() {
+            return Err(ApiFailure::bad_request("Identitas pelanggan tidak valid"));
+        }
+    }
 
     let product_ids = serde_json::to_string(
         &cmd.items
@@ -1451,6 +1471,22 @@ pub async fn push_cash_sale(
     for attempt in 0..3 {
         if let Some(response) = replay_cash_sale(db, claims, &cmd).await? {
             return Ok((response, None));
+        }
+        if let Some(customer_id) = cmd.customer_id.as_deref() {
+            let customer = db
+                .prepare("SELECT id FROM customers WHERE id=?1 AND merchant_id=?2 AND outlet_id=?3")
+                .bind(&[
+                    d1_str(customer_id),
+                    d1_str(&claims.merchant_id),
+                    d1_str(&claims.outlet_id),
+                ])?
+                .first::<String>(Some("id"))
+                .await?;
+            if customer.is_none() {
+                return Err(ApiFailure::not_found(
+                    "Pelanggan tidak ditemukan di cabang ini",
+                ));
+            }
         }
         let policy_row = db
             .prepare(
@@ -1667,8 +1703,8 @@ pub async fn push_cash_sale(
         );
         stmts.push(
             db.prepare(
-                "INSERT INTO sales_transactions (id, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, receipt_number, status, payment_method, payment_verification, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, client_created_at, accepted_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', 'CASH', 'PAID_VERIFIED', ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
+                "INSERT INTO sales_transactions (id, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, receipt_number, status, payment_method, payment_verification, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, client_created_at, accepted_at, customer_id) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', 'CASH', 'PAID_VERIFIED', ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
             )
             .bind(&[
                 d1_str(&cmd.transaction_id),
@@ -1692,6 +1728,7 @@ pub async fn push_cash_sale(
                 d1_i64(next_seq)?,
                 d1_str(&cmd.client_created_at),
                 d1_str(&accepted_at),
+                d1_opt_str(cmd.customer_id.as_deref()),
             ])?,
         );
 

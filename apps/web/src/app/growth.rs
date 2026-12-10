@@ -6,7 +6,7 @@ use karsa_shared_types::{
 use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
-use super::{browser_is_online, ActiveTab, AppState};
+use super::{browser_is_online, score::GrowthScorePanel, ActiveTab, AppState};
 use crate::api;
 
 const FIELD: &str = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
@@ -105,6 +105,7 @@ pub(super) fn GrowthView() -> impl IntoView {
                 </p>
             </Show>
 
+            <GrowthScorePanel customer_only=false />
             {move || workspace.data.get().map(|data| view! {
                 <GrowthOverview workspace=workspace data=data.clone() />
                 <div class="grid items-start gap-4 lg:grid-cols-2">
@@ -130,7 +131,7 @@ pub(super) fn GrowthView() -> impl IntoView {
 fn GrowthOverview(workspace: GrowthWorkspace, data: GrowthProfile) -> impl IntoView {
     let report_period = format!("{} sampai {} WIB", data.period_start, data.period_end);
     view! {
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid gap-4 md:grid-cols-2">
             <section class="rounded-xl border border-slate-200 bg-white p-4" aria-label="Omzet bersih dari kasir">
                 <h2 class="text-sm font-bold">"Omzet bersih tunai"</h2>
                 <p data-testid="growth-net-sales" class="mt-1 text-xl font-extrabold tabular-nums">
@@ -166,13 +167,6 @@ fn GrowthOverview(workspace: GrowthWorkspace, data: GrowthProfile) -> impl IntoV
                         </div>
                     }.into_any(),
                 }}
-            </section>
-            <section class="rounded-xl border border-slate-200 bg-white p-4" aria-label="Growth Score">
-                <h2 class="text-sm font-bold">"Growth Score"</h2>
-                <p class="mt-2 text-sm text-slate-700">"Belum cukup data untuk menilai kesehatan bisnismu."</p>
-                <a href="/growth/score" class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline">
-                    "Kenali indikator kesehatan usaha"
-                </a>
             </section>
         </div>
     }

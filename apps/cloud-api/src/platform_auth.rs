@@ -636,6 +636,7 @@ impl PlatformActor {
             ));
         }
         let sensitive = path.starts_with("/api/v1/platform/transactions")
+            || path.starts_with("/api/v1/platform/partnership/")
             || path.starts_with("/api/v1/platform/support/")
             || path.starts_with("/api/v1/platform/academy/")
             || path == "/api/v1/platform/audit-logs"
