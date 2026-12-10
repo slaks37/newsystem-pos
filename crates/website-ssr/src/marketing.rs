@@ -171,6 +171,8 @@ const ALLOWED_LINKS: &[&str] = &[
     "/app/masuk",
     "/app/growth",
     "/demo",
+    "/demo?sector=retail",
+    "/demo?sector=minimarket",
     "/features",
     "/aplikasi-kasir",
     "/kasir-tanpa-internet",

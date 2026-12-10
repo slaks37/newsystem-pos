@@ -740,8 +740,8 @@
     ],
     "links": [
       {
-        "label": "Coba Kasir",
-        "path": "/demo"
+        "label": "Coba Kasir Minimarket",
+        "path": "/demo?sector=minimarket"
       },
       {
         "label": "Rencanakan Restok",
