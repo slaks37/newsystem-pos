@@ -1,5 +1,19 @@
 # Bukti penerimaan New System POS
 
+## Verifikasi HTTPS dan target operasional produksi pada 11 Desember 2026 WIB
+
+Chrome melalui Cloudflare membuka `pos.newsystem.space` dengan Worker produksi `e236cf9d-91af-42e7-ae73-23a1f320c58d`. HTTP 200 dan TLS tervalidasi dari jaringan di Jakarta, Singapura, dan Buffalo. Health produksi mengonfirmasi D1 terhubung, versi 0.12.0, dan skema 0023. [Pengukuran HTTPS publik](https://api.globalping.io/v1/measurements/2yBOYPny0cYv9ZpY900021fL4)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Ekspansi outlet | PASS produksi · Satu outlet tambahan dan akun manajer dibuat dalam usaha uji. Penjualan tunai simulasi menghasilkan bukti satu outlet baru. Pembacaan transaksi dan D1 mengonfirmasi retur serta nol penjualan uji tersisa dengan status selesai. |
+| Akurasi stok dan pelatihan tim | PASS produksi · Stok opname terposting menghasilkan 100% pada satu produk uji. Staf lulus kuis Academy dari Chrome. D1 mencatat bukti akurasi 10.000 basis points dan satu staf lulus. |
+| Formulir pemilik | PASS produksi · Chrome 390 piksel menyimpan masing-masing target ekspansi, akurasi stok dengan nilai 75,25%, dan pelatihan. D1 mengonfirmasi tiga target dan satu target ekspansi terarsip. Uji formulir memakai usaha sintetis terpisah dengan nol transaksi. |
+| Versi gratis | PASS · `/pricing` mengarah ke `/why-free`. Chrome membuka materi gratis dan layar masuk Pelatihan. Pemeriksaan memakai akun Cloudflare Free dan kuota Browser Run yang tersedia. |
+| Jalur Jakarta | Probe XL Axiata dan Deneva mengalami timeout pada koneksi TCP ke alamat edge domain POS sebelum TLS. Host kontrol Cloudflare menjawab HTTP 200 dengan TLS valid dari kedua jaringan. Rute custom domain POS terikat pada Worker produksi yang tepat. Gangguan pada kedua jalur tersebut masih teramati saat pengujian. [Uji jalur POS](https://api.globalping.io/v1/measurements/235JaH9qbPApUOsZ000021fLE) · [Uji host kontrol](https://api.globalping.io/v1/measurements/2vUuD9MaE3ZyRu8CR00021fLE) |
+
+Pengujian mengonfirmasi retur melalui detail transaksi dan D1 karena respons POST retur berisi referensi transaksi dan jurnal. Pemeriksaan arsip memakai hasil simpan D1 setelah kartu berpindah ke bagian arsip yang tertutup. Bukti terperinci tersimpan privat pada direktori operator `.wrangler/production/growth-operations-308f73a`.
+
 ## Produksi target operasional pada 11 Desember 2026 WIB
 
 Worker `e236cf9d-91af-42e7-ae73-23a1f320c58d` aktif untuk 100% trafik domain `pos.newsystem.space` di Cloudflare. Rilis memakai versi gratis 0.12.0, commit staging `308f73a008b7dfa6f4023f39cce3195bb0b74ede`, dan skema D1 `0023_growth_operations.sql`.
