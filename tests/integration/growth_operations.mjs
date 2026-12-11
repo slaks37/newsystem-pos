@@ -198,9 +198,9 @@ try {
   await page.getByTestId('tab-growth').click();
   const form = panel.locator('form');
   await form.getByLabel('Jenis target').selectOption('stock_accuracy');
-  await form.getByLabel('Nama target').fill('Akurasi produk QA');
+  await form.getByLabel('Nama sasaran operasional').fill('Akurasi produk QA');
   await form.getByLabel('Akurasi stok (%)').fill('75,25');
-  await form.getByLabel('Tenggat target').fill(date(6));
+  await form.getByLabel('Tenggat operasional').fill(date(6));
   await form.getByRole('button',{name:'Simpan target operasional'}).click();
   const stockCard = panel.getByTestId('operation-goal').filter({hasText:'Akurasi produk QA'});
   await stockCard.getByText('75,25%',{exact:true}).waitFor();
@@ -237,7 +237,7 @@ try {
   assert.equal(find(await read(),expansion.id).progress.evidence.new_outlets,0);
   assert.equal(find(await read(),expansion.id).achievement.evidence.evidence.new_outlets,1);
   const expansionCard=panel.getByTestId('operation-goal').filter({hasText:'Pembukaan cabang QA'});
-  await expansionCard.getByRole('button',{name:'Arsipkan target',exact:true}).click();
+  await expansionCard.getByRole('button',{name:'Arsipkan target operasional',exact:true}).click();
   const archive=panel.getByTestId('operation-archive');
   await archive.getByText('Arsip target operasional').click();
   await archive.getByTestId('operation-achievement').getByText(/Capaian pertama 1 outlet/).waitFor();

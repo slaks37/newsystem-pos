@@ -208,7 +208,7 @@ fn GoalCard(workspace: Workspace, goal: OperationGoal) -> impl IntoView {
                             let _: GrowthTargetArchive=api::send_json::<(),_>("POST",&endpoint,Some(&token),None).await?;
                             Ok(())
                         });
-                    }>"Arsipkan target"</button>
+                    }>"Arsipkan target operasional"</button>
             })}
         </li>
     }
@@ -286,7 +286,7 @@ fn GoalForm(workspace: Workspace) -> impl IntoView {
                         {OperationMetric::ALL.into_iter().map(|kind|view! {<option value=kind.code()>{kind.label()}</option>}).collect_view()}
                     </select>
                 </label>
-                <label class="grid gap-1">"Nama target"
+                <label class="grid gap-1">"Nama sasaran operasional"
                     <input class=FIELD required maxlength="80" prop:value=move ||label.get() on:input=move |event|{
                         label.set(event_target_value(&event)); key.set(new_uuid_v7());
                     }/>
@@ -304,12 +304,12 @@ fn GoalForm(workspace: Workspace) -> impl IntoView {
                         }/>
                 </label>
                 <div class="grid gap-2 sm:grid-cols-2">
-                    <label class="grid min-w-0 gap-1">"Mulai target"
+                    <label class="grid min-w-0 gap-1">"Awal periode operasional"
                         <input class=FIELD type="date" required prop:value=move ||start.get() on:input=move |event|{
                             start.set(event_target_value(&event)); key.set(new_uuid_v7());
                         }/>
                     </label>
-                    <label class="grid min-w-0 gap-1">"Tenggat target"
+                    <label class="grid min-w-0 gap-1">"Tenggat operasional"
                         <input class=FIELD type="date" required prop:value=move ||due.get() on:input=move |event|{
                             due.set(event_target_value(&event)); key.set(new_uuid_v7());
                         }/>
