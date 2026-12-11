@@ -97,6 +97,21 @@ assert.equal(evaluated.financial_goals[0].completion.measured_value, 6000);
 await request('POST', '/api/v1/growth/financial-goals/{id}/archive', {
   token, parameters: { id: financeGoal.id },
 });
+const business = await request('GET','/api/v1/growth/business',{token});
+assert.equal(business.baseline,null);
+assert.equal(business.current.operating_profit.amount_idr,null);
+assert.equal((await request('GET','/api/v1/growth/customer-retention',{token})).retention_bps,null);
+await request('POST','/api/v1/growth/baseline',{
+  token,status:409,body:{idempotency_key:randomUUID(),period_end:business.current.period_end,
+    owner_context:{priority:'operating_profit',note:null}},
+});
+const outcome = await request('POST','/api/v1/growth/outcome-goals',{
+  token,status:201,body:{idempotency_key:randomUUID(),label:'Laba kontrak QA',
+    metric:'operating_profit',target_value:1000,starts_on:business.today,due_on:business.today},
+});
+assert.equal(outcome.progress.metric,'operating_profit');
+assert.equal((await request('POST','/api/v1/growth/business/verify',{token})).goals[0].id,outcome.id);
+await request('POST','/api/v1/growth/outcome-goals/{id}/archive',{token,parameters:{id:outcome.id}});
 const scopes = 'products:read inventory:read finance:read sales:read reports:read';
 const app = await request('POST', '/api/v1/integrations/apps', {
   token, status: 201, body: { display_name: 'Pengujian SDK', redirect_uri: 'https://example.com/pos-callback', scope: scopes },

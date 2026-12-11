@@ -154,6 +154,7 @@ pub(super) fn CustomersView() -> impl IntoView {
         <section class="space-y-4" aria-labelledby="customers-title">
             <h1 id="customers-title" class="text-xl font-bold">"Pelanggan & Keanggotaan"</h1>
             <Show when=move || workspace.app.auth.with(|auth| auth.as_ref().is_some_and(|auth| auth.role == Role::Owner))>
+                <super::growth::business::CustomerRetentionPanel />
                 <GrowthScorePanel customer_only=true />
             </Show>
             <div class="grid items-start gap-4 lg:grid-cols-2">

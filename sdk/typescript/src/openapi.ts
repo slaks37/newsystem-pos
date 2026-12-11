@@ -1215,6 +1215,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/growth/business": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca baseline, kondisi terkini, dan sasaran usaha */
+        get: operations["getGrowthBusinessWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/business/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verifikasi progres dan catat hasil sasaran usaha */
+        post: operations["verifyGrowthBusiness"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simpan baseline awal yang terverifikasi dan konteks pemilik */
+        post: operations["saveGrowthBusinessBaseline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/customer-retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca retensi 30 hari lengkap dengan pembanding dalam WIB */
+        get: operations["getGrowthCustomerRetention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/outcome-goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buat sasaran laba operasional atau retensi pelanggan */
+        post: operations["createGrowthOutcomeGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/outcome-goals/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arsipkan sasaran laba atau retensi dan simpan hasil */
+        post: operations["archiveGrowthOutcomeGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/growth/progression": {
         parameters: {
             query?: never;
@@ -1449,6 +1551,135 @@ export interface components {
             /** Format: uuid */
             customer_id: string;
             member_code: string;
+        };
+        /** @enum {string} */
+        OutcomeMetric: "operating_profit" | "customer_retention";
+        OperatingProfitEvidence: {
+            amount_idr: number | null;
+            net_sales_idr: number | null;
+            cogs_idr: number | null;
+            expenses_idr: number | null;
+            confirmed_sales: number;
+            sales_with_hpp: number;
+            expense_records: number;
+        };
+        CustomerRetention: {
+            /** Format: date */
+            cohort_start: string;
+            /** Format: date */
+            cohort_end: string;
+            /** Format: date */
+            followup_start: string;
+            /** Format: date */
+            followup_end: string;
+            cohort_customers: number;
+            returning_customers: number;
+            cohort_sales: number;
+            cohort_linked_sales: number;
+            followup_sales: number;
+            followup_linked_sales: number;
+            minimum_cohort: number;
+            minimum_link_bps: number;
+            retention_bps: number | null;
+        };
+        OutcomeMeasurement: {
+            /** @constant */
+            metric: "operating_profit";
+            evidence: components["schemas"]["OperatingProfitEvidence"];
+        } | {
+            /** @constant */
+            metric: "customer_retention";
+            evidence: components["schemas"]["CustomerRetention"];
+        };
+        CreateOutcomeGoal: {
+            /** Format: uuid */
+            idempotency_key: string;
+            label: string;
+            metric: components["schemas"]["OutcomeMetric"];
+            /** @description Rupiah utuh untuk laba operasional atau basis points hingga 10.000 untuk retensi. */
+            target_value: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+        };
+        OutcomeAchievement: {
+            /** Format: date */
+            measured_through: string;
+            /** Format: date-time */
+            recorded_at: string;
+            evidence: components["schemas"]["OutcomeMeasurement"];
+        };
+        OutcomeGoal: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            metric: components["schemas"]["OutcomeMetric"];
+            target_value: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+            /** Format: date */
+            baseline_start: string;
+            /** Format: date */
+            baseline_end: string;
+            measured_through: string | null;
+            baseline: components["schemas"]["OutcomeMeasurement"] | null;
+            progress: components["schemas"]["OutcomeMeasurement"] | null;
+            achievement: components["schemas"]["OutcomeAchievement"] | null;
+            archived_at: string | null;
+        };
+        /** @enum {string} */
+        BusinessPriority: "revenue" | "gross_margin" | "cash_reserve" | "operating_profit" | "customer_retention";
+        OwnerBaselineContext: {
+            priority: components["schemas"]["BusinessPriority"] | null;
+            note: string | null;
+        };
+        SaveBusinessBaseline: {
+            /** Format: uuid */
+            idempotency_key: string;
+            /** Format: date */
+            period_end: string;
+            owner_context: components["schemas"]["OwnerBaselineContext"];
+        };
+        BusinessCondition: {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: date-time */
+            evaluated_at: string;
+            latest_sale_at: string | null;
+            sale_days: number;
+            gross_margin_bps: number | null;
+            operating_profit: components["schemas"]["OperatingProfitEvidence"];
+            cash_reserve_idr: number | null;
+            registered_outlets: number;
+            active_staff: number;
+            recorded_sales: number;
+            reconciled_sales: number;
+            stocktake_lines: number;
+            matching_stocktake_lines: number;
+            retention: components["schemas"]["CustomerRetention"];
+            active_priorities: components["schemas"]["BusinessPriority"][];
+        };
+        BusinessBaseline: {
+            rule_version: number;
+            /** Format: date-time */
+            recorded_at: string;
+            verified: components["schemas"]["BusinessCondition"];
+            owner_context: components["schemas"]["OwnerBaselineContext"];
+        };
+        GrowthBusinessWorkspace: {
+            /** Format: date */
+            today: string;
+            baseline_minimum_days: number;
+            baseline_minimum_sales: number;
+            current: components["schemas"]["BusinessCondition"];
+            baseline: components["schemas"]["BusinessBaseline"] | null;
+            goals: components["schemas"]["OutcomeGoal"][];
+            archived_goals: components["schemas"]["OutcomeGoal"][];
         };
         /** @enum {string} */
         FinancialGoalMetric: "gross_margin" | "cash_reserve";
@@ -5432,6 +5663,190 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerMembership"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getGrowthBusinessWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthBusinessWorkspace"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    verifyGrowthBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthBusinessWorkspace"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    saveGrowthBusinessBaseline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBusinessBaseline"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessBaseline"];
+                };
+            };
+            /** @description Berhasil */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessBaseline"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getGrowthCustomerRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRetention"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createGrowthOutcomeGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOutcomeGoal"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeGoal"];
+                };
+            };
+            /** @description Berhasil */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeGoal"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    archiveGrowthOutcomeGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialGoalArchive"];
                 };
             };
             400: components["responses"]["Error400"];

@@ -1,4 +1,7 @@
+mod business_baseline;
+mod business_metrics;
 mod financial_goals;
+mod outcome_goals;
 mod progression;
 
 use chrono::{Days, FixedOffset, Utc};
@@ -18,6 +21,7 @@ use crate::json_response;
 const PROFILE: &str = "/api/v1/growth/profile";
 const TARGETS: &str = "/api/v1/growth/targets";
 const FINANCIAL_GOALS: &str = "/api/v1/growth/financial-goals";
+const OUTCOME_GOALS: &str = "/api/v1/growth/outcome-goals";
 const TARGET_ROWS: &str =
     "SELECT t.id, t.label, t.target_idr, t.starts_on, t.due_on, t.baseline_start, t.baseline_end,
             CAST(t.baseline_idr AS TEXT) AS baseline_idr, t.created_at, t.archived_at,
@@ -135,6 +139,61 @@ pub async fn handle(
             .await?;
             Ok(json_response(200, &GrowthTargetArchive { archived: true })?)
         }
+        (&Method::Get, "/api/v1/growth/business")
+        | (&Method::Post, "/api/v1/growth/business/verify") => {
+            let data = business_baseline::workspace(
+                db,
+                &claims.merchant_id,
+                crate::growth_score::business_today(),
+                method == &Method::Post,
+            )
+            .await?;
+            Ok(json_response(200, &data)?)
+        }
+        (&Method::Post, "/api/v1/growth/baseline") => {
+            let input = request
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data baseline tidak valid"))?;
+            let (created, baseline) =
+                business_baseline::save(db, claims, crate::growth_score::business_today(), input)
+                    .await?;
+            Ok(json_response(if created { 201 } else { 200 }, &baseline)?)
+        }
+        (&Method::Get, "/api/v1/growth/customer-retention") => {
+            let report = business_metrics::recent_retention(
+                db,
+                &claims.merchant_id,
+                crate::growth_score::business_today(),
+            )
+            .await?;
+            Ok(json_response(200, &report)?)
+        }
+        (&Method::Post, OUTCOME_GOALS) => {
+            let input = request.json().await.map_err(|_| {
+                ApiFailure::bad_request("Data target laba atau retensi tidak valid")
+            })?;
+            let (created, goal) =
+                outcome_goals::create(db, claims, crate::growth_score::business_today(), input)
+                    .await?;
+            Ok(json_response(if created { 201 } else { 200 }, &goal)?)
+        }
+        (&Method::Post, path)
+            if path.starts_with("/api/v1/growth/outcome-goals/") && path.ends_with("/archive") =>
+        {
+            let id = path
+                .strip_prefix("/api/v1/growth/outcome-goals/")
+                .and_then(|suffix| suffix.strip_suffix("/archive"))
+                .ok_or_else(|| ApiFailure::not_found("Target tidak ditemukan"))?;
+            outcome_goals::archive(
+                db,
+                &claims.merchant_id,
+                id,
+                crate::growth_score::business_today(),
+            )
+            .await?;
+            Ok(json_response(200, &GrowthTargetArchive { archived: true })?)
+        }
         (&Method::Get, PROFILE) => {
             json_response(200, &profile(db, &claims.merchant_id).await?).map_err(ApiFailure::from)
         }
@@ -194,6 +253,11 @@ async fn profile(db: &D1Database, merchant_id: &str) -> Result<GrowthProfile, Ap
             .map(GrowthTarget::try_from)
             .collect::<Result<_, _>>()?,
     })
+}
+
+fn encode_growth<T: serde::Serialize + ?Sized>(evidence: &T) -> Result<String, ApiFailure> {
+    serde_json::to_string(evidence)
+        .map_err(|_| ApiFailure::internal("Bukti perkembangan tidak dapat disimpan"))
 }
 
 fn first<T: serde::de::DeserializeOwned>(result: &D1Result) -> Result<Option<T>, ApiFailure> {

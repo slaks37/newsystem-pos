@@ -136,12 +136,15 @@ pub fn evaluate_levels(
         score.sales_count,
         score.costed_sales,
     );
-    let operating_profit = current_margin.and_then(|_| {
-        let revenue = i128::from(score.net_sales_idr?);
-        let cogs = i128::from(score.cost_idr?);
-        let expenses = i128::from(score.expenses_idr?);
-        i64::try_from(revenue - cogs - expenses).ok()
-    });
+    let operating_profit = crate::operating_profit_evidence(
+        score.net_sales_idr,
+        score.cost_idr,
+        score.expenses_idr,
+        score.sales_count,
+        score.costed_sales,
+        score.posted_expenses,
+    )
+    .amount_idr;
     let mut levels = vec![LevelRequirements {
         level: BusinessLevel::Starter,
         criteria: vec![criterion(
@@ -261,6 +264,7 @@ mod tests {
             net_sales_idr: Some(100_000),
             cost_idr: Some(60_000),
             expenses_idr: Some(10_000),
+            posted_expenses: 2,
             sales_days: 22,
             sales_count: 65,
             costed_sales: 65,

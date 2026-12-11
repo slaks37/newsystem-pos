@@ -11,6 +11,24 @@ Ruang **Naik Kelas** di `/app/growth` tersedia untuk pemilik merchant. Halaman m
 - Target menyimpan jumlah Rupiah bulat, hari awal, batas waktu inklusif dan snapshot omzet periode pembanding dengan jumlah hari yang sama. Periode target dibatasi 366 hari. Nilai nihil dari periode tanpa catatan disimpan sebagai `null`. Jumlah nol dari data tercatat tampil sebagai Rp0.
 - Metrik diperbarui saat membuka halaman, menyimpan target, mengarsipkan target, atau memuat ulang secara manual. Antrean offline hanya menjadi bukti setelah sinkronisasi diterima. Data target hanya dibaca dari cloud.
 
+## Baseline kondisi usaha
+
+Buka **Naik Kelas → Baseline usaha**. Kondisi awal dan terkini memakai 30 hari lengkap dalam WIB. Pemilik bisa menyimpan baseline pertama setelah 10 transaksi terkonfirmasi pada paling sedikit 5 hari berbeda. Snapshot menyimpan periode, versi metode, waktu penilaian, dan kategori target yang sedang berlaku. Kondisi terkini mengikuti data yang dikoreksi. Snapshot awal tersedia sebagai pembanding.
+
+- Penjualan bersih setelah pajak dan retur, HPP transaksi, biaya operasional, dan jurnal kas serta bank menjadi sumber ukuran keuangan.
+- Kondisi operasional mencakup outlet tercatat, staf aktif di POS, rekonsiliasi transaksi, dan hasil stok opname. Jumlah outlet dan staf menggambarkan keadaan saat pemeriksaan.
+- Retensi memakai profil pelanggan yang ditautkan ke penjualan. Bukti dan kecukupan data terlihat pada rincian retensi.
+- Prioritas dan catatan yang diisi pemilik ditampilkan sebagai keterangan pemilik. Angka POS disajikan terpisah.
+
+## Target laba operasional dan retensi
+
+Buka **Naik Kelas → Target laba dan retensi**. Pemilik dapat mengatur sasaran dan tenggat dalam WIB, melihat pembanding yang sama panjang, dan mengarsipkan target beserta bukti pencapaian. Tersedia 12 sasaran laba dan retensi aktif per usaha.
+
+- **Laba operasional** menggunakan omzet bersih tunai setelah retur, dikurangi HPP dan biaya operasional yang tercatat. Angka tersedia saat seluruh transaksi yang dihitung memiliki HPP dan ada catatan biaya yang masih berlaku. Nilai negatif tampil saat hasilnya rugi.
+- **Retensi pelanggan** membandingkan kelompok pelanggan yang tercatat membeli pada periode sebelum target dengan kelompok yang kembali membeli pada periode sasaran. Setiap profil dihitung sekali, sekalipun membeli beberapa kali. Retur penuh dan penjualan dengan omzet nol dikeluarkan. Sebelum tenggat, pengamatan berlangsung sampai tanggal saat ini dengan periode pembanding tetap.
+- **Kecukupan retensi** membutuhkan sedikitnya 3 pelanggan pada periode pembanding serta 35% transaksi tertaut ke pelanggan di masing-masing periode. Bila cukup bukti dan belum ada yang kembali, hasilnya 0%. Pemilik juga dapat melihat retensi 30 hari lengkap di **Pelanggan & Keanggotaan**.
+- **Riwayat** menyimpan pencapaian terverifikasi pertama beserta sumber dan tanggal pengamatan. Retur, rangkaian transaksi baru, serta pembalikan biaya memperbarui hasil saat ini.
+
 ## Target margin dan cadangan kas
 
 Buat target di **Naik Kelas → Target margin dan kas**. Tanggal berlaku inklusif dalam WIB. Target dapat dimulai pada tanggal yang akan datang. Margin memakai basis points dalam API dan menerima desimal persen di formulir. Target kas memakai Rupiah utuh.

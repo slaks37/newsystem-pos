@@ -7,7 +7,7 @@ use karsa_shared_types::{
 };
 use serde::{de::DeserializeOwned, Deserialize};
 use sha2::{Digest, Sha256};
-use worker::{D1Database, D1Result};
+use worker::{D1Database, D1PreparedStatement, D1Result};
 
 use crate::db::{d1_i64, d1_str, ApiFailure};
 
@@ -34,9 +34,9 @@ struct TransactionEvidence {
 }
 
 #[derive(Deserialize)]
-struct ExpenseEvidence {
-    entries: u64,
-    amount_idr: Option<String>,
+pub(crate) struct ExpenseEvidence {
+    pub(crate) entries: u64,
+    pub(crate) amount_idr: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -95,24 +95,50 @@ pub(crate) fn known_sale_cost() -> String {
     )")
 }
 
-pub(crate) async fn load_evidence(
+pub(crate) fn expense_evidence_query(
+    db: &D1Database,
+    merchant: &str,
+    start: NaiveDate,
+    end_exclusive: NaiveDate,
+) -> Result<D1PreparedStatement, ApiFailure> {
+    Ok(db
+        .prepare(
+            "SELECT COUNT(*) AS entries,CAST(SUM(e.amount_idr) AS TEXT) AS amount_idr
+         FROM operating_expenses e LEFT JOIN expense_reversals r ON r.expense_id=e.id
+         WHERE e.merchant_id=?1 AND e.recorded_at>=?2 AND e.recorded_at<?3 AND r.id IS NULL",
+        )
+        .bind(&[
+            d1_str(merchant),
+            d1_str(&utc_start(start)),
+            d1_str(&utc_start(end_exclusive)),
+        ])?)
+}
+
+fn score_dates(days: u16, today: NaiveDate) -> (NaiveDate, NaiveDate, NaiveDate, NaiveDate) {
+    let window = Days::new(u64::from(days));
+    let start = today - window;
+    (
+        start,
+        today - Days::new(1),
+        start - window,
+        start - Days::new(1),
+    )
+}
+
+pub(crate) fn evidence_queries(
     db: &D1Database,
     merchant: &str,
     days: u16,
     today: NaiveDate,
-) -> Result<ScoreEvidence, ApiFailure> {
-    let window = Days::new(u64::from(days));
-    let start = today - window;
-    let end = today - Days::new(1);
-    let previous_start = start - window;
-    let previous_end = start - Days::new(1);
+) -> Result<Vec<D1PreparedStatement>, ApiFailure> {
+    let (start, end, previous_start, _) = score_dates(days, today);
     let scope = [
         d1_str(merchant),
         d1_str(&utc_start(start)),
         d1_str(&utc_start(today)),
     ];
     let confirmed_cost = known_sale_cost();
-    let results = db.batch(vec![
+    Ok(vec![
         db.prepare(
             "SELECT COALESCE(SUM(CASE WHEN sale_day>=?3 THEN sale_count END),0) AS current_count,
                 COUNT(CASE WHEN sale_day>=?3 AND sale_count>0 THEN 1 END) AS current_days,
@@ -138,11 +164,7 @@ pub(crate) async fn load_evidence(
                     MAX(CASE WHEN confirmed THEN accepted_at END) AS latest_confirmed_sale
              FROM entries"
         )).bind(&scope)?,
-        db.prepare(
-            "SELECT COUNT(*) AS entries,CAST(SUM(e.amount_idr) AS TEXT) AS amount_idr
-             FROM operating_expenses e LEFT JOIN expense_reversals r ON r.expense_id=e.id
-             WHERE e.merchant_id=?1 AND e.recorded_at>=?2 AND e.recorded_at<?3 AND r.id IS NULL"
-        ).bind(&scope)?,
+        expense_evidence_query(db, merchant, start, today)?,
         db.prepare(
             "SELECT COUNT(*) AS total,COUNT(CASE WHEN q.value=l.book_milli THEN 1 END) AS verified
              FROM stocktakes s JOIN stocktake_postings p ON p.stocktake_id=s.id AND p.action='APPLIED'
@@ -167,7 +189,15 @@ pub(crate) async fn load_evidence(
              FROM users u JOIN academy_progress p ON p.learner_id=u.id
              WHERE u.merchant_id=?1 AND p.updated_at>=?2 AND p.updated_at<?3 AND p.quiz_score_pct IS NOT NULL"
         ).bind(&scope)?,
-    ]).await?;
+    ])
+}
+
+pub(crate) fn evidence_from_results(
+    results: &[D1Result],
+    days: u16,
+    today: NaiveDate,
+) -> Result<ScoreEvidence, ApiFailure> {
+    let (start, end, previous_start, previous_end) = score_dates(days, today);
     let sales: SalesDays = row(&results[0])?;
     let tx: TransactionEvidence = row(&results[1])?;
     let expenses: ExpenseEvidence = row(&results[2])?;
@@ -202,6 +232,18 @@ pub(crate) async fn load_evidence(
         academy_quizzes: learning.total,
         academy_passes: learning.verified,
     })
+}
+
+pub(crate) async fn load_evidence(
+    db: &D1Database,
+    merchant: &str,
+    days: u16,
+    today: NaiveDate,
+) -> Result<ScoreEvidence, ApiFailure> {
+    let results = db
+        .batch(evidence_queries(db, merchant, days, today)?)
+        .await?;
+    evidence_from_results(&results, days, today)
 }
 
 #[derive(Deserialize)]

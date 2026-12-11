@@ -78,11 +78,11 @@ pub(super) fn stored_date(value: &str) -> Result<NaiveDate, ApiFailure> {
 }
 
 #[derive(Deserialize)]
-struct MarginEvidence {
-    net_sales: Option<String>,
-    cogs: Option<String>,
-    sales: u64,
-    with_cost: u64,
+pub(super) struct MarginEvidence {
+    pub(super) net_sales: Option<String>,
+    pub(super) cogs: Option<String>,
+    pub(super) sales: u64,
+    pub(super) with_cost: u64,
 }
 
 fn margin(result: &D1Result) -> Result<FinancialMeasurement, ApiFailure> {
@@ -141,7 +141,7 @@ struct CashMove {
     records: u64,
 }
 
-async fn cash_at(
+pub(super) async fn cash_at(
     db: &D1Database,
     merchant: &str,
     dates: BTreeSet<NaiveDate>,
@@ -149,8 +149,20 @@ async fn cash_at(
     let (Some(first_day), Some(last_day)) = (dates.first(), dates.last()) else {
         return Ok(BTreeMap::new());
     };
+    let result = cash_query(db, merchant, *first_day, *last_day)?
+        .all()
+        .await?;
+    cash_from_result(&result, dates)
+}
+
+pub(super) fn cash_query(
+    db: &D1Database,
+    merchant: &str,
+    first_day: NaiveDate,
+    last_day: NaiveDate,
+) -> Result<D1PreparedStatement, ApiFailure> {
     // Group all postings before the first requested day into one opening balance.
-    let moves = db.prepare(
+    Ok(db.prepare(
         "SELECT CASE WHEN j.created_at<?2 THEN '' ELSE date(j.created_at,'+7 hours') END AS day,
             CAST(SUM(l.debit_idr-l.credit_idr) AS TEXT) AS net,COUNT(*) AS records
          FROM journal_entries j JOIN journal_lines l ON l.journal_entry_id=j.id
@@ -158,9 +170,16 @@ async fn cash_at(
          WHERE j.merchant_id=?1 AND j.created_at<?3 AND l.account_code IN (?4,?5)
          GROUP BY day ORDER BY day"
     ).bind(&[
-        d1_str(merchant), d1_str(&utc_start(*first_day)), d1_str(&utc_start(*last_day + Days::new(1))),
+        d1_str(merchant), d1_str(&utc_start(first_day)), d1_str(&utc_start(last_day + Days::new(1))),
         d1_str(accounts::CASH_OUTLET), d1_str(accounts::BANK_SETTLEMENT)
-    ])?.all().await?.results::<CashMove>()?;
+    ])?)
+}
+
+pub(super) fn cash_from_result(
+    result: &D1Result,
+    dates: BTreeSet<NaiveDate>,
+) -> Result<BTreeMap<NaiveDate, FinancialMeasurement>, ApiFailure> {
+    let moves = result.results::<CashMove>()?;
     let invalid = || ApiFailure::internal("Saldo kas tercatat melewati rentang yang didukung");
     let mut by_day = BTreeMap::new();
     let mut pending = moves.iter().peekable();

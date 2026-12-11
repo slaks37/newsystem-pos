@@ -11,36 +11,11 @@ use crate::{
     api,
     app::{
         catalog_bulk::rupiah,
-        growth::{FIELD, PRIMARY},
+        growth::{parse_percent, percent, FIELD, PRIMARY},
     },
 };
 
 const GOALS: &str = "/api/v1/growth/financial-goals";
-
-pub(super) fn percent(bps: i64) -> String {
-    let sign = if bps < 0 { "-" } else { "" };
-    let abs = bps.unsigned_abs();
-    format!("{sign}{},{:02}%", abs / 100, abs % 100)
-}
-
-fn parse_percent(input: &str) -> Option<i64> {
-    let text = input.trim();
-    let (whole, decimal) = text.split_once([',', '.']).unwrap_or((text, ""));
-    if whole.is_empty()
-        || !whole.bytes().all(|ch| ch.is_ascii_digit())
-        || decimal.len() > 2
-        || !decimal.bytes().all(|ch| ch.is_ascii_digit())
-    {
-        return None;
-    }
-    let whole = whole.parse::<i64>().ok()?.checked_mul(100)?;
-    let fraction = match decimal.len() {
-        0 => 0,
-        1 => decimal.parse::<i64>().ok()? * 10,
-        _ => decimal.parse().ok()?,
-    };
-    whole.checked_add(fraction)
-}
 
 fn metric_value(metric: FinancialGoalMetric, value: i64) -> String {
     match metric {

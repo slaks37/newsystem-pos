@@ -4835,6 +4835,321 @@
         }
       }
     },
+    "/api/v1/growth/business": {
+      "get": {
+        "operationId": "getGrowthBusinessWorkspace",
+        "summary": "Baca baseline, kondisi terkini, dan sasaran usaha",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthBusinessWorkspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/business/verify": {
+      "post": {
+        "operationId": "verifyGrowthBusiness",
+        "summary": "Verifikasi progres dan catat hasil sasaran usaha",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthBusinessWorkspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/baseline": {
+      "post": {
+        "operationId": "saveGrowthBusinessBaseline",
+        "summary": "Simpan baseline awal yang terverifikasi dan konteks pemilik",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessBaseline"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessBaseline"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBusinessBaseline"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/customer-retention": {
+      "get": {
+        "operationId": "getGrowthCustomerRetention",
+        "summary": "Baca retensi 30 hari lengkap dengan pembanding dalam WIB",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerRetention"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/outcome-goals": {
+      "post": {
+        "operationId": "createGrowthOutcomeGoal",
+        "summary": "Buat sasaran laba operasional atau retensi pelanggan",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeGoal"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeGoal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOutcomeGoal"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/outcome-goals/{id}/archive": {
+      "post": {
+        "operationId": "archiveGrowthOutcomeGoal",
+        "summary": "Arsipkan sasaran laba atau retensi dan simpan hasil",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialGoalArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/growth/progression": {
       "get": {
         "operationId": "getGrowthProgression",
@@ -5671,6 +5986,600 @@
           },
           "member_code": {
             "type": "string"
+          }
+        }
+      },
+      "OutcomeMetric": {
+        "type": "string",
+        "enum": [
+          "operating_profit",
+          "customer_retention"
+        ]
+      },
+      "OperatingProfitEvidence": {
+        "type": "object",
+        "required": [
+          "amount_idr",
+          "net_sales_idr",
+          "cogs_idr",
+          "expenses_idr",
+          "confirmed_sales",
+          "sales_with_hpp",
+          "expense_records"
+        ],
+        "properties": {
+          "amount_idr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "net_sales_idr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cogs_idr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expenses_idr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sales_with_hpp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expense_records": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "CustomerRetention": {
+        "type": "object",
+        "required": [
+          "cohort_start",
+          "cohort_end",
+          "followup_start",
+          "followup_end",
+          "cohort_customers",
+          "returning_customers",
+          "cohort_sales",
+          "cohort_linked_sales",
+          "followup_sales",
+          "followup_linked_sales",
+          "minimum_cohort",
+          "minimum_link_bps",
+          "retention_bps"
+        ],
+        "properties": {
+          "cohort_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "cohort_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "followup_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "followup_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "cohort_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "returning_customers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cohort_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cohort_linked_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "followup_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "followup_linked_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minimum_cohort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minimum_link_bps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "retention_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OutcomeMeasurement": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "metric",
+              "evidence"
+            ],
+            "properties": {
+              "metric": {
+                "type": "string",
+                "const": "operating_profit"
+              },
+              "evidence": {
+                "$ref": "#/components/schemas/OperatingProfitEvidence"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "metric",
+              "evidence"
+            ],
+            "properties": {
+              "metric": {
+                "type": "string",
+                "const": "customer_retention"
+              },
+              "evidence": {
+                "$ref": "#/components/schemas/CustomerRetention"
+              }
+            }
+          }
+        ]
+      },
+      "CreateOutcomeGoal": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "label",
+          "metric",
+          "target_value",
+          "starts_on",
+          "due_on"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "metric": {
+            "$ref": "#/components/schemas/OutcomeMetric"
+          },
+          "target_value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Rupiah utuh untuk laba operasional atau basis points hingga 10.000 untuk retensi."
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "OutcomeAchievement": {
+        "type": "object",
+        "required": [
+          "measured_through",
+          "recorded_at",
+          "evidence"
+        ],
+        "properties": {
+          "measured_through": {
+            "type": "string",
+            "format": "date"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/OutcomeMeasurement"
+          }
+        }
+      },
+      "OutcomeGoal": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "metric",
+          "target_value",
+          "starts_on",
+          "due_on",
+          "baseline_start",
+          "baseline_end",
+          "measured_through",
+          "baseline",
+          "progress",
+          "achievement",
+          "archived_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/OutcomeMetric"
+          },
+          "target_value": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "measured_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeMeasurement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeMeasurement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "achievement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeAchievement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BusinessPriority": {
+        "type": "string",
+        "enum": [
+          "revenue",
+          "gross_margin",
+          "cash_reserve",
+          "operating_profit",
+          "customer_retention"
+        ]
+      },
+      "OwnerBaselineContext": {
+        "type": "object",
+        "required": [
+          "priority",
+          "note"
+        ],
+        "properties": {
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SaveBusinessBaseline": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "period_end",
+          "owner_context"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "owner_context": {
+            "$ref": "#/components/schemas/OwnerBaselineContext"
+          }
+        }
+      },
+      "BusinessCondition": {
+        "type": "object",
+        "required": [
+          "period_start",
+          "period_end",
+          "evaluated_at",
+          "latest_sale_at",
+          "sale_days",
+          "gross_margin_bps",
+          "operating_profit",
+          "cash_reserve_idr",
+          "registered_outlets",
+          "active_staff",
+          "recorded_sales",
+          "reconciled_sales",
+          "stocktake_lines",
+          "matching_stocktake_lines",
+          "retention",
+          "active_priorities"
+        ],
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latest_sale_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gross_margin_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operating_profit": {
+            "$ref": "#/components/schemas/OperatingProfitEvidence"
+          },
+          "cash_reserve_idr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "registered_outlets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_staff": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recorded_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reconciled_sales": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stocktake_lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "matching_stocktake_lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "retention": {
+            "$ref": "#/components/schemas/CustomerRetention"
+          },
+          "active_priorities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessPriority"
+            }
+          }
+        }
+      },
+      "BusinessBaseline": {
+        "type": "object",
+        "required": [
+          "rule_version",
+          "recorded_at",
+          "verified",
+          "owner_context"
+        ],
+        "properties": {
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verified": {
+            "$ref": "#/components/schemas/BusinessCondition"
+          },
+          "owner_context": {
+            "$ref": "#/components/schemas/OwnerBaselineContext"
+          }
+        }
+      },
+      "GrowthBusinessWorkspace": {
+        "type": "object",
+        "required": [
+          "today",
+          "baseline_minimum_days",
+          "baseline_minimum_sales",
+          "current",
+          "baseline",
+          "goals",
+          "archived_goals"
+        ],
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_minimum_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baseline_minimum_sales": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "current": {
+            "$ref": "#/components/schemas/BusinessCondition"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessBaseline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutcomeGoal"
+            }
+          },
+          "archived_goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutcomeGoal"
+            }
           }
         }
       },

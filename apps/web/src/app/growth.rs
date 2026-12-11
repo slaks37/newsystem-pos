@@ -1,3 +1,4 @@
+pub(super) mod business;
 mod progression;
 
 use karsa_domain::normalize_growth_target;
@@ -14,6 +15,31 @@ use crate::api;
 const FIELD: &str = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 const BUTTON: &str = "min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold disabled:opacity-50";
 const PRIMARY: &str = "min-h-11 rounded-lg border border-black bg-[#FFC800] px-4 text-sm font-extrabold text-black disabled:opacity-50";
+
+fn percent(bps: i64) -> String {
+    let sign = if bps < 0 { "-" } else { "" };
+    let abs = bps.unsigned_abs();
+    format!("{sign}{},{:02}%", abs / 100, abs % 100)
+}
+
+fn parse_percent(input: &str) -> Option<i64> {
+    let text = input.trim();
+    let (whole, decimal) = text.split_once([',', '.']).unwrap_or((text, ""));
+    if whole.is_empty()
+        || !whole.bytes().all(|ch| ch.is_ascii_digit())
+        || decimal.len() > 2
+        || !decimal.bytes().all(|ch| ch.is_ascii_digit())
+    {
+        return None;
+    }
+    let whole = whole.parse::<i64>().ok()?.checked_mul(100)?;
+    let fraction = match decimal.len() {
+        0 => 0,
+        1 => decimal.parse::<i64>().ok()? * 10,
+        _ => decimal.parse().ok()?,
+    };
+    whole.checked_add(fraction)
+}
 
 #[derive(Clone, Copy)]
 struct GrowthWorkspace {
@@ -108,10 +134,13 @@ pub(super) fn GrowthView() -> impl IntoView {
             </Show>
 
             <nav aria-label="Bagian Naik Kelas" class="flex flex-wrap gap-2 text-sm">
+                <a class=BUTTON href="#growth-baseline">"Baseline usaha"</a>
+                <a class=BUTTON href="#growth-outcome-goals">"Target laba dan retensi"</a>
                 <a class=BUTTON href="#growth-level">"Level bisnis"</a>
                 <a class=BUTTON href="#growth-financial-goals">"Target margin dan kas"</a>
                 <a class=BUTTON href="#growth-missions">"Misi usaha"</a>
             </nav>
+            <business::GrowthBusinessPanel />
             <GrowthScorePanel customer_only=false />
             {move || workspace.data.get().map(|data| view! {
                 <GrowthOverview workspace=workspace data=data.clone() />

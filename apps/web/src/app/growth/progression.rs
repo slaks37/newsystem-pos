@@ -114,7 +114,7 @@ fn measure_text(value: i64, unit: GrowthMeasureUnit) -> String {
     match unit {
         GrowthMeasureUnit::Records => value.to_string(),
         GrowthMeasureUnit::Days => format!("{value} hari"),
-        GrowthMeasureUnit::BasisPoints => goals::percent(value),
+        GrowthMeasureUnit::BasisPoints => super::percent(value),
         GrowthMeasureUnit::Rupiah => MoneyIdr(value).format_idr(),
     }
 }
