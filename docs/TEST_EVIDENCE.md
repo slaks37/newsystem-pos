@@ -1,5 +1,19 @@
 # Bukti penerimaan New System POS
 
+## Kandidat Naik Kelas pada 11 Desember 2026 WIB
+
+Staging privat `staging-pos.newsystem.space` menjalankan commit `70e061151a36e69ffd355fe55c6d27a6e3de957b`, Worker `0cc1b63d-9f72-407d-88f9-dbfdd134cfb1`, dan skema D1 `0021_growth_progression.sql`. Backup Time Travel diambil sebelum migrasi staging. Kandidat menggunakan versi gratis 0.12.0.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Target margin dan kas | PASS · Periode pembanding terverifikasi, HPP belum lengkap, koreksi retur, saldo akun jurnal setelah biaya, arsip dengan pencapaian tersimpan, dan isolasi tenant. |
+| Level dan misi | PASS · Tes Rust menguji keenam tahap dan kriteria sektor. Tes API memverifikasi kenaikan ke Builder, penurunan hasil saat ini ke Starter setelah retur, riwayat yang tetap tersimpan, serta XP tunggal saat verifikasi berjalan bersamaan. |
+| Chrome seluler | PASS · Pemilik membuka level dan misi, memasukkan margin berdesimal koma, melihat bukti pencapaian, dan membuka arsip target. |
+| Regresi | PASS · 22 grup P0 lokal dan 9 grup staging, termasuk profil lama, omzet, offline, stok opname, biaya, CMS, Growth Score serta izin kemitraan. OpenAPI memuat 93 operasi. |
+| Rilis | Kandidat tersedia di staging privat. Produksi menyajikan rilis gratis dengan skema 0020 dan rilis kandidat ke produksi mengikuti persetujuan tersendiri. |
+
+Laporan operator tersedia di `.wrangler/growth-progression-exact-p0.log`, `.wrangler/qa/staging/growth-progression-acceptance.log` dan `.wrangler/qa/staging/growth-progression-regression.log`. [Cara kerja Naik Kelas](GROWTH_ENGINE.md)
+
 ## Produksi Growth Score dan kemitraan pada 11 Desember 2026 WIB
 
 Versi gratis 0.12.0 di `pos.newsystem.space` melayani 100% trafik melalui Worker `e321f799-8bdd-4094-99ed-65a11a88f2b0`. Aplikasi memakai commit yang diuji di staging `f0bb10e2108d56e1850a540d9763bb7859890842`, dengan skema D1 `0020_partnership_intake.sql`.
