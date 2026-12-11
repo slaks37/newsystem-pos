@@ -39,6 +39,16 @@ Buat target di **Naik Kelas → Target margin dan kas**. Tanggal berlaku inklusi
 
 Tersedia 12 target margin dan kas aktif per usaha, selain target omzet yang sudah ada. Seluruh cabang usaha termasuk dalam pengukuran. Periode pembanding diselesaikan dalam WIB sebelum digunakan.
 
+## Target ekspansi outlet, akurasi stok, dan pelatihan tim
+
+Buka **Naik Kelas → Target outlet, stok, dan tim**. Pemilik dapat membuat hingga 12 target operasional aktif dengan tenggat dan periode pembanding sama panjang dalam WIB. Halaman menampilkan hasil terkini, cakupan bukti, dan pencapaian pertama yang tetap tersedia dalam arsip.
+
+- **Ekspansi outlet** menghitung outlet tambahan yang pertama kali menerima penjualan bersih terverifikasi dalam periode target. Outlet pertama usaha menjadi bagian dari jumlah outlet operasional. Retur penuh menghapus penjualan dari pengukuran terkini. Buat outlet dan tempatkan staf melalui **Perangkat & Tim**. Manajer outlet masuk dengan akunnya sendiri untuk menyiapkan katalog dan menjalankan POS di outlet tersebut.
+- **Akurasi stok** memakai hitungan fisik yang sama dengan stok buku sebelum koreksi. Hanya opname yang diposting yang dihitung. Jika produk dihitung ulang, hasil terakhir per produk dalam periode berlaku. Target dapat dinilai setelah mencakup sedikitnya 30% produk aktif dan tiga produk jika tersedia. Katalog yang punya kurang dari tiga produk memakai seluruh produk aktif sebagai minimum.
+- **Pelatihan tim** menghitung staf aktif yang mencatat kelulusan pertama pada setidaknya satu kuis Academy dalam periode tersebut. Satu staf dihitung sekali. Staf dapat membuka materi dan mengirim jawaban dari menu **Pelatihan**. Kuis dasar tutup shift dan stok opname tersedia gratis. Kelulusan yang tercatat bertahan saat kuis diulang.
+
+Migrasi 0023 memakai waktu hasil lulus terakhir yang masih tercatat untuk riwayat Academy lama. Kelulusan baru mencatat percobaan berhasil pertama per staf dan pelajaran. Pengukuran historis persediaan dan tim memakai produk serta staf yang aktif saat evaluasi dan sudah terdaftar hingga akhir periode. Bukti capaian menyimpan angka pada saat verifikasi.
+
 ## Level bisnis
 
 Aturan v1 mempertahankan enam tahap Starter, Builder, Grower, Scaler, Expander dan Investment Ready. Starter mempertahankan waktu transaksi pertama yang terverifikasi, termasuk untuk penjualan yang kemudian diretur. Builder memakai hari aktif, jumlah transaksi, kelengkapan HPP dan rekonsiliasi. Grower ke atas memerlukan bukti dari dua periode 30 hari lengkap, margin menurut sektor, dan kriteria operasional. Untuk usaha barang, bukti operasi berasal dari kecocokan stok opname. Untuk usaha jasa, bukti berasal dari pembelian berulang. Tahap lanjut mempertimbangkan biaya tercatat, laba dan Academy.

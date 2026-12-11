@@ -906,6 +906,15 @@ async fn handle_api_request(
         }
 
         // Business Academy Quiz Submission by Authenticated Merchant Learner
+        (&Method::Get, "/api/v1/team-training/lessons") => {
+            if integration_token.is_some() {
+                return Err(ApiFailure::forbidden(
+                    "Gunakan sesi POS untuk membuka pelatihan",
+                ));
+            }
+            let lessons = ecosystem_api::team_training_lessons(&db, &claims).await?;
+            json_response(200, &lessons).map_err(ApiFailure::from)
+        }
         (&Method::Post, p)
             if p.starts_with("/api/v1/learning/lessons/") && p.ends_with("/quiz") =>
         {

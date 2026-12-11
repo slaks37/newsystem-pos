@@ -4,6 +4,109 @@
  */
 
 export interface paths {
+    "/api/v1/growth/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca target outlet, stok, dan tim */
+        get: operations["getGrowthOperations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/operations/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verifikasi dan simpan bukti target operasional */
+        post: operations["verifyGrowthOperations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/operation-goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buat target operasional */
+        post: operations["createGrowthOperationGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/operation-goals/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arsipkan target operasional */
+        post: operations["archiveGrowthOperationGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/outlets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca outlet yang dikelola pemilik */
+        get: operations["listGrowthOutlets"];
+        put?: never;
+        /** Buat outlet baru dan inisialisasi sinkronisasi */
+        post: operations["createGrowthOutlet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/team-training/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca materi dan soal kuis yang dapat diakses staf */
+        get: operations["listTeamTrainingLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1544,6 +1647,107 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        OperationMetric: "outlet_expansion" | "stock_accuracy" | "team_training";
+        CreateOperationGoal: {
+            /** Format: uuid */
+            idempotency_key: string;
+            label: string;
+            metric: components["schemas"]["OperationMetric"];
+            /** @description Jumlah outlet atau staf, atau basis points untuk akurasi stok. */
+            target_value: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+        };
+        OperationEvidence: {
+            /** @enum {string} */
+            metric: "outlet_expansion";
+            evidence: {
+                new_outlets: number;
+                operating_outlets: number;
+                registered_outlets: number;
+            };
+        } | {
+            /** @enum {string} */
+            metric: "stock_accuracy";
+            evidence: {
+                eligible_products: number;
+                checked_products: number;
+                matching_products: number;
+                minimum_products: number;
+                accuracy_bps: number | null;
+            };
+        } | {
+            /** @enum {string} */
+            metric: "team_training";
+            evidence: {
+                eligible_staff: number;
+                trained_staff: number;
+            };
+        };
+        OperationAchievement: {
+            /** Format: date */
+            measured_through: string;
+            /** Format: date-time */
+            recorded_at: string;
+            evidence: components["schemas"]["OperationEvidence"];
+        };
+        OperationGoal: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            metric: components["schemas"]["OperationMetric"];
+            /** @description Jumlah outlet atau staf, atau basis points untuk akurasi stok. */
+            target_value: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+            /** Format: date */
+            baseline_start: string;
+            /** Format: date */
+            baseline_end: string;
+            measured_through: string | null;
+            baseline: components["schemas"]["OperationEvidence"] | null;
+            progress: components["schemas"]["OperationEvidence"] | null;
+            achievement: components["schemas"]["OperationAchievement"] | null;
+            archived_at: string | null;
+        };
+        GrowthOperationsWorkspace: {
+            /** Format: date */
+            today: string;
+            goals: components["schemas"]["OperationGoal"][];
+            archived_goals: components["schemas"]["OperationGoal"][];
+        };
+        CreateGrowthOutlet: {
+            /** Format: uuid */
+            idempotency_key: string;
+            name: string;
+            address?: string | null;
+        };
+        GrowthOutlet: {
+            id: string;
+            name: string;
+            address: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TrainingLesson: {
+            id: string;
+            course_title: string;
+            title: string;
+            summary: string;
+            body_markdown: string;
+            passing_score_pct: number;
+            first_passed_at: string | null;
+            questions: components["schemas"]["TrainingQuestion"][];
+        };
+        TrainingQuestion: {
+            prompt: string;
+            options: string[];
+        };
         MembershipLookup: {
             member_code: string;
         };
@@ -2009,6 +2213,8 @@ export interface components {
             device_name: string;
         };
         CreateStaffDeviceRequest: {
+            /** @description Pemilik dapat menempatkan staf di outlet usahanya. Tanpa outlet_id, penempatan mengikuti outlet sesi. */
+            outlet_id?: string | null;
             /** @default Asia/Jakarta */
             name: string;
             /** @default Asia/Jakarta */
@@ -3291,6 +3497,216 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getGrowthOperations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthOperationsWorkspace"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    verifyGrowthOperations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthOperationsWorkspace"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createGrowthOperationGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOperationGoal"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationGoal"];
+                };
+            };
+            /** @description Dibuat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationGoal"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    archiveGrowthOperationGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthTargetArchive"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listGrowthOutlets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthOutlet"][];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createGrowthOutlet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGrowthOutlet"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthOutlet"];
+                };
+            };
+            /** @description Dibuat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthOutlet"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listTeamTrainingLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingLesson"][];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -3448,6 +3864,7 @@ export interface operations {
             400: components["responses"]["Error400"];
             401: components["responses"]["Error401"];
             403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
             500: components["responses"]["Error500"];
         };

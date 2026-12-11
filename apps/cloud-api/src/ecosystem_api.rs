@@ -1050,6 +1050,61 @@ async fn verify_course_entitlement(
     Ok(())
 }
 
+pub async fn team_training_lessons(
+    db: &D1Database,
+    learner: &SessionClaims,
+) -> Result<Vec<karsa_shared_types::TrainingLesson>, ApiFailure> {
+    use karsa_shared_types::{TrainingLesson, TrainingQuestion};
+
+    #[derive(Deserialize)]
+    struct LessonRow {
+        id: String,
+        course_title: String,
+        title: String,
+        summary: String,
+        body_markdown: String,
+        passing_score_pct: u32,
+        first_passed_at: Option<String>,
+        quiz_json: String,
+    }
+
+    let rows = db.prepare(
+        "SELECT l.id,c.title AS course_title,l.title,l.summary,l.body_markdown,l.passing_score_pct,
+            q.first_passed_at,l.quiz_json
+         FROM academy_lessons l JOIN academy_courses c ON c.id=l.course_id
+         LEFT JOIN academy_quiz_passes q ON q.learner_id=?1 AND q.lesson_id=l.id
+         WHERE l.published=1 AND c.published=1 AND json_array_length(l.quiz_json)>0
+           AND (l.access_level='PUBLIC' OR EXISTS (
+               SELECT 1 FROM academy_course_entitlements e
+               WHERE e.course_id=c.id AND e.merchant_id=?2 AND e.revoked_at IS NULL
+           ))
+         ORDER BY (c.id='starter-pos-ops') DESC,c.title,c.id,l.sort_order,l.id LIMIT 50",
+    ).bind(&[d1_str(&learner.user_id),d1_str(&learner.merchant_id)])?
+        .all().await?.results::<LessonRow>()?;
+    rows.into_iter()
+        .map(|row| {
+            let questions = serde_json::from_str::<Vec<QuizQuestionSpec>>(&row.quiz_json)
+                .map_err(|_| ApiFailure::internal("Kuis tersimpan tidak valid"))?
+                .into_iter()
+                .map(|item| TrainingQuestion {
+                    prompt: item.prompt,
+                    options: item.options,
+                })
+                .collect();
+            Ok(TrainingLesson {
+                id: row.id,
+                course_title: row.course_title,
+                title: row.title,
+                summary: row.summary,
+                body_markdown: row.body_markdown,
+                passing_score_pct: row.passing_score_pct,
+                first_passed_at: row.first_passed_at,
+                questions,
+            })
+        })
+        .collect()
+}
+
 #[derive(Deserialize)]
 pub struct SubmitQuizRequest {
     pub answers: Vec<usize>,

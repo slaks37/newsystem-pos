@@ -1,8 +1,9 @@
 use crate::DomainError;
 use chrono::{Datelike, Days, NaiveDate};
 use karsa_shared_types::{
-    CreateFinancialGoal, CreateGrowthTarget, CreateOutcomeGoal, CustomerRetention,
-    FinancialGoalMetric, OperatingProfitEvidence, OutcomeMetric,
+    CreateFinancialGoal, CreateGrowthTarget, CreateOperationGoal, CreateOutcomeGoal,
+    CustomerRetention, FinancialGoalMetric, OperatingProfitEvidence, OperationMetric,
+    OutcomeMetric,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +69,31 @@ pub fn normalize_outcome_goal(
         return Err(DomainError::Validation(message.into()));
     }
     growth_period(&request.starts_on, &request.due_on)
+}
+
+pub fn normalize_operation_goal(
+    request: &mut CreateOperationGoal,
+) -> Result<GrowthPeriod, DomainError> {
+    normalize_goal_label(&mut request.label)?;
+    if !(1..=10_000).contains(&request.target_value) {
+        let message = match request.metric {
+            OperationMetric::StockAccuracy => "Target akurasi stok harus antara 0,01% dan 100%",
+            OperationMetric::OutletExpansion => "Target ekspansi harus antara 1 dan 10.000 outlet",
+            OperationMetric::TeamTraining => "Target pelatihan harus antara 1 dan 10.000 staf",
+        };
+        return Err(DomainError::Validation(message.into()));
+    }
+    growth_period(&request.starts_on, &request.due_on)
+}
+
+pub fn stock_accuracy(eligible: u64, checked: u64, matching: u64) -> (u64, Option<i64>) {
+    // Cover at least 30% of the catalogue and three products when available.
+    let coverage = (u128::from(eligible) * 3).div_ceil(10) as u64;
+    let minimum = coverage.max(eligible.min(3));
+    let accuracy =
+        (eligible > 0 && checked >= minimum && checked <= eligible && matching <= checked)
+            .then(|| (u128::from(matching) * 10_000 / u128::from(checked)) as i64);
+    (minimum, accuracy)
 }
 
 pub fn operating_profit_evidence(
@@ -157,6 +183,16 @@ fn growth_period(starts_on: &str, due_on: &str) -> Result<GrowthPeriod, DomainEr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stock_accuracy_requires_coverage_and_preserves_verified_zero() {
+        assert_eq!(stock_accuracy(0, 0, 0), (0, None));
+        assert_eq!(stock_accuracy(2, 1, 1), (2, None));
+        assert_eq!(stock_accuracy(21, 6, 6), (7, None));
+        assert_eq!(stock_accuracy(21, 7, 0), (7, Some(0)));
+        assert_eq!(stock_accuracy(21, 7, 6), (7, Some(8571)));
+        assert_eq!(stock_accuracy(2, 3, 3), (2, None));
+    }
 
     #[test]
     fn operational_profit_requires_complete_hpp_and_posted_expenses() {

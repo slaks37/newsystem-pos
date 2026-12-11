@@ -1,4 +1,5 @@
 pub(super) mod business;
+mod operations;
 mod progression;
 
 use karsa_domain::normalize_growth_target;
@@ -136,11 +137,13 @@ pub(super) fn GrowthView() -> impl IntoView {
             <nav aria-label="Bagian Naik Kelas" class="flex flex-wrap gap-2 text-sm">
                 <a class=BUTTON href="#growth-baseline">"Baseline usaha"</a>
                 <a class=BUTTON href="#growth-outcome-goals">"Target laba dan retensi"</a>
+                <a class=BUTTON href="#growth-operations">"Target outlet, stok, dan tim"</a>
                 <a class=BUTTON href="#growth-level">"Level bisnis"</a>
                 <a class=BUTTON href="#growth-financial-goals">"Target margin dan kas"</a>
                 <a class=BUTTON href="#growth-missions">"Misi usaha"</a>
             </nav>
             <business::GrowthBusinessPanel />
+            <operations::OperationsPanel />
             <GrowthScorePanel customer_only=false />
             {move || workspace.data.get().map(|data| view! {
                 <GrowthOverview workspace=workspace data=data.clone() />

@@ -4,6 +4,7 @@
 
 mod catalog_bulk;
 mod crm;
+mod devices;
 mod expenses;
 mod growth;
 mod partnership;
@@ -12,6 +13,7 @@ mod score;
 mod shifts;
 mod stocktake;
 mod suppliers;
+mod training;
 use expenses::ExpensesView;
 use growth::GrowthView;
 use purchases::PurchasesView;
@@ -24,8 +26,8 @@ use std::cell::RefCell;
 use karsa_domain::{price_cash_sale, CatalogItemSnapshot};
 use karsa_shared_types::{
     format_wib_timestamp, new_uuid_v7, now_utc_rfc3339, AuthContextDto, CreateProductRequest,
-    CreateStaffDeviceRequest, CustomerMembership, FinancialReportSummaryDto, InventoryMovementDto,
-    JournalEntryDto, LoginRequest, MoneyIdr, OfflineTxState, PaymentMethod,
+    CreateStaffDeviceRequest, CustomerMembership, FinancialReportSummaryDto, GrowthOutlet,
+    InventoryMovementDto, JournalEntryDto, LoginRequest, MoneyIdr, OfflineTxState, PaymentMethod,
     PaymentVerificationState, Permission, ProductDto, PushCashSaleCommand, QuantityMilli,
     RealtimeServerMessage, RefundSaleRequest, RegisterMerchantRequest, Role, SaleLineInputDto,
     SaleTransactionDto, SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
@@ -58,6 +60,7 @@ enum ActiveTab {
     Expenses,
     Customers,
     Growth,
+    Training,
     Partnership,
     Devices,
     ConnectAi,
@@ -103,6 +106,8 @@ impl AppState {
             auth: RwSignal::new(None),
             active_tab: RwSignal::new(if app_route_is("/app/growth") {
                 ActiveTab::Growth
+            } else if app_route_is("/app/training") {
+                ActiveTab::Training
             } else if app_route_is("/app/partnership") {
                 ActiveTab::Partnership
             } else {
@@ -622,7 +627,8 @@ fn app_route_is(expected: &str) -> bool {
 #[component]
 fn AuthScreen() -> impl IntoView {
     let state = expect_context::<AppState>();
-    let open_login = app_route_is("/app/masuk") || app_route_is("/app/growth");
+    let open_login =
+        app_route_is("/app/masuk") || app_route_is("/app/growth") || app_route_is("/app/training");
     let mode_register = RwSignal::new(!open_login);
     let busy = RwSignal::new(false);
     let error_msg = RwSignal::new(Option::<String>::None);
@@ -1061,6 +1067,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_devices.then(|| view! {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
                 })}
+                <NavTab tab=ActiveTab::Training testid="tab-training" label_id="Pelatihan" label_en="Training" />
                 <NavTab tab=ActiveTab::ConnectAi testid="tab-connect-ai" label_id="Hubungkan AI (MCP)" label_en="Connect Your AI" />
                 <div class="ml-auto hidden md:block text-[11px] text-slate-400 py-2 whitespace-nowrap tabular-nums">
                     {move || match state.last_sync_at.get() {
@@ -1088,6 +1095,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Growth => view! { <CashierView /> }.into_any(),
                 ActiveTab::Partnership if can_growth => view! { <partnership::PartnershipView /> }.into_any(),
                 ActiveTab::Partnership => view! { <CashierView /> }.into_any(),
+                ActiveTab::Training => view! { <training::TeamTrainingView /> }.into_any(),
                 ActiveTab::Devices => view! { <DevicesView /> }.into_any(),
                 ActiveTab::ConnectAi => view! { <ConnectAiView /> }.into_any(),
             }}
@@ -2243,6 +2251,16 @@ fn KpiCard(label: &'static str, value: String, sub: String, testid: &'static str
 #[component]
 fn DevicesView() -> impl IntoView {
     let state = expect_context::<AppState>();
+    let auth = state.auth.get_untracked();
+    let role = auth.as_ref().map(|auth| auth.role);
+    let can_manage_outlets = role == Some(Role::Owner);
+    let current_outlet = auth
+        .as_ref()
+        .map(|auth| auth.outlet_id.clone())
+        .unwrap_or_default();
+    let current_outlet_name = auth.map(|auth| auth.outlet_name).unwrap_or_default();
+    let outlets = RwSignal::new(Vec::<GrowthOutlet>::new());
+    let selected_outlet = RwSignal::new(String::new());
     let staff_name = RwSignal::new(String::new());
     let staff_email = RwSignal::new(String::new());
     let staff_pw = RwSignal::new(String::new());
@@ -2255,8 +2273,13 @@ fn DevicesView() -> impl IntoView {
         let Some(auth) = state.auth.get_untracked() else {
             return;
         };
+        if busy.get_untracked() || !browser_is_online() {
+            return;
+        }
         busy.set(true);
+        let selected = selected_outlet.get_untracked();
         let req = CreateStaffDeviceRequest {
+            outlet_id: (!selected.is_empty()).then_some(selected),
             name: staff_name.get_untracked(),
             email: staff_email.get_untracked(),
             password: staff_pw.get_untracked(),
@@ -2273,9 +2296,10 @@ fn DevicesView() -> impl IntoView {
                     staff_pw.set(String::new());
                     state.notify(
                         format!(
-                            "Akun {} ({}) siap masuk dari perangkat lain!",
+                            "Akun {} ({}) siap masuk di {}.",
                             paired.user_name,
-                            paired.role.as_str()
+                            paired.role.as_str(),
+                            paired.outlet_name
                         ),
                         false,
                     );
@@ -2286,14 +2310,30 @@ fn DevicesView() -> impl IntoView {
     };
 
     view! {
+        <div class="grid items-start gap-4 lg:grid-cols-2">
+        {can_manage_outlets.then(||view! {<devices::OutletSetup outlets=outlets selected=selected_outlet />})}
         <section class="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
             <div>
                 <h2 class="text-base font-bold text-slate-900">"Tambah Akun Karyawan & Perangkat Outlet"</h2>
                 <p class="text-xs text-slate-500 mt-1">
-                    "Gunakan akun ini pada Perangkat B (tablet/HP/browser lain) untuk menguji sinkronisasi real-time outlet yang sama."
+                    "Staf masuk ke POS dengan akun sendiri. Peran staf menentukan akses di outlet yang dipilih."
                 </p>
             </div>
             <form class="space-y-3" on:submit=on_add_staff>
+                {can_manage_outlets.then(||view! {
+                    <label class="grid gap-1 text-sm">"Outlet penempatan"
+                        <select class="min-h-11 rounded-xl border border-slate-300 bg-white px-3"
+                            prop:value=move ||selected_outlet.get()
+                            on:change=move |event|selected_outlet.set(event_target_value(&event))>
+                            <option value="">{current_outlet_name}</option>
+                            {move ||outlets.get().into_iter().filter(|outlet|outlet.id!=current_outlet)
+                                .map(|outlet| {
+                                    let selected_id=outlet.id.clone();
+                                    view! {<option value=outlet.id prop:selected=move ||selected_outlet.get()==selected_id>{outlet.name}</option>}
+                                }).collect_view()}
+                        </select>
+                    </label>
+                })}
                 <input
                     type="text"
                     required=true
@@ -2322,13 +2362,14 @@ fn DevicesView() -> impl IntoView {
                 <div class="grid grid-cols-2 gap-3">
                     <select
                         class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                        aria-label="Peran staf"
                         prop:value=move || staff_role.get()
                         on:change=move |ev| staff_role.set(event_target_value(&ev))
                     >
                         <option value="cashier">"Kasir (Cashier)"</option>
                         <option value="supervisor">"Supervisor"</option>
                         <option value="outlet_manager">"Manajer Outlet"</option>
-                        <option value="finance">"Keuangan (Finance)"</option>
+                        {matches!(role, Some(Role::Owner | Role::Admin)).then(||view! {<option value="finance">"Keuangan (Finance)"</option>})}
                     </select>
                     <input
                         type="text"
@@ -2348,6 +2389,7 @@ fn DevicesView() -> impl IntoView {
                 </button>
             </form>
         </section>
+        </div>
     }
 }
 

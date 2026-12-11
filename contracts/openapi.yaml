@@ -11,6 +11,369 @@
     }
   ],
   "paths": {
+    "/api/v1/growth/operations": {
+      "get": {
+        "operationId": "getGrowthOperations",
+        "summary": "Baca target outlet, stok, dan tim",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthOperationsWorkspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/operations/verify": {
+      "post": {
+        "operationId": "verifyGrowthOperations",
+        "summary": "Verifikasi dan simpan bukti target operasional",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthOperationsWorkspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/operation-goals": {
+      "post": {
+        "operationId": "createGrowthOperationGoal",
+        "summary": "Buat target operasional",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationGoal"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationGoal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOperationGoal"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/operation-goals/{id}/archive": {
+      "post": {
+        "operationId": "archiveGrowthOperationGoal",
+        "summary": "Arsipkan target operasional",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthTargetArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/outlets": {
+      "get": {
+        "operationId": "listGrowthOutlets",
+        "summary": "Baca outlet yang dikelola pemilik",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrowthOutlet"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createGrowthOutlet",
+        "summary": "Buat outlet baru dan inisialisasi sinkronisasi",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthOutlet"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthOutlet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGrowthOutlet"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/team-training/lessons": {
+      "get": {
+        "operationId": "listTeamTrainingLessons",
+        "summary": "Baca materi dan soal kuis yang dapat diakses staf",
+        "tags": [
+          "Business Academy"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrainingLesson"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "getHealth",
@@ -248,6 +611,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
           },
           "409": {
             "$ref": "#/components/responses/Error409"
@@ -5960,6 +6326,466 @@
   },
   "components": {
     "schemas": {
+      "OperationMetric": {
+        "type": "string",
+        "enum": [
+          "outlet_expansion",
+          "stock_accuracy",
+          "team_training"
+        ]
+      },
+      "CreateOperationGoal": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "label",
+          "metric",
+          "target_value",
+          "starts_on",
+          "due_on"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "metric": {
+            "$ref": "#/components/schemas/OperationMetric"
+          },
+          "target_value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Jumlah outlet atau staf, atau basis points untuk akurasi stok."
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperationEvidence": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "metric",
+              "evidence"
+            ],
+            "properties": {
+              "metric": {
+                "type": "string",
+                "enum": [
+                  "outlet_expansion"
+                ]
+              },
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "new_outlets",
+                  "operating_outlets",
+                  "registered_outlets"
+                ],
+                "properties": {
+                  "new_outlets": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "operating_outlets": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "registered_outlets": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "metric",
+              "evidence"
+            ],
+            "properties": {
+              "metric": {
+                "type": "string",
+                "enum": [
+                  "stock_accuracy"
+                ]
+              },
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "eligible_products",
+                  "checked_products",
+                  "matching_products",
+                  "minimum_products",
+                  "accuracy_bps"
+                ],
+                "properties": {
+                  "eligible_products": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "checked_products": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "matching_products": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minimum_products": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "accuracy_bps": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "metric",
+              "evidence"
+            ],
+            "properties": {
+              "metric": {
+                "type": "string",
+                "enum": [
+                  "team_training"
+                ]
+              },
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "eligible_staff",
+                  "trained_staff"
+                ],
+                "properties": {
+                  "eligible_staff": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "trained_staff": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "OperationAchievement": {
+        "type": "object",
+        "required": [
+          "measured_through",
+          "recorded_at",
+          "evidence"
+        ],
+        "properties": {
+          "measured_through": {
+            "type": "string",
+            "format": "date"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/OperationEvidence"
+          }
+        }
+      },
+      "OperationGoal": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "metric",
+          "target_value",
+          "starts_on",
+          "due_on",
+          "baseline_start",
+          "baseline_end",
+          "measured_through",
+          "baseline",
+          "progress",
+          "achievement",
+          "archived_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "metric": {
+            "$ref": "#/components/schemas/OperationMetric"
+          },
+          "target_value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Jumlah outlet atau staf, atau basis points untuk akurasi stok."
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "measured_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "achievement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationAchievement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "GrowthOperationsWorkspace": {
+        "type": "object",
+        "required": [
+          "today",
+          "goals",
+          "archived_goals"
+        ],
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationGoal"
+            }
+          },
+          "archived_goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationGoal"
+            }
+          }
+        }
+      },
+      "CreateGrowthOutlet": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "name"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "GrowthOutlet": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "address",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TrainingLesson": {
+        "type": "object",
+        "required": [
+          "id",
+          "course_title",
+          "title",
+          "summary",
+          "body_markdown",
+          "passing_score_pct",
+          "first_passed_at",
+          "questions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "course_title": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "body_markdown": {
+            "type": "string"
+          },
+          "passing_score_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "first_passed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingQuestion"
+            }
+          }
+        }
+      },
+      "TrainingQuestion": {
+        "type": "object",
+        "required": [
+          "prompt",
+          "options"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "MembershipLookup": {
         "type": "object",
         "required": [
@@ -8031,6 +8857,17 @@
           "device_name"
         ],
         "properties": {
+          "outlet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pemilik dapat menempatkan staf di outlet usahanya. Tanpa outlet_id, penempatan mengikuti outlet sesi."
+          },
           "name": {
             "type": "string",
             "default": "Asia/Jakarta"

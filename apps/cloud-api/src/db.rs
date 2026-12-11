@@ -612,6 +612,46 @@ pub async fn create_staff_device(
         ));
     }
 
+    let outlet_id = req.outlet_id.as_deref().unwrap_or(&claims.outlet_id);
+    let other_outlet = outlet_id != claims.outlet_id;
+    if other_outlet && claims.role != Role::Owner {
+        return Err(ApiFailure::forbidden(
+            "Hanya pemilik dapat menempatkan staf di outlet lain",
+        ));
+    }
+    let allowed_role = match claims.role {
+        Role::Owner => !other_outlet || req.role != Role::Owner,
+        Role::Admin => req.role != Role::Owner,
+        Role::OutletManager => !matches!(req.role, Role::Owner | Role::Admin | Role::Finance),
+        _ => false,
+    };
+    if !allowed_role {
+        return Err(ApiFailure::forbidden(
+            "Peran staf berada di luar wewenang Anda",
+        ));
+    }
+
+    #[derive(Deserialize)]
+    struct OrgInfo {
+        merchant_name: String,
+        sector: String,
+        currency: String,
+        timezone: String,
+        outlet_name: String,
+        last_seq: i64,
+    }
+    let org = db
+        .prepare(
+            "SELECT m.name AS merchant_name, COALESCE(m.retail_format,m.sector) AS sector, m.currency, m.timezone, o.name AS outlet_name, COALESCE(s.last_seq, 0) AS last_seq \
+             FROM merchants m JOIN outlets o ON o.merchant_id = m.id \
+             LEFT JOIN outlet_sync_state s ON s.outlet_id = o.id \
+             WHERE m.id = ?1 AND o.id = ?2 LIMIT 1",
+        )
+        .bind(&[d1_str(&claims.merchant_id), d1_str(outlet_id)])?
+        .first::<OrgInfo>(None)
+        .await?
+        .ok_or_else(|| ApiFailure::not_found("Outlet not found"))?;
+
     let existing = db
         .prepare("SELECT id FROM users WHERE email = ?1 LIMIT 1")
         .bind(&[d1_str(&email)])?
@@ -641,7 +681,7 @@ pub async fn create_staff_device(
         .bind(&[
             d1_str(&user_id),
             d1_str(&claims.merchant_id),
-            d1_str(&claims.outlet_id),
+            d1_str(outlet_id),
             d1_str(req.name.trim()),
             d1_str(&email),
             d1_str(&password_hash),
@@ -655,7 +695,7 @@ pub async fn create_staff_device(
         .bind(&[
             d1_str(&device_id),
             d1_str(&claims.merchant_id),
-            d1_str(&claims.outlet_id),
+            d1_str(outlet_id),
             d1_str(&user_id),
             d1_str(req.device_name.trim()),
             d1_str(&now),
@@ -667,7 +707,7 @@ pub async fn create_staff_device(
         .bind(&[
             d1_str(&session_id),
             d1_str(&claims.merchant_id),
-            d1_str(&claims.outlet_id),
+            d1_str(outlet_id),
             d1_str(&user_id),
             d1_str(&device_id),
             d1_str(&expires_dt.to_rfc3339()),
@@ -677,32 +717,11 @@ pub async fn create_staff_device(
     ])
     .await?;
 
-    #[derive(Deserialize)]
-    struct OrgInfo {
-        merchant_name: String,
-        sector: String,
-        currency: String,
-        timezone: String,
-        outlet_name: String,
-        last_seq: i64,
-    }
-    let org = db
-        .prepare(
-            "SELECT m.name AS merchant_name, COALESCE(m.retail_format,m.sector) AS sector, m.currency, m.timezone, o.name AS outlet_name, COALESCE(s.last_seq, 0) AS last_seq \
-             FROM merchants m JOIN outlets o ON o.merchant_id = m.id \
-             LEFT JOIN outlet_sync_state s ON s.outlet_id = o.id \
-             WHERE m.id = ?1 AND o.id = ?2 LIMIT 1",
-        )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
-        .first::<OrgInfo>(None)
-        .await?
-        .ok_or_else(|| ApiFailure::not_found("Outlet not found"))?;
-
     let sector = SectorCode::parse(&org.sector).unwrap_or(SectorCode::Retail);
     let new_claims = SessionClaims {
         jti: session_id,
         merchant_id: claims.merchant_id.clone(),
-        outlet_id: claims.outlet_id.clone(),
+        outlet_id: outlet_id.to_owned(),
         user_id: user_id.clone(),
         device_id: device_id.clone(),
         role: req.role,
@@ -719,7 +738,7 @@ pub async fn create_staff_device(
         offline_valid_until: offline_dt.to_rfc3339(),
         merchant_id: claims.merchant_id.clone(),
         merchant_name: org.merchant_name,
-        outlet_id: claims.outlet_id.clone(),
+        outlet_id: outlet_id.to_owned(),
         outlet_name: org.outlet_name,
         sector,
         currency: org.currency,

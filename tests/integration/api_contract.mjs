@@ -112,6 +112,19 @@ const outcome = await request('POST','/api/v1/growth/outcome-goals',{
 assert.equal(outcome.progress.metric,'operating_profit');
 assert.equal((await request('POST','/api/v1/growth/business/verify',{token})).goals[0].id,outcome.id);
 await request('POST','/api/v1/growth/outcome-goals/{id}/archive',{token,parameters:{id:outcome.id}});
+const operational = await request('GET','/api/v1/growth/operations',{token});
+const outlet = await request('POST','/api/v1/growth/outlets',{
+  token,status:201,body:{idempotency_key:randomUUID(),name:'Outlet kontrak Growth'},
+});
+assert.ok((await request('GET','/api/v1/growth/outlets',{token})).some(item=>item.id===outlet.id));
+const operation = await request('POST','/api/v1/growth/operation-goals',{
+  token,status:201,body:{idempotency_key:randomUUID(),label:'Ekspansi kontrak QA',
+    metric:'outlet_expansion',target_value:1,starts_on:operational.today,due_on:operational.today},
+});
+assert.equal(operation.progress.evidence.new_outlets,0);
+assert.equal((await request('POST','/api/v1/growth/operations/verify',{token})).goals[0].id,operation.id);
+await request('POST','/api/v1/growth/operation-goals/{id}/archive',{token,parameters:{id:operation.id}});
+assert.ok((await request('GET','/api/v1/team-training/lessons',{token})).some(item=>item.id==='starter-pos-shift'));
 const scopes = 'products:read inventory:read finance:read sales:read reports:read';
 const app = await request('POST', '/api/v1/integrations/apps', {
   token, status: 201, body: { display_name: 'Pengujian SDK', redirect_uri: 'https://example.com/pos-callback', scope: scopes },

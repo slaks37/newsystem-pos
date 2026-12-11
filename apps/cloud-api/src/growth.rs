@@ -1,7 +1,9 @@
 mod business_baseline;
 mod business_metrics;
 mod financial_goals;
+mod operations;
 mod outcome_goals;
+mod outlets;
 mod progression;
 
 use chrono::{Days, FixedOffset, Utc};
@@ -168,6 +170,56 @@ pub async fn handle(
             )
             .await?;
             Ok(json_response(200, &report)?)
+        }
+        (&Method::Get, "/api/v1/growth/operations")
+        | (&Method::Post, "/api/v1/growth/operations/verify") => {
+            let data = operations::workspace(
+                db,
+                &claims.merchant_id,
+                crate::growth_score::business_today(),
+                method == &Method::Post,
+            )
+            .await?;
+            Ok(json_response(200, &data)?)
+        }
+        (&Method::Post, "/api/v1/growth/operation-goals") => {
+            let input = request
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data target operasional tidak valid"))?;
+            let (created, goal) =
+                operations::create(db, claims, crate::growth_score::business_today(), input)
+                    .await?;
+            Ok(json_response(if created { 201 } else { 200 }, &goal)?)
+        }
+        (&Method::Post, path)
+            if path.starts_with("/api/v1/growth/operation-goals/")
+                && path.ends_with("/archive") =>
+        {
+            let id = path
+                .strip_prefix("/api/v1/growth/operation-goals/")
+                .and_then(|tail| tail.strip_suffix("/archive"))
+                .ok_or_else(|| ApiFailure::not_found("Target tidak ditemukan"))?;
+            operations::archive(
+                db,
+                &claims.merchant_id,
+                id,
+                crate::growth_score::business_today(),
+            )
+            .await?;
+            Ok(json_response(200, &GrowthTargetArchive { archived: true })?)
+        }
+        (&Method::Get, "/api/v1/growth/outlets") => Ok(json_response(
+            200,
+            &outlets::list(db, &claims.merchant_id).await?,
+        )?),
+        (&Method::Post, "/api/v1/growth/outlets") => {
+            let input = request
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data outlet tidak valid"))?;
+            let (created, outlet) = outlets::create(db, claims, input).await?;
+            Ok(json_response(if created { 201 } else { 200 }, &outlet)?)
         }
         (&Method::Post, OUTCOME_GOALS) => {
             let input = request.json().await.map_err(|_| {

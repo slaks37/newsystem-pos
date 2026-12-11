@@ -5,6 +5,7 @@ mod crm;
 mod expenses;
 mod growth;
 mod growth_business;
+mod growth_operations;
 mod growth_progression;
 mod growth_score;
 mod partnership;
@@ -16,6 +17,7 @@ pub use crm::*;
 pub use expenses::*;
 pub use growth::*;
 pub use growth_business::*;
+pub use growth_operations::*;
 pub use growth_progression::*;
 pub use growth_score::*;
 pub use partnership::*;
@@ -517,6 +519,8 @@ pub struct LoginRequest {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateStaffDeviceRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outlet_id: Option<String>,
     pub name: String,
     pub email: String,
     pub password: String,
