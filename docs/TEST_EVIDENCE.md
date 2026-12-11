@@ -8,8 +8,10 @@
 | Viewport dan akses | Semua bab ditangkap di 1440 dan 390 piksel. Pembuka juga diuji di 768 dan 1920 piksel. Tautan bab dapat diaktifkan lewat keyboard. Mode ringan diuji dengan preferensi gerak, WebGL tidak tersedia, konteks hilang, dan JavaScript dimatikan. |
 | Simulator dan konfirmasi | Chrome mengubah industri, merender 14 bangunan, dan menghitung pertumbuhan yang dituju. Pendaftaran dari simulator membawa sektor pilihan, menunggu konfirmasi dan menyimpan target omzet serta selisih outlet. Data dibaca kembali melalui API dan seusai reload. |
 | Regresi visual | Empat tangkapan checkout dasar di `.wrangler/cinematic-evidence/before`. Tangkapan kandidat dan simulator di `.wrangler/cinematic-evidence/screenshots`. Rekaman asli Chrome ada pada `scroll-desktop.webm` dan `scroll-mobile.webm`. |
-| Rust dan performa | 51 tes unit Rust lulus. Laporan browser tersimpan sebagai `browser-results.json` dan `performance.json`. [Anggaran performa](PERFORMANCE_BUDGET.md) |
-| Penerapan sistem | Kandidat mengikuti jalur staging privat. Penerapan Worker ke produksi menunggu persetujuan rilis. |
+| Regresi dan performa | 51 tes unit Rust dan 25 grup P0 lulus. Regresi mencakup CMS, perangkat ganda, kasir offline, stok, pembelian, biaya, webhook dan pemulihan D1. [Anggaran performa](PERFORMANCE_BUDGET.md) |
+| Staging privat | Cloudflare Browser Run mengonfirmasi akses anonim ditutup, adegan WebGL yang sama berpindah 1 → 4 → 1 outlet, dan browser 390 piksel memakai mode ringan. Pendaftaran minimarket dan simpan target dari simulator lulus setelah konfirmasi eksplisit. |
+
+Staging privat menguji commit `796e5800dddd70f399508d59b39786e20b5aa58d`, Worker `998ebbdc-478d-4751-939f-fc8a8035cd73` dan skema `0024_cinematic_journey.sql` dengan akun sintetis pada 11 Desember 2026 WIB. Penerapan ke produksi menunggu persetujuan rilis.
 
 Artefak visual disimpan secara lokal karena merekam viewport aktual. Uji lengkap dijalankan melalui `npm run test:p0`. `tests/e2e/cinematic_journey.mjs` menghasilkan bukti bila `KARSA_CINEMATIC_EVIDENCE` diatur. Set `KARSA_SCREENSHOTS` untuk menghasilkan gambar mode tanpa JavaScript dari uji situs publik.
 
