@@ -1,5 +1,20 @@
 # Bukti penerimaan New System POS
 
+## Staging baseline kondisi usaha, laba, dan retensi pada 11 Desember 2026 WIB
+
+Staging privat `staging-pos.newsystem.space` menjalankan versi gratis 0.12.0 pada commit `ab909d7ab1d627db69406fee54438f04e16a0f1f`, Worker `47dda4dc-bf67-4c50-ab24-3b390fc48961`, dan skema D1 `0022_growth_business_baseline.sql`. Backup Time Travel staging diambil sebelum migrasi.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Baseline kondisi usaha | PASS · Rentang 30 hari lengkap WIB, batas 10 transaksi pada sedikitnya 5 hari, penyimpanan serentak, akses pemilik, dan isolasi usaha. Snapshot awal dan catatan pemilik tersimpan saat retur serta pembalikan biaya mengubah kondisi terkini. |
+| Target laba operasional | PASS · HPP atau biaya yang belum cukup membuat hasil belum bisa dihitung. Laba negatif tetap tercatat sebagai angka. Retur dan pembalikan biaya memperbarui hasil, sedangkan arsip mempertahankan bukti pencapaian pertama. |
+| Target retensi pelanggan | PASS · Pelanggan yang kembali dihitung satu kali per profil. Periode pembanding, batas kecukupan, 0% terverifikasi, dan pengecualian penjualan yang diretur penuh diuji. |
+| Chrome 390 piksel | PASS lokal dan staging · Simpan baseline, masukkan target persentase dengan desimal koma, buka arsip bukti laba, dan lihat retensi di menu Pelanggan. |
+| Build, migrasi, dan regresi | PASS · 13 tes Rust pada domain dan SSR, 23 grup P0 lokal, serta 10 grup staging. Regresi mencakup Naik Kelas, POS multi-perangkat, CMS, offline, retail, biaya dan stok opname. OpenAPI memuat 99 operasi. |
+| Status rilis | Kandidat lulus staging. Saat verifikasi, produksi sehat pada versi gratis 0.12.0 dengan skema `0021_growth_progression.sql`. Rilis kandidat menunggu otorisasi produksi. |
+
+Laporan operator tersedia di `.wrangler/growth-business-exact-p0.log`, `.wrangler/qa/staging/growth-business-acceptance.log`, dan `.wrangler/qa/staging/growth-business-regression.log`. [Cara kerja Naik Kelas](GROWTH_ENGINE.md)
+
 ## Produksi Naik Kelas pada 11 Desember 2026 WIB
 
 Versi gratis 0.12.0 di `pos.newsystem.space` melayani seluruh trafik melalui Worker `06179f5b-96a6-4835-916a-f2cee052aa2c`. Aplikasi memakai build staging `70e061151a36e69ffd355fe55c6d27a6e3de957b` dengan skema `0021_growth_progression.sql`.
