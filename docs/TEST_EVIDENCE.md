@@ -1,5 +1,18 @@
 # Bukti penerimaan New System POS
 
+## Produksi Naik Kelas pada 11 Desember 2026 WIB
+
+Versi gratis 0.12.0 di `pos.newsystem.space` melayani seluruh trafik melalui Worker `06179f5b-96a6-4835-916a-f2cee052aa2c`. Aplikasi memakai build staging `70e061151a36e69ffd355fe55c6d27a6e3de957b` dengan skema `0021_growth_progression.sql`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Cadangan dan migrasi D1 | PASS · Bookmark dan ekspor privat dibuat sebelum migrasi. Checksum dan uji pulih di memori memverifikasi jumlah baris 70 tabel lama, integritas, dan tanggal pencapaian Starter. Pemeriksaan produksi menemukan keempat tabel baru dan riwayat Starter yang cocok dengan ledger First Sale. |
+| Halaman produksi | PASS · Chrome 390 piksel membuka panduan level dan misi lalu menuju login Naik Kelas. Empat operasi API baru tersedia di OpenAPI dan akses anonim ditolak. Lima aset POS dan OCR cocok dengan staging. |
+| Versi gratis | PASS · Harga dialihkan ke halaman gratis. Konfigurasi Google Picker, metode Growth Score, serta pengaturan pengajuan kemitraan cocok dengan produksi sebelum rilis. |
+| Alur pemilik usaha | PASS di staging · Uji ulang mencakup pembanding margin, perubahan saldo kas, retur, arsip, level, dan deduplikasi XP. Smoke produksi memeriksa halaman dan akses anonim serta membaca skema. |
+
+Worker sebelum rilis adalah `e321f799-8bdd-4094-99ed-65a11a88f2b0`. Cadangan dan bukti terperinci tersimpan privat. [Naik Kelas](https://pos.newsystem.space/app/growth) · [Panduan Growth](GROWTH_ENGINE.md)
+
 ## Kandidat Naik Kelas pada 11 Desember 2026 WIB
 
 Staging privat `staging-pos.newsystem.space` menjalankan commit `70e061151a36e69ffd355fe55c6d27a6e3de957b`, Worker `0cc1b63d-9f72-407d-88f9-dbfdd134cfb1`, dan skema D1 `0021_growth_progression.sql`. Backup Time Travel diambil sebelum migrasi staging. Kandidat menggunakan versi gratis 0.12.0.
@@ -10,7 +23,7 @@ Staging privat `staging-pos.newsystem.space` menjalankan commit `70e061151a36e69
 | Level dan misi | PASS · Tes Rust menguji keenam tahap dan kriteria sektor. Tes API memverifikasi kenaikan ke Builder, penurunan hasil saat ini ke Starter setelah retur, riwayat yang tetap tersimpan, serta XP tunggal saat verifikasi berjalan bersamaan. |
 | Chrome seluler | PASS · Pemilik membuka level dan misi, memasukkan margin berdesimal koma, melihat bukti pencapaian, dan membuka arsip target. |
 | Regresi | PASS · 22 grup P0 lokal dan 9 grup staging, termasuk profil lama, omzet, offline, stok opname, biaya, CMS, Growth Score serta izin kemitraan. OpenAPI memuat 93 operasi. |
-| Rilis | Kandidat tersedia di staging privat. Produksi menyajikan rilis gratis dengan skema 0020 dan rilis kandidat ke produksi mengikuti persetujuan tersendiri. |
+| Rilis | Saat penerimaan, kandidat berada di staging privat dan produksi memakai skema 0020. Rilis kandidat dicatat pada bagian produksi di atas. |
 
 Laporan operator tersedia di `.wrangler/growth-progression-exact-p0.log`, `.wrangler/qa/staging/growth-progression-acceptance.log` dan `.wrangler/qa/staging/growth-progression-regression.log`. [Cara kerja Naik Kelas](GROWTH_ENGINE.md)
 
