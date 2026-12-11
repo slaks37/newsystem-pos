@@ -78,9 +78,9 @@ PASS · Kandidat 0.12.0 di `c3af568` tersedia pada staging privat. P0 lokal lulu
 Retail Umum dan Minimarket, impor katalog, penerimaan pemasok dan CRM telah terbit pada versi gratis 0.12.0. Google Picker aktif di produksi. Pilihan banyak foto mengisi draf nama produk dari nama file. [Alur Retail, Pemasok, dan Pelanggan](RETAIL_OPERATIONS.md)
 
 1. Tutup alur sektor melalui bukti transaksi dan rekonsiliasi. Prioritaskan penyiapan outlet/staf serta varian dan satuan retail, lalu pesanan F&B, status laundry, pekerjaan carwash dan jadwal salon.
-2. Kandidat Growth Score mencakup enam dimensi, versi metode, cakupan, sumber bukti, riwayat skor, dan indikator pelanggan. Target margin dan kas, baseline operasional lengkap, level lanjutan serta misi dan XP lanjutan masih tercatat di roadmap. [Growth Engine](GROWTH_ENGINE.md)
+2. Growth Score telah terbit dan mencakup enam dimensi, versi metode, cakupan, sumber bukti, riwayat skor, dan indikator pelanggan. Target margin dan kas, baseline operasional lengkap, level lanjutan serta misi dan XP lanjutan masih tercatat di roadmap. [Growth Engine](GROWTH_ENGINE.md)
 3. Perluas editor CMS, Academy dan admin. Jadikan revisi artikel yang disetujui sebagai snapshot terpisah dan uji penjadwalan. Tambahkan analitik aktivasi yang memisahkan demo dari penjualan riil.
-4. Kandidat kemitraan menyediakan pengajuan, penugasan peninjau, persetujuan per kasus, dan audit. Pembukaan intake eksternal, dokumen legal, persetujuan investasi dan transfer modal mengikuti otorisasi terpisah. [Alur Kemitraan](INVESTMENT_WORKFLOW.md)
+4. Pengajuan kemitraan aktif di produksi, dengan penugasan peninjau, persetujuan per kasus, dan audit. Layanan investasi eksternal, dokumen legal, persetujuan investasi dan transfer modal mengikuti otorisasi terpisah. [Alur Kemitraan](INVESTMENT_WORKFLOW.md)
 5. Ukur kuota dan beban, verifikasi perangkat fisik dan klien MCP pihak ketiga, lalu siapkan keputusan rilis pada commit yang diuji.
 
 Gunakan `git log origin/codex/pos-free..HEAD` dan `git diff --stat origin/codex/pos-free...HEAD` untuk meninjau berkas tiap milestone. Mulai sesi berikutnya dari kandidat ini, bukti pengujian dan daftar kelanjutan di atas.

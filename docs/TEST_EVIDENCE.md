@@ -1,5 +1,19 @@
 # Bukti penerimaan New System POS
 
+## Produksi Growth Score dan kemitraan pada 11 Desember 2026 WIB
+
+Versi gratis 0.12.0 di `pos.newsystem.space` melayani 100% trafik melalui Worker `e321f799-8bdd-4094-99ed-65a11a88f2b0`. Aplikasi memakai commit yang diuji di staging `f0bb10e2108d56e1850a540d9763bb7859890842`, dengan skema D1 `0020_partnership_intake.sql`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Cadangan dan migrasi | PASS · Bookmark Time Travel dan ekspor privat dibuat sebelum migrasi. Checksum diverifikasi. Simulasi pemulihan di memori menjaga jumlah baris 62 tabel yang ada, integritas SQLite, dan foreign key. Migrasi 0019–0020 terpasang. |
+| Growth Score | PASS · Metode publik versi 1 menampilkan enam dimensi. Chrome 390 px membuka metodologi dan tautan ke Naik Kelas. Konsol Admin dan Studio menyajikan halaman login platform. |
+| Pengajuan kemitraan | PASS · Variabel Worker aktif pada versi yang menerima seluruh trafik. Tautan pengajuan membuka login POS. Akses anonim ke API pemilik, admin, Studio, dan peninjau ditolak. Konsol platform mengirim noindex dan no-store. |
+| Versi gratis dan Google Drive | PASS · Redirect harga menuju penjelasan model gratis. Setelan Google Picker cocok dengan versi sebelumnya. Lima aset POS dan OCR cocok dengan kandidat di staging. |
+| Uji alur masuk dan penelaahan | Skenario pengajuan, peninjauan, pencabutan, snapshot, dan persetujuan editorial menggunakan akun sintetis di staging. Smoke produksi mencakup rute publik, halaman login, pengaturan Worker, kesehatan D1, dan penjagaan akses anonim. |
+
+Versi Worker sebelum rilis adalah `8ee69df7-24dd-4c04-a1ed-7dbf4dfdc9af`. Laporan verifikasi dan cadangan berada pada penyimpanan privat operator. [Metode Growth Score](https://pos.newsystem.space/growth/score) · [Pengajuan kemitraan](https://pos.newsystem.space/partnership) · [Alur Kemitraan](INVESTMENT_WORKFLOW.md)
+
 ## Google Picker produksi pada 10 Desember 2026 WIB
 
 Versi gratis 0.12.0 di `pos.newsystem.space` memakai Worker `8ee69df7-24dd-4c04-a1ed-7dbf4dfdc9af`, commit `198f1785d6ac02496df55a6dfc881d68c1ac5284` dan skema `0018_customers_receivables.sql`.
@@ -19,7 +33,7 @@ Staging privat memakai Worker `61b8539e-07a2-4622-a396-83e77c008a76` dan sandbox
 | CMS dan aturan skor | PASS lokal dan staging · Draf panduan privat, revisi terbit bertahan selama penyuntingan, persetujuan aturan memerlukan akun lain dan hanya pemilik platform dapat menerbitkan. Chrome staging membuka enam dimensi, menjalankan dua simulasi, membuka formulir CMS, dan memeriksa versi metode publik. |
 | Kemitraan | PASS lokal dan staging · Dua merchant dan dua kasus terisolasi. Peninjau membaca agregat setelah izin per kategori. Pencabutan dan penarikan menghentikan akses dan menyimpan jejak audit. Chrome menguji navigasi POS, indikator pelanggan dan konsol peninjau. |
 | Legacy dan pengaturan intake | PASS pada sandbox · Akun lama masuk dengan MFA, saldo dan stok cocok, audit lama tetap terbaca. Permintaan draf baru menghasilkan 403 dengan toggle default. |
-| Status publik | Produksi memakai rilis Google Picker. Growth Score dan pengajuan kemitraan menunggu persetujuan rilis. Pembukaan intake eksternal mengikuti persetujuan bisnis dan legal. |
+| Status publik | Saat uji kandidat, produksi memakai rilis Google Picker. Rilis Growth Score dan pembukaan pengajuan kemudian dicatat pada bagian produksi di atas. |
 
 Seluruh 19 grup staging lulus, termasuk Chrome POS, dua perangkat, antrean offline, kontrak SDK, dan retry webhook staging ke sandbox. Laporan operator tersimpan di `.wrangler/growth-p0-f0bb10e.log` dan `.wrangler/qa/staging/growth-acceptance.log`. [Growth Engine](GROWTH_ENGINE.md) · [Alur Kemitraan](INVESTMENT_WORKFLOW.md)
 
