@@ -1,5 +1,18 @@
 # Bukti penerimaan New System POS
 
+## Beranda Growth sinematik
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| Perjalanan 3D | Chrome mengamati satu adegan yang sama sepanjang 10 bab. Outlet terhitung 1 pada pembuka dan 4 pada Expander, lalu kembali menjadi 1 saat scroll dibalik. |
+| Viewport dan akses | Semua bab ditangkap di 1440 dan 390 piksel. Pembuka juga diuji di 768 dan 1920 piksel. Tautan bab dapat diaktifkan lewat keyboard. Mode ringan diuji dengan preferensi gerak, WebGL tidak tersedia, konteks hilang, dan JavaScript dimatikan. |
+| Simulator dan konfirmasi | Chrome mengubah industri, merender 14 bangunan, dan menghitung pertumbuhan yang dituju. Pendaftaran dari simulator membawa sektor pilihan, menunggu konfirmasi dan menyimpan target omzet serta selisih outlet. Data dibaca kembali melalui API dan seusai reload. |
+| Regresi visual | Empat tangkapan checkout dasar di `.wrangler/cinematic-evidence/before`. Tangkapan kandidat dan simulator di `.wrangler/cinematic-evidence/screenshots`. Rekaman asli Chrome ada pada `scroll-desktop.webm` dan `scroll-mobile.webm`. |
+| Rust dan performa | 51 tes unit Rust lulus. Laporan browser tersimpan sebagai `browser-results.json` dan `performance.json`. [Anggaran performa](PERFORMANCE_BUDGET.md) |
+| Penerapan sistem | Kandidat mengikuti jalur staging privat. Penerapan Worker ke produksi menunggu persetujuan rilis. |
+
+Artefak visual disimpan secara lokal karena merekam viewport aktual. Uji lengkap dijalankan melalui `npm run test:p0`. `tests/e2e/cinematic_journey.mjs` menghasilkan bukti bila `KARSA_CINEMATIC_EVIDENCE` diatur. Set `KARSA_SCREENSHOTS` untuk menghasilkan gambar mode tanpa JavaScript dari uji situs publik.
+
 ## Verifikasi HTTPS dan target operasional produksi pada 11 Desember 2026 WIB
 
 Chrome melalui Cloudflare membuka `pos.newsystem.space` dengan Worker produksi `e236cf9d-91af-42e7-ae73-23a1f320c58d`. HTTP 200 dan TLS tervalidasi dari jaringan di Jakarta, Singapura, dan Buffalo. Health produksi mengonfirmasi D1 terhubung, versi 0.12.0, dan skema 0023. [Pengukuran HTTPS publik](https://api.globalping.io/v1/measurements/2yBOYPny0cYv9ZpY900021fL4)

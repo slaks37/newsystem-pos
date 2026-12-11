@@ -23,3 +23,9 @@ Inspired by the precision and clarity of Stripe, Linear, and Square — tailored
 Palet publik memakai Growth Yellow `#FFC800`, Ink `#111111`, Paper `#FFFDF4`, Surface `#F7F6F0`, Secondary Text `#5B5B52`, Success `#0E7A4A` dan Alert `#E8321E`. Fraunces dipakai sebagai judul editorial dan Plus Jakarta Sans sebagai teks antarmuka. Font lokal memiliki fallback sistem. Pemisahan warna status kasir mengikuti konvensi aplikasi yang ada. Angka Rupiah menggunakan tabular numerals.
 
 Beranda memakai tipografi besar, foto dokumenter, ruang kosong yang cukup, satu bidang gelap dan garis kuning di CTA utama. Menu, FAQ dan tautan bekerja dengan HTML awal. Transisi kecil pada tombol mengikuti preferensi reduced motion. Foto diri, hak cipta dan rincian font tercatat di [kredit aset](../apps/web/static/site/ASSETS.md).
+
+## Beranda Growth sinematik
+
+Komposisi mengikuti standar Bold Business OS dengan warna kertas hangat `#FFFAF0`, garis pemisah `#E8DECE`, hijau `#28513C`, dan aksen Growth Yellow `#FFC800`. Fraunces membentuk hierarki cerita. Plus Jakarta Sans dipakai pada kontrol, data, dan teks. Bentuk visual diorama berasal dari material kayu, kanopi, beton, keramik, dan logam. Perjalanan berlangsung melalui satu kedai dan berkembang menjadi kawasan.
+
+Desktop memakai teks editorial di sebelah bidang 3D. Ponsel memakai bidang vertikal dan teks di bawahnya, dengan tautan bab yang bisa digeser. Kontrol memakai area sentuh sekitar 44 piksel, fokus terlihat, dan teks atau ikon mendampingi warna. Saat perender dimatikan, poster di setiap bab menggantikan bidang 3D. CTA akun tetap terlihat di kepala halaman. [Storyboard](STORYBOARD.md) · [Manifest aset](3D_ASSET_MANIFEST.md)

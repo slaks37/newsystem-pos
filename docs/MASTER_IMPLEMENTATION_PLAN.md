@@ -84,3 +84,9 @@ Retail Umum dan Minimarket, impor katalog, penerimaan pemasok dan CRM telah terb
 5. Ukur kuota dan beban, verifikasi perangkat fisik dan klien MCP pihak ketiga, lalu siapkan keputusan rilis pada commit yang diuji.
 
 Gunakan `git log origin/codex/pos-free..HEAD` dan `git diff --stat origin/codex/pos-free...HEAD` untuk meninjau berkas tiap milestone. Mulai sesi berikutnya dari kandidat ini, bukti pengujian dan daftar kelanjutan di atas.
+
+## Growth sinematik · kandidat situs publik
+
+Cabang `codex/cinematic-business-growth-website` berangkat dari basis `9a6988b`. Fase audit menangkap empat viewport dari beranda lama. Storyboard, model asli dan poster mengubah satu kedai menjadi kawasan usaha. Timeline, UI ponsel, simulator, Content Studio dan pengukuran telah masuk ke jalur produk yang ada. Tutorial, kalkulator dan halaman produk tetap dapat ditemukan melalui HTML dan sitemap.
+
+Bukti kandidat dicatat di [Bukti pengujian](TEST_EVIDENCE.md#beranda-growth-sinematik). Sebelum produksi, gunakan revisi Git yang persis sama untuk build, dry run dan staging. Jadwal publikasi konten oleh Content Studio berbeda dari penerapan Worker ke domain produksi. Penerapan produksi untuk kandidat ini memerlukan persetujuan rilis tersendiri.
