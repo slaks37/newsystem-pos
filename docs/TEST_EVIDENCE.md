@@ -1,5 +1,18 @@
 # Bukti penerimaan New System POS
 
+## Produksi baseline kondisi usaha, laba, dan retensi pada 11 Desember 2026 WIB
+
+Versi gratis 0.12.0 di `pos.newsystem.space` melayani seluruh trafik melalui Worker `b917229b-9cb5-46b8-8c2f-a20806503f59`. Produksi memakai commit yang lulus staging `ab909d7ab1d627db69406fee54438f04e16a0f1f` dan skema D1 `0022_growth_business_baseline.sql`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Cadangan dan migrasi D1 | PASS · Bookmark dan ekspor privat diambil sebelum migrasi. Checksum cocok. Pemulihan di memori dan simulasi migrasi mempertahankan skema serta isi seluruh 74 tabel lama. Integritas dan foreign key lulus. Produksi mencatat 77 tabel serta empat trigger imutabilitas baru. |
+| Kesehatan, aset, dan akses | PASS · HTTPS dan D1 sehat. Enam operasi Growth baru sesuai OpenAPI dan menolak akses anonim. Lima aset POS dan OCR cocok dengan staging. Chrome 390 piksel membuka panduan Growth dan layar masuk Naik Kelas. |
+| Versi gratis dan konfigurasi | PASS · `/pricing` mengarah ke `/why-free`. Konfigurasi Picker, metode Growth Score, pengaturan pengajuan kemitraan, binding Worker dan nama rahasia cocok dengan versi sebelumnya. |
+| Alur pemilik usaha | PASS di staging · Penyimpanan baseline, pengukuran laba dan retensi, serta arsip bukti diuji dengan data sintetis. Smoke produksi memeriksa rute publik, akses API, aset dan skema aktif. |
+
+Worker sebelum rilis adalah `06179f5b-96a6-4835-916a-f2cee052aa2c`. Cadangan dan laporan operator tersimpan privat. [Naik Kelas](https://pos.newsystem.space/app/growth) · [Panduan Growth](GROWTH_ENGINE.md)
+
 ## Staging baseline kondisi usaha, laba, dan retensi pada 11 Desember 2026 WIB
 
 Staging privat `staging-pos.newsystem.space` menjalankan versi gratis 0.12.0 pada commit `ab909d7ab1d627db69406fee54438f04e16a0f1f`, Worker `47dda4dc-bf67-4c50-ab24-3b390fc48961`, dan skema D1 `0022_growth_business_baseline.sql`. Backup Time Travel staging diambil sebelum migrasi.
@@ -11,7 +24,7 @@ Staging privat `staging-pos.newsystem.space` menjalankan versi gratis 0.12.0 pad
 | Target retensi pelanggan | PASS · Pelanggan yang kembali dihitung satu kali per profil. Periode pembanding, batas kecukupan, 0% terverifikasi, dan pengecualian penjualan yang diretur penuh diuji. |
 | Chrome 390 piksel | PASS lokal dan staging · Simpan baseline, masukkan target persentase dengan desimal koma, buka arsip bukti laba, dan lihat retensi di menu Pelanggan. |
 | Build, migrasi, dan regresi | PASS · 13 tes Rust pada domain dan SSR, 23 grup P0 lokal, serta 10 grup staging. Regresi mencakup Naik Kelas, POS multi-perangkat, CMS, offline, retail, biaya dan stok opname. OpenAPI memuat 99 operasi. |
-| Status rilis | Kandidat lulus staging. Saat verifikasi, produksi sehat pada versi gratis 0.12.0 dengan skema `0021_growth_progression.sql`. Rilis kandidat menunggu otorisasi produksi. |
+| Status rilis | Kandidat lulus staging. Saat verifikasi, produksi sehat pada versi gratis 0.12.0 dengan skema `0021_growth_progression.sql`. Rilis kandidat tercatat pada bagian produksi di atas. |
 
 Laporan operator tersedia di `.wrangler/growth-business-exact-p0.log`, `.wrangler/qa/staging/growth-business-acceptance.log`, dan `.wrangler/qa/staging/growth-business-regression.log`. [Cara kerja Naik Kelas](GROWTH_ENGINE.md)
 
