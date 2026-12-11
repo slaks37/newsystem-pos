@@ -1,5 +1,18 @@
 # Bukti penerimaan New System POS
 
+## Produksi target operasional pada 11 Desember 2026 WIB
+
+Worker `e236cf9d-91af-42e7-ae73-23a1f320c58d` aktif untuk 100% trafik domain `pos.newsystem.space` di Cloudflare. Rilis memakai versi gratis 0.12.0, commit staging `308f73a008b7dfa6f4023f39cce3195bb0b74ede`, dan skema D1 `0023_growth_operations.sql`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Cadangan dan migrasi D1 | PASS · Bookmark dan ekspor privat diambil sebelum migrasi. Checksum cocok. Pemulihan dan simulasi mempertahankan isi 77 tabel lama. Produksi mencatat 79 tabel, kolom penempatan outlet, dan dua pelajaran Academy terbit. |
+| Aktivasi di Cloudflare | PASS · Worker, tag commit, rute domain, binding produksi, dan nama rahasia diperiksa. Paket WASM dry run cocok dengan kandidat staging. |
+| Login, materi dan versi gratis | PASS pada salinan produksi terisolasi · Chrome 390 piksel membuka login Naik Kelas dan Pelatihan. Dua pelajaran terbaca. Tujuh operasi baru menolak akses anonim, lima aset cocok dengan build, dan halaman harga dialihkan ke penjelasan versi gratis. |
+| HTTPS publik | Pemeriksaan dari lingkungan operator timeout sebelum dan sesudah rilis. Status aktivasi Worker dan skema diverifikasi lewat Cloudflare. Alur lengkap dengan data sintetis lulus di staging. |
+
+Worker sebelumnya adalah `b917229b-9cb5-46b8-8c2f-a20806503f59`. Cadangan dan laporan operator tersimpan privat. [Naik Kelas](https://pos.newsystem.space/app/growth) · [Panduan target operasional](GROWTH_ENGINE.md#target-ekspansi-outlet-akurasi-stok-dan-pelatihan-tim)
+
 ## Staging target operasional pada 11 Desember 2026 WIB
 
 Staging privat `staging-pos.newsystem.space` menjalankan versi gratis 0.12.0 pada commit `308f73a008b7dfa6f4023f39cce3195bb0b74ede`, Worker `e4762fd3-8018-4c1f-967f-e7247f599226`, dan skema D1 `0023_growth_operations.sql`. Bookmark Time Travel diambil sebelum migrasi staging.
@@ -11,7 +24,7 @@ Staging privat `staging-pos.newsystem.space` menjalankan versi gratis 0.12.0 pad
 | Pelatihan tim | PASS · Dua pelajaran Academy tersedia di staging. Staf cabang mengirim kuis dari POS dan kelulusan masuk ke target. Pengulangan kuis dan kelulusan beberapa modul tetap dihitung satu kali per staf. Migrasi mempertahankan kelulusan lama yang masih tercatat. |
 | Chrome 390 piksel | PASS · Buat outlet, pilih penempatan staf, masukkan target persentase berdesimal koma, selesaikan kuis, dan buka bukti di arsip. Regresi target omzet dan sinkronisasi offline lulus dengan label formulir yang berbeda. |
 | Build dan regresi | PASS · 14 tes Rust pada domain dan SSR, 24 grup P0 lokal, 10 grup staging, dan 106 operasi OpenAPI. |
-| Status rilis | Kandidat lulus staging. Produksi terverifikasi masih sehat pada versi gratis 0.12.0 dengan skema `0022_growth_business_baseline.sql`. Rilis kandidat menunggu otorisasi produksi. |
+| Status rilis | Kandidat lulus staging. Produksi terverifikasi masih sehat pada versi gratis 0.12.0 dengan skema `0022_growth_business_baseline.sql`. Rilis kandidat tercatat pada bagian produksi di atas. |
 
 Laporan operator tersedia di `.wrangler/growth-operations-final-p0.log`, `.wrangler/qa/staging/growth-operations-final-acceptance.log`, dan `.wrangler/qa/staging/growth-operations-final-regression.log`. [Panduan target operasional](GROWTH_ENGINE.md#target-ekspansi-outlet-akurasi-stok-dan-pelatihan-tim)
 
