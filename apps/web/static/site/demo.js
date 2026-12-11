@@ -1,4 +1,8 @@
 (() => {
+  let started = false;
+  function measure(event) {
+    import('/site/journey/analytics.js').then(({trackJourney}) => trackJourney(event)).catch(() => {});
+  }
   const productsBySector = {
     food: [['Es Kopi Susu', 25000n], ['Roti Bakar', 18000n], ['Nasi Ayam', 32000n]],
     retail: [['Semen Merek A 50 kg', 68000n], ['Semen Merek B 50 kg', 64000n], ['Pipa PVC 1 inci', 45000n]],
@@ -65,6 +69,10 @@
   }
 
   function adjust(index, delta, focusAction) {
+    if (!started) {
+      started = true;
+      measure('demo_started');
+    }
     const next = Math.max(0, Math.min(99, (quantities.get(index) ?? 0) + delta));
     if (next === 0) quantities.delete(index);
     else quantities.set(index, next);
@@ -118,6 +126,7 @@
     renderCart();
     message.textContent = 'Simulasi transaksi pertamamu berhasil.';
     id('receipt-title').focus();
+    measure('demo_completed');
   });
 
   renderProducts();

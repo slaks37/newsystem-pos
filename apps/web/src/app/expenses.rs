@@ -33,7 +33,7 @@ fn category_label(category: ExpenseCategory) -> &'static str {
         .unwrap_or("Lainnya")
 }
 
-fn today_wib() -> String {
+pub(super) fn today_wib() -> String {
     const WIB_OFFSET_MS: f64 = 7.0 * 60.0 * 60.0 * 1000.0;
     let local = js_sys::Date::new(&(js_sys::Date::now() + WIB_OFFSET_MS).into());
     local

@@ -26,6 +26,7 @@ web-sys = { workspace = true, features = [
     "Window",
     "Document",
     "Location",
+    "Storage",
     "Navigator",
     "WebSocket",
     "MessageEvent",

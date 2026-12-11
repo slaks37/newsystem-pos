@@ -10,6 +10,7 @@ if (!['staging', 'sandbox'].includes(environment) || !/^[0-9a-f]{40}$/.test(revi
   process.exit(2);
 }
 const checks = {
+  "cinematic-journey": ["node", "tests/e2e/cinematic_journey.mjs"],
   "growth-public-browser": ["node", "tests/e2e/growth_public.mjs"],
   'growth-progression': ['node', 'tests/integration/growth_progression.mjs'],
   'growth-business': ['node', 'tests/integration/growth_business.mjs'],

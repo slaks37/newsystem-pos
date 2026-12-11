@@ -565,3 +565,26 @@ pub async fn archive_growth_target(token: &str, id: &str) -> Result<(), ApiError
     send_json::<(), serde_json::Value>("POST", &path, Some(token), None).await?;
     Ok(())
 }
+
+pub(crate) async fn record_signup_start() {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let navigator = window.navigator();
+    let privacy =
+        |name| js_sys::Reflect::get(&navigator, &wasm_bindgen::JsValue::from_str(name)).ok();
+    if privacy("globalPrivacyControl").and_then(|value| value.as_bool()) == Some(true)
+        || privacy("doNotTrack")
+            .and_then(|value| value.as_string())
+            .as_deref()
+            == Some("1")
+    {
+        return;
+    }
+    if let Ok(request) = gloo_net::http::Request::post("/api/v1/public/journey-events")
+        .header("Content-Type", "application/json")
+        .body(r#"{"event":"signup_started"}"#)
+    {
+        let _ = request.send().await;
+    }
+}

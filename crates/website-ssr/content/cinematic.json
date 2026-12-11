@@ -1,0 +1,199 @@
+{
+  "chapters": [
+    {
+      "scene": "beginning",
+      "nav": "Awal perjalanan",
+      "eyebrow": "Perjalanan usaha",
+      "title": "Semua bisnis besar pernah dimulai dari kecil.",
+      "copy": "Satu toko. Satu pelanggan. Satu mimpi yang ingin kamu wujudkan.",
+      "secondary": {
+        "label": "Jelajahi Perjalanan",
+        "path": "#bab-starter"
+      },
+      "note": "Aplikasi kasir gratis. Tanpa biaya langganan.",
+      "alt": "Diorama kedai Kopi Mula dengan kanopi kuning, dua meja teras, dan seorang pelanggan.",
+      "poster": "beginning",
+      "subtitle": "Mari kita mulai perjalananmu."
+    },
+    {
+      "scene": "starter",
+      "nav": "Starter",
+      "eyebrow": "Level 01 · Starter",
+      "title": "Kamu fokus berjualan. Kami bantu mengurus sistemnya.",
+      "copy": "Layani pelanggan pertama. Kelola transaksi, produk, stok, dan pelanggan dari satu tempat.",
+      "primary": {
+        "label": "Coba transaksi demo",
+        "path": "/demo"
+      },
+      "alt": "Potongan interior kedai yang sama, dengan mesin kopi, rak persediaan, terminal kasir, dan pelanggan.",
+      "poster": "starter",
+      "achievement": "first_sale",
+      "focus": "equipment"
+    },
+    {
+      "scene": "builder",
+      "nav": "Builder",
+      "eyebrow": "Level 02 · Builder",
+      "title": "Jangan hanya tahu berapa yang kamu jual.",
+      "copy": "Hubungkan penjualan, HPP, persediaan, dan biaya untuk melihat laba usahamu.",
+      "metrics": [
+        {
+          "label": "Omzet bulanan",
+          "value": "Rp50.000.000"
+        },
+        {
+          "label": "Laba kotor",
+          "value": "Rp18.000.000"
+        },
+        {
+          "label": "Margin kotor",
+          "value": "36%"
+        }
+      ],
+      "primary": {
+        "label": "Hitung HPP",
+        "path": "/tools/kalkulator-hpp"
+      },
+      "alt": "Atap kedai terangkat dan panel kasir, stok, serta HPP terlihat di atas interior.",
+      "poster": "builder",
+      "focus": "equipment",
+      "subtitle": "Pahami berapa yang kamu hasilkan.",
+      "note": "Bisnis yang baik dimulai dari keputusan yang lebih baik."
+    },
+    {
+      "scene": "grower",
+      "nav": "Grower",
+      "eyebrow": "Level 03 · Grower",
+      "title": "Impian besar dimulai dari misi kecil.",
+      "copy": "Mulai dari HPP, pencatatan rutin, stok yang lebih rapi, dan pelanggan yang kembali.",
+      "metrics": [
+        {
+          "label": "Misi selesai",
+          "value": "3 dari 5"
+        },
+        {
+          "label": "XP contoh",
+          "value": "+150"
+        }
+      ],
+      "note": "Level bisnis memakai bukti operasional dan keuangan.",
+      "primary": {
+        "label": "Kenali misi usaha",
+        "path": "/growth/missions"
+      },
+      "alt": "Jalur emas di depan kedai dengan penanda misi dan medali HPP.",
+      "poster": "grower",
+      "achievement": "thirty_days",
+      "focus": "milestone"
+    },
+    {
+      "scene": "scaler",
+      "nav": "Scaler",
+      "eyebrow": "Level 04 · Scaler",
+      "title": "Rp50 juta hari ini.",
+      "copy": "Bangun tim, jaga arus kas, dan rapikan operasional saat usaha bertambah besar.",
+      "metrics": [
+        {
+          "label": "Target omzet bulanan",
+          "value": "Rp50 juta → Rp100 juta"
+        },
+        {
+          "label": "Sasaran berikutnya",
+          "value": "Rp100 juta → Rp200 juta"
+        }
+      ],
+      "note": "Contoh sasaran perencanaan. Hasil tiap usaha bergantung pada kondisi dan keputusan pemilik.",
+      "alt": "Kedai Kopi Mula bertambah ruang, tempat duduk, rak persediaan, dan staf.",
+      "poster": "scaler",
+      "achievement": "team_builder",
+      "subtitle": "Seberapa jauh kamu bisa melangkah besok?"
+    },
+    {
+      "scene": "expander",
+      "nav": "Expander",
+      "eyebrow": "Level 05 · Expander",
+      "title": "Dari satu toko menjadi sebuah brand.",
+      "copy": "Saat tim, margin, dan kas siap, kelola cabang bersama dalam satu POS gratis.",
+      "metrics": [
+        {
+          "label": "Contoh ekspansi",
+          "value": "1 → 2 → 4 outlet"
+        }
+      ],
+      "note": "Bertambah cabang bukan berarti bertambah biaya langganan.",
+      "primary": {
+        "label": "Pelajari pengelolaan outlet",
+        "path": "/features/multi-outlet"
+      },
+      "alt": "Empat kedai Kopi Mula terhubung jalan dan jalur data ke tempat usaha pertama.",
+      "poster": "expander",
+      "camera": "wide",
+      "achievement": "multi_outlet"
+    },
+    {
+      "scene": "academy",
+      "nav": "Academy",
+      "eyebrow": "Business Academy",
+      "title": "Bisnis tumbuh ketika pengusahanya tumbuh.",
+      "copy": "Pelajari keuangan, pemasaran, stok, tim, ekspansi, dan pemanfaatan AI lewat materi praktis.",
+      "primary": {
+        "label": "Mulai belajar gratis",
+        "path": "/learn"
+      },
+      "alt": "Gedung Academy dengan buku dan jalur belajar yang menyambung ke kawasan kedai.",
+      "poster": "academy"
+    },
+    {
+      "scene": "investment",
+      "nav": "Investment Ready",
+      "eyebrow": "Level 06 · Investment Ready",
+      "title": "Kamu sudah membangun sesuatu yang berharga.",
+      "subtitle": "Mari lihat seberapa jauh kita bisa melangkah bersama.",
+      "copy": "Kenali persiapan untuk evaluasi kemitraan, pendampingan, dan kemungkinan kolaborasi.",
+      "note": "Partisipasi sukarela. Investasi bergantung pada evaluasi, ketersediaan modal, dan kesepakatan bersama.",
+      "primary": {
+        "label": "Jelajahi kemitraan",
+        "path": "/partnership"
+      },
+      "alt": "Pusat kemitraan berwarna gelap dengan pintu emas dan jalur dari kedai Kopi Mula.",
+      "poster": "investment",
+      "look": "dusk",
+      "achievement": "investment_ready"
+    },
+    {
+      "scene": "purpose",
+      "nav": "Kenapa gratis",
+      "eyebrow": "Untuk pertumbuhanmu",
+      "title": "Kami tidak ingin menjadi biaya tambahan dalam bisnismu.",
+      "subtitle": "Kami ingin menjadi bagian dari pertumbuhannya.",
+      "copy": "Bisnismu tetap milikmu. Kemitraan dan investasi bersifat sukarela.",
+      "note": "Biaya layanan pihak ketiga pilihanmu mengikuti ketentuan penyedianya.",
+      "primary": {
+        "label": "Kenapa gratis?",
+        "path": "/why-free"
+      },
+      "alt": "Tampak luas kedai pertama, cabang, Academy, dan pusat kemitraan yang terhubung.",
+      "poster": "purpose",
+      "camera": "wide"
+    },
+    {
+      "scene": "future",
+      "nav": "Bab berikutnya",
+      "eyebrow": "Bab berikutnya milikmu",
+      "title": "Start Small. Grow Big. Grow Together.",
+      "copy": "Kamu sudah berani memulai. Sekarang, saatnya bisnismu naik kelas.",
+      "primary": {
+        "label": "Mulai perjalanan bisnismu",
+        "path": "/app"
+      },
+      "secondary": {
+        "label": "Coba demo gratis",
+        "path": "/demo"
+      },
+      "note": "Gratis di setiap level. Tanpa biaya langganan. Tanpa kewajiban investasi.",
+      "alt": "Kawasan usaha berisi kedai, toko retail, laundry, carwash, barbershop, Academy, dan pusat kemitraan.",
+      "poster": "future",
+      "camera": "wide"
+    }
+  ]
+}

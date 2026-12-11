@@ -1,14 +1,35 @@
 <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="homepage-editor-title">
   <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
     <div>
-      <h2 id="homepage-editor-title" class="text-lg font-bold">Beranda situs</h2>
+      <h2 id="homepage-editor-title" class="text-lg font-bold">Editor Beranda Sinematik</h2>
       <p id="homepage-state" class="text-sm text-slate-600"></p>
     </div>
     <button id="homepage-reload" type="button" class="min-h-11 rounded border px-3 text-sm">Muat ulang beranda</button>
   </header>
   <form id="homepage-edit-form" class="space-y-3">
-    <details class="rounded-lg border p-3" open>
-      <summary class="cursor-pointer font-semibold">Judul, tombol, dan SEO</summary>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="homepage-save" type="submit" class="min-h-11 rounded bg-teal-800 px-4 text-sm font-semibold text-white disabled:opacity-50">Simpan draf beranda</button>
+      <button id="homepage-preview" type="button" class="min-h-11 rounded border px-3 text-sm">Pratinjau</button>
+      <label class="flex min-h-11 items-center gap-2 text-sm">Ukuran
+        <select id="homepage-preview-size" class="rounded border bg-white px-2 py-1">
+          <option value="full">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Ponsel</option>
+        </select>
+      </label>
+      <div id="homepage-editor-actions" class="flex flex-wrap items-center gap-2"></div>
+    </div>
+    <div class="grid items-start gap-3 xl:grid-cols-[minmax(8rem,1fr)_minmax(0,4fr)_minmax(14rem,2fr)]">
+      <nav aria-label="Pilih bab beranda" id="homepage-chapters" class="flex flex-wrap gap-1 xl:grid"></nav>
+      <div id="homepage-preview-viewport" class="relative min-w-0 overflow-hidden rounded-lg border bg-slate-50">
+        <p id="homepage-preview-placeholder" class="p-5 text-sm text-slate-600">Buka Pratinjau untuk melihat perjalanan dan perubahan sebelum disimpan.</p>
+        <iframe id="homepage-preview-frame" title="Pratinjau privat beranda sinematik" hidden class="origin-top-left border-0"></iframe>
+      </div>
+      <fieldset class="min-w-0 rounded-lg border p-3">
+        <legend id="homepage-chapter-title" class="px-1 text-sm font-bold">Pengaturan bab</legend>
+        <div id="homepage-chapter-fields" class="grid gap-3"></div>
+      </fieldset>
+    </div>
+    <details class="rounded-lg border p-3">
+      <summary class="cursor-pointer font-semibold">SEO dan pengaturan beranda sebelumnya</summary>
       <div id="homepage-fields" class="mt-3 grid gap-3 md:grid-cols-2"></div>
     </details>
     <details class="rounded-lg border p-3">
@@ -19,22 +40,18 @@
       <summary class="cursor-pointer font-semibold">Pertanyaan umum</summary>
       <div id="homepage-questions" class="mt-3 grid gap-3"></div>
     </details>
-    <div class="flex flex-wrap gap-2">
-      <button id="homepage-save" type="submit" class="min-h-11 rounded bg-teal-800 px-4 text-sm font-semibold text-white disabled:opacity-50">Simpan draf beranda</button>
-      <button id="homepage-preview" type="button" class="min-h-11 rounded border px-3 text-sm">Pratinjau</button>
-      <label class="flex min-h-11 items-center gap-2 text-sm">Ukuran
-        <select id="homepage-preview-size" class="rounded border bg-white px-2 py-1">
-          <option value="full">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Ponsel</option>
-        </select>
-      </label>
-    </div>
   </form>
-  <div id="homepage-editor-actions" class="mt-3 flex flex-wrap gap-2"></div>
   <div id="homepage-revisions" class="mt-3 flex flex-wrap items-center gap-2" hidden>
     <label for="homepage-revision-select" class="text-sm">Riwayat revisi</label>
     <select id="homepage-revision-select" class="min-h-11 rounded border bg-white px-2 text-sm"></select>
     <button id="homepage-restore" type="button" class="min-h-11 rounded border px-3 text-sm">Pulihkan sebagai draf</button>
   </div>
+  <details id="homepage-metrics" hidden class="mt-3 rounded-lg border p-3">
+    <summary class="cursor-pointer font-semibold">Jangkauan dan aktivasi 30 hari</summary>
+    <p class="mt-2 text-sm text-slate-600">Jumlah tindakan pengunjung dan data POS berdasarkan tanggal WIB. Transaksi selesai di POS menjadi ukuran aktivasi utama.</p>
+    <button type="button" id="homepage-metrics-load" class="my-2 min-h-11 rounded border px-3 text-sm">Muat ringkasan</button>
+    <p id="homepage-metrics-status" class="text-sm text-slate-700" role="status"></p>
+    <dl id="homepage-metrics-output" class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"></dl>
+  </details>
   <p id="homepage-editor-result" class="mt-3 text-sm" role="status"></p>
-  <iframe id="homepage-preview-frame" title="Pratinjau privat beranda" sandbox hidden class="mt-3 h-[680px] w-full rounded-lg border"></iframe>
 </section>

@@ -17,6 +17,7 @@ mod expenses;
 mod growth;
 mod growth_score;
 mod integrations;
+mod journey_metrics;
 mod mcp_api;
 mod partnership;
 mod platform_api;
@@ -191,6 +192,9 @@ fn origin_from_url(url: &Url) -> String {
 #[event(scheduled)]
 async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
     if let Ok(db) = env.d1("DB") {
+        if let Err(error) = ecosystem_api::publish_due_homepage(&db).await {
+            console_error!("homepage publication cycle failed: {}", error.code);
+        }
         if let Err(error) = webhooks::tick(&db, &env).await {
             console_error!("webhook delivery cycle failed: {}", error.code);
         }
@@ -311,6 +315,21 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
     }
 
     // 3. Dedicated Content Studio & Platform Control Center UIs
+    if method == Method::Get && path == "/studio/cinematic-preview" {
+        let mut response = Response::from_html(include_str!("console/cinematic-preview.html"))?;
+        response
+            .headers_mut()
+            .set("Cache-Control", "private, no-store")?;
+        response
+            .headers_mut()
+            .set("X-Content-Type-Options", "nosniff")?;
+        response
+            .headers_mut()
+            .set("X-Robots-Tag", "noindex, nofollow")?;
+        response.headers_mut().set("Content-Security-Policy",
+            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-ancestors 'self'; form-action 'none'; base-uri 'none'")?;
+        return Ok(response);
+    }
     if method == Method::Get && (path == "/studio" || path.starts_with("/studio/")) {
         return console_response(consoles::render_content_studio_app());
     }
@@ -509,6 +528,10 @@ async fn handle_api_request(
             }),
         )
         .map_err(ApiFailure::from);
+    }
+
+    if method == &Method::Post && path == "/api/v1/public/journey-events" {
+        return journey_metrics::record(&db, env, req, origin).await;
     }
 
     if method == &Method::Get && path == "/api/v1/public/growth/score-method" {
@@ -1322,6 +1345,10 @@ async fn handle_platform_and_studio_api(
         (&Method::Get, "/api/v1/content/growth-score-guide") => {
             let item = ecosystem_api::load_growth_guide_editor(db, actor).await?;
             Ok(json_response(200, &serde_json::json!({"item":item}))?)
+        }
+        (&Method::Get, "/api/v1/content/homepage/metrics") => {
+            let data = journey_metrics::summary(db, actor).await?;
+            json_response(200, &data).map_err(ApiFailure::from)
         }
         (&Method::Get, "/api/v1/content/homepage") => {
             let data = ecosystem_api::load_homepage_editor(db, actor).await?;

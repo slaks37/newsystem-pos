@@ -8,7 +8,7 @@ const target = await testTarget('http://127.0.0.1:8799');
 const get = (path) => target.request(path, { redirect: 'manual' });
 const home = await get('/');
 assert.equal(home.status, 200);
-assert.match(await home.text(), /<h1>Mulai dari kecil\./);
+assert.match(await home.text(), /<h1[^>]*>Semua bisnis besar pernah dimulai dari kecil\./);
 for (const path of ['/pricing', '/pricing/']) {
   const oldPriceUrl = await get(path);
   assert.equal(oldPriceUrl.status, 301);
@@ -38,10 +38,10 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(target.base.origin, { waitUntil: 'networkidle' });
-    assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Naik kelas bersama/);
-    assert.equal(await page.locator('.site-hero a[href="/app"]').first().isVisible(), true);
+    assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Semua bisnis besar pernah dimulai dari kecil/);
+    assert.equal(await page.locator('.chapter-beginning a[href="/app"]').first().isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No overflow at ' + width);
-    assert.equal(await page.locator('.site-photo img').evaluate((img) => img.complete && img.naturalWidth > 0), true);
+    assert.equal(await page.locator('.chapter-beginning img').evaluate((img) => img.complete && img.naturalWidth > 0), true);
     if (screenshotDir) {
       mkdirSync(screenshotDir, { recursive: true });
       await page.screenshot({ path: join(screenshotDir, 'beranda-' + width + '.png') });
@@ -57,7 +57,8 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   const apiRequests = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url());
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/api/') && path !== '/api/v1/public/journey-events') apiRequests.push(request.url());
   });
   await page.goto(new URL('/demo', target.base).href);
   const checkout = page.getByRole('button', { name: 'Simulasikan Pembayaran Tunai' });

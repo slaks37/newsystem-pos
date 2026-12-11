@@ -1,12 +1,17 @@
-use crate::{escape_html, render_layout, PageMeta, PublicArticleSummary, PublicCourseSummary};
+use crate::cinematic::{
+    achievement_gallery, cinematic_template, poster, render_journey, CinematicStory,
+};
+use crate::{
+    escape_html, render_layout_with_head, PageMeta, PublicArticleSummary, PublicCourseSummary,
+};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, fmt::Write, sync::OnceLock};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiteLink {
-    label: String,
-    path: String,
+    pub(crate) label: String,
+    pub(crate) path: String,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, Hash, PartialEq)]
@@ -85,18 +90,22 @@ pub struct HomepageContent {
     image_alt: String,
     sections: Vec<Section>,
     faq: Vec<Question>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cinematic: Option<CinematicStory>,
 }
 
 pub fn homepage_template() -> &'static HomepageContent {
     static TEMPLATE: OnceLock<HomepageContent> = OnceLock::new();
     TEMPLATE.get_or_init(|| {
-        parse_homepage_content(include_str!("../content/homepage.json"))
-            .expect("Valid homepage seed")
+        let mut page = parse_homepage_content(include_str!("../content/homepage.json"))
+            .expect("Valid homepage seed");
+        page.cinematic = Some(cinematic_template().clone());
+        page
     })
 }
 
 pub fn parse_homepage_content(input: &str) -> Result<HomepageContent, &'static str> {
-    if input.len() > 28_000 {
+    if input.len() > 42_000 {
         return Err("Ukuran konten beranda melebihi batas");
     }
     let page: HomepageContent =
@@ -141,22 +150,25 @@ pub fn parse_homepage_content(input: &str) -> Result<HomepageContent, &'static s
     {
         return Err("Periksa pertanyaan dan jawaban FAQ");
     }
+    if let Some(cinematic) = &page.cinematic {
+        cinematic.validate()?;
+    }
     Ok(page)
 }
 
-fn valid_text(text: &str, max: usize) -> bool {
+pub(crate) fn valid_text(text: &str, max: usize) -> bool {
     !text.trim().is_empty() && text.chars().count() <= max
 }
 
 impl SiteLink {
-    fn valid(&self) -> bool {
+    pub(crate) fn valid(&self) -> bool {
         valid_text(&self.label, 55)
             && (ALLOWED_LINKS.contains(&self.path.as_str())
                 || pages().iter().any(|page| page.path == self.path)
                 || crate::planning::paths().any(|path| path == self.path))
     }
 
-    fn render(&self, class: &str) -> String {
+    pub(crate) fn render(&self, class: &str) -> String {
         format!(
             r#"<a class="{class}" href="{}">{}</a>"#,
             escape_html(&self.path),
@@ -208,6 +220,20 @@ pub fn render_homepage_with_content(
     articles: &[PublicArticleSummary],
     courses: &[PublicCourseSummary],
 ) -> String {
+    render_homepage_mode(origin, copy, articles, courses, false)
+}
+
+pub fn render_homepage_preview(origin: &str, copy: &HomepageContent) -> String {
+    render_homepage_mode(origin, copy, &[], &[], true)
+}
+
+fn render_homepage_mode(
+    origin: &str,
+    copy: &HomepageContent,
+    articles: &[PublicArticleSummary],
+    courses: &[PublicCourseSummary],
+    preview: bool,
+) -> String {
     let mut sections = String::new();
     for section in copy.sections.iter().filter(|section| !section.hidden) {
         render_section(&mut sections, section, articles, courses);
@@ -229,11 +255,6 @@ pub fn render_homepage_with_content(
             r#"<section class="site-frame site-faq"><h2>Pertanyaan umum</h2><div>{faq}</div></section>"#
         )
     };
-    let headline = copy.headline.each_ref().map(|line| escape_html(line));
-    let intro = escape_html(&copy.intro);
-    let photo_alt = escape_html(&copy.image_alt);
-    let primary = copy.primary.render("site-btn site-btn-primary");
-    let secondary = copy.secondary.render("site-btn site-btn-outline");
     let schema = serde_json::json!({
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
@@ -245,34 +266,22 @@ pub fn render_homepage_with_content(
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" }
     })
     .to_string();
-    let body = format!(
-        r#"<section class="site-frame site-hero">
-  <div class="site-hero-copy">
-    <h1>{line_1}<br>{line_2}<br><em>{line_3}</em></h1>
-    <p class="site-lede">{intro}</p>
-    <div class="site-actions">{primary}{secondary}</div>
-    <p class="site-microcopy">Gratis di setiap level. Investasi bersifat sukarela.</p>
-  </div>
-  <figure class="site-hero-media">
-    <div class="site-photo">
-      <img src="/site/pedagang-gorontalo-960.webp" srcset="/site/pedagang-gorontalo-540.webp 540w, /site/pedagang-gorontalo-960.webp 960w" sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1240px) 42vw, 510px" width="960" height="640" fetchpriority="high" alt="{photo_alt}">
-      <a class="site-photo-demo" href="/demo"><span>Demo kasir</span><b>Lihat alur penjualan <i aria-hidden="true">↗</i></b></a>
-    </div>
-    <figcaption>Pasar Pinasungkulan, Gorontalo. Foto <a href="https://commons.wikimedia.org/wiki/File:Pedagang_Tradisional.jpg">Rosydi A Azhar</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption>
-  </figure>
-</section>
-{sections}
-{faq_section}
-<section class="site-final"><div class="site-frame">
-  <h2>Kamu sudah berani memulai.<br>Sekarang, saatnya bertumbuh.</h2>
-  <p>Mulai dari satu produk, satu pelanggan, dan satu transaksi.</p>
-  <div class="site-actions">{primary}</div>
-</div></section>"#,
-        line_1 = headline[0],
-        line_2 = headline[1],
-        line_3 = headline[2]
-    );
-    render_layout(
+    let resources = if sections.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<details class="journey-resources"><summary>Produk, panduan, dan alat bisnis</summary>{sections}</details>"#
+        )
+    };
+    let support = format!("{resources}{faq_section}");
+    let title = copy.headline.join(" ");
+    let template = homepage_template();
+    let legacy = (copy.headline != template.headline || copy.intro != template.intro).then_some((
+        title.as_str(),
+        copy.intro.as_str(),
+        copy.image_alt.as_str(),
+    ));
+    render_journey(
         origin,
         &PageMeta {
             title: &copy.seo_title,
@@ -281,7 +290,13 @@ pub fn render_homepage_with_content(
             og_type: "website",
             json_ld: Some(schema),
         },
-        &body,
+        copy.cinematic
+            .as_ref()
+            .unwrap_or_else(|| cinematic_template()),
+        &support,
+        &copy.primary,
+        legacy,
+        preview,
     )
 }
 
@@ -398,6 +413,41 @@ fn render_info_page_with_sections(origin: &str, slug: &str, sections: &str) -> O
         escape_html(&page.heading),
         escape_html(&page.intro)
     );
+    let art = match slug {
+        "solutions/restoran" => Some(("food_beverage", "Miniatur kedai dengan kasir dan teras")),
+        "solutions/retail" | "solutions/minimarket" => {
+            Some(("retail", "Miniatur toko retail dengan rak dan kasir"))
+        }
+        "solutions/laundry" => Some((
+            "laundry",
+            "Miniatur laundry dengan mesin cuci dan meja layanan",
+        )),
+        "solutions/carwash" => Some((
+            "carwash",
+            "Miniatur tempat cuci kendaraan dengan dua area layanan",
+        )),
+        "solutions/barbershop" => Some((
+            "salon",
+            "Miniatur barbershop dengan kursi pangkas dan area tunggu",
+        )),
+        "features/pos" => Some(("starter", "Kasir dan struk transaksi di dalam Kopi Mula")),
+        "features/inventory" => Some(("builder", "Peralatan dan operasional stok di Kopi Mula")),
+        "features/multi-outlet" | "growth" => {
+            Some(("expander", "Jaringan Kopi Mula dengan empat outlet"))
+        }
+        "partnership" | "investment" => Some(("investment", "Ilustrasi pusat kemitraan usaha")),
+        _ => None,
+    };
+    if let Some((image, alt)) = art {
+        let _ = write!(
+            body,
+            r#"<figure class="journey-detail-art">{}</figure>"#,
+            poster(image, alt, true)
+        );
+    }
+    if slug == "growth/achievements" {
+        body.push_str(&achievement_gallery());
+    }
     for item in &page.details {
         let _ = write!(
             body,
@@ -419,7 +469,7 @@ fn render_info_page_with_sections(origin: &str, slug: &str, sections: &str) -> O
         body.push_str("</div>");
     }
     body.push_str("</article>");
-    Some(render_layout(
+    Some(render_layout_with_head(
         origin,
         &PageMeta {
             title: &page.title,
@@ -429,6 +479,11 @@ fn render_info_page_with_sections(origin: &str, slug: &str, sections: &str) -> O
             json_ld: None,
         },
         &body,
+        if art.is_some() || slug == "growth/achievements" {
+            r#"<link rel="stylesheet" href="/site/journey.css">"#
+        } else {
+            ""
+        },
     ))
 }
 

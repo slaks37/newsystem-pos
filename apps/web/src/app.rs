@@ -627,15 +627,29 @@ fn app_route_is(expected: &str) -> bool {
 #[component]
 fn AuthScreen() -> impl IntoView {
     let state = expect_context::<AppState>();
-    let open_login =
-        app_route_is("/app/masuk") || app_route_is("/app/growth") || app_route_is("/app/training");
+    let from_journey = app_route_is("/app/growth")
+        && web_sys::window()
+            .and_then(|w| w.location().search().ok())
+            .is_some_and(|query| query == "?perjalanan=1");
+    let suggested = from_journey
+        .then(growth::journey_plan::signup_sector)
+        .flatten();
+    let open_login = app_route_is("/app/masuk")
+        || (app_route_is("/app/growth") && suggested.is_none())
+        || app_route_is("/app/training");
     let mode_register = RwSignal::new(!open_login);
+    let signup_counted = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let error_msg = RwSignal::new(Option::<String>::None);
 
     let merchant_name = RwSignal::new(String::new());
     let outlet_name = RwSignal::new("Outlet Utama".to_string());
-    let sector = RwSignal::new("food_beverage".to_string());
+    let sector = RwSignal::new(
+        suggested
+            .unwrap_or(SectorCode::FoodBeverage)
+            .as_str()
+            .to_string(),
+    );
     let owner_name = RwSignal::new(String::new());
     let email = RwSignal::new(String::new());
     let password = RwSignal::new(String::new());
@@ -647,6 +661,10 @@ fn AuthScreen() -> impl IntoView {
         busy.set(true);
 
         let is_reg = mode_register.get_untracked();
+        if is_reg && !signup_counted.get_untracked() {
+            signup_counted.set(true);
+            spawn_local(api::record_signup_start());
+        }
         let req_merchant = merchant_name.get_untracked();
         let req_outlet = outlet_name.get_untracked();
         let req_sector = SectorCode::parse(&sector.get_untracked()).unwrap_or(SectorCode::Retail);

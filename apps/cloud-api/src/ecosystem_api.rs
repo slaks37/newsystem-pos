@@ -1,6 +1,7 @@
 //! CMS, Editorial Workflows, SEO Redirects, Business Academy, Marketing Automation,
 //! Public Deterministic Calculators, Templates, and Rust SSR Website Routing.
 
+use chrono::{DateTime, SecondsFormat, Utc};
 use karsa_business_tools::{
     calculate_break_even_target, calculate_capital_requirement, calculate_cash_flow,
     calculate_cash_runway, calculate_daily_sales_target, calculate_employee_commission,
@@ -18,10 +19,11 @@ use karsa_security::SessionClaims;
 use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use karsa_website_ssr::{
     homepage_template, parse_homepage_content, render_academy_index, render_article_detail,
-    render_blog_index, render_calculator_page, render_homepage, render_homepage_with_content,
-    render_lesson_page, render_not_found, render_robots_txt, render_rss_xml, render_sitemap_xml,
-    render_static_marketing_page, render_status_page, render_tools_index, HomepageContent,
-    PublicArticleSummary, PublicCourseSummary, PublicLessonView,
+    render_blog_index, render_calculator_page, render_homepage, render_homepage_preview,
+    render_homepage_with_content, render_lesson_page, render_not_found, render_robots_txt,
+    render_rss_xml, render_sitemap_xml, render_static_marketing_page, render_status_page,
+    render_tools_index, HomepageContent, PublicArticleSummary, PublicCourseSummary,
+    PublicLessonView,
 };
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
@@ -305,6 +307,7 @@ pub async fn load_homepage_editor(
     actor: &PlatformSessionClaims,
 ) -> Result<HomepageEditor, ApiFailure> {
     platform_to_marketing_role(actor.role)?;
+    publish_due_homepage(db).await?;
     let item = db.prepare(
         "SELECT id, slug, content_type, title, excerpt, body_markdown, category, author_name, status, seo_title, seo_description, scheduled_at, published_at, version, created_at, updated_at
          FROM content_items WHERE slug = ?1 AND content_type = 'LANDING_PAGE' LIMIT 1",
@@ -341,7 +344,36 @@ pub fn preview_homepage(
     platform_to_marketing_role(actor.role)?;
     let content =
         parse_homepage_content(&request.body_markdown).map_err(ApiFailure::bad_request)?;
-    Ok(render_homepage_with_content(origin, &content, &[], &[]))
+    Ok(render_homepage_preview(origin, &content))
+}
+
+// Keep the active revision pinned until the approved schedule is due. The
+// conditional update also covers concurrent requests and editor actions.
+pub(crate) async fn publish_due_homepage(db: &D1Database) -> Result<(), ApiFailure> {
+    let now = now_utc_rfc3339();
+    let due = db
+        .prepare(
+            "SELECT version FROM content_items
+                  WHERE slug=?1 AND content_type='LANDING_PAGE' AND status='SCHEDULED'
+                  AND julianday(scheduled_at) <= julianday(?2)",
+        )
+        .bind(&[d1_str(HOMEPAGE_SLUG), d1_str(&now)])?
+        .first::<i64>(Some("version"))
+        .await?;
+    if let Some(version) = due {
+        db.prepare(
+            "UPDATE content_items AS c
+             SET status='PUBLISHED', published_at=?2, scheduled_at=NULL, updated_at=?2,
+                 homepage_active_revision_id=(
+                    SELECT r.id FROM content_revisions r WHERE r.content_id=c.id AND r.version=?3)
+             WHERE slug=?1 AND content_type='LANDING_PAGE' AND status='SCHEDULED' AND version=?3
+               AND julianday(scheduled_at) <= julianday(?2)
+               AND EXISTS (SELECT 1 FROM content_revisions r WHERE r.content_id=c.id AND r.version=?3)",
+        )
+        .bind(&[d1_str(HOMEPAGE_SLUG), d1_str(&now), d1_i64(version)])?
+        .run().await?;
+    }
+    Ok(())
 }
 
 async fn load_published_homepage(db: &D1Database) -> Option<HomepageContent> {
@@ -605,7 +637,9 @@ pub async fn transition_article_status(
                 "Tinjau ulang versi halaman sebelum mengubah status",
             ));
         }
-        if req.target_status == ContentStatus::Scheduled {
+        if req.target_status == ContentStatus::Scheduled
+            && !matches!(landing, Some(PublishedLanding::Homepage))
+        {
             return Err(ApiFailure::bad_request(
                 "Jadwal publikasi halaman ini belum tersedia",
             ));
@@ -621,7 +655,15 @@ pub async fn transition_article_status(
             "Peran Anda tidak boleh menarik publikasi",
         ));
     }
-    if !hide_older_publication {
+    let cancel_homepage_schedule = matches!(landing, Some(PublishedLanding::Homepage))
+        && from == ContentStatus::Scheduled
+        && req.target_status == ContentStatus::Approved;
+    if cancel_homepage_schedule && !mrole.can_publish_content() {
+        return Err(ApiFailure::forbidden(
+            "Peran Anda tidak boleh membatalkan jadwal publikasi",
+        ));
+    }
+    if !hide_older_publication && !cancel_homepage_schedule {
         validate_content_transition(mrole, from, req.target_status).map_err(|e| match e {
             karsa_ecosystem::EcosystemError::Forbidden(m) => ApiFailure::forbidden(m),
             other => ApiFailure::bad_request(other.to_string()),
@@ -629,8 +671,29 @@ pub async fn transition_article_status(
     }
 
     let now = now_utc_rfc3339();
+    let scheduled_at = if matches!(landing, Some(PublishedLanding::Homepage)) {
+        if req.target_status == ContentStatus::Scheduled {
+            let at = req
+                .scheduled_at
+                .as_deref()
+                .and_then(|value| DateTime::parse_from_rfc3339(value).ok())
+                .filter(|value| value.with_timezone(&Utc) > Utc::now())
+                .ok_or_else(|| {
+                    ApiFailure::bad_request("Pilih waktu publikasi yang masih akan datang")
+                })?;
+            Some(at.to_utc().to_rfc3339_opts(SecondsFormat::Millis, true))
+        } else {
+            None
+        }
+    } else {
+        req.scheduled_at
+    };
     let published_at = if req.target_status == ContentStatus::Published {
-        Some(existing.published_at.unwrap_or_else(|| now.clone()))
+        Some(if landing.is_some() {
+            now.clone()
+        } else {
+            existing.published_at.unwrap_or_else(|| now.clone())
+        })
     } else if req.target_status == ContentStatus::Unpublished {
         None
     } else {
@@ -655,7 +718,7 @@ pub async fn transition_article_status(
     )
     .bind(&[
         d1_str(req.target_status.as_str()),
-        d1_opt_str(req.scheduled_at.as_deref()),
+        d1_opt_str(scheduled_at.as_deref()),
         d1_opt_str(published_at.as_deref()),
         d1_str(&now),
         d1_str(content_id),
@@ -1643,6 +1706,9 @@ pub async fn serve_public_website(
             )
         }
         "/" => {
+            if publish_due_homepage(db).await.is_err() {
+                worker::console_error!("Gagal memeriksa jadwal publikasi beranda");
+            }
             let articles = load_published_articles(db, None).await;
             let courses = load_published_courses(db).await;
             let home = match load_published_homepage(db).await {

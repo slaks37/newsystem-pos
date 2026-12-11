@@ -74,7 +74,7 @@ async function main() {
   await step("1. Public Rust SSR pages render crawlable HTML without WASM + valid OpenAPI/Robots/Sitemap", async () => {
     const home = await reqRaw("GET", "/");
     assert.equal(home.status, 200);
-    assert.match(home.text, /Naik kelas bersama\./);
+    assert.match(home.text, /Semua bisnis besar pernah dimulai dari kecil\./);
     assert.match(home.text, /<link rel="canonical"/);
     assert.match(home.text, /application\/ld\+json/);
     assert.ok(!home.text.includes("karsa_web_bg.wasm"), "Public homepage must not depend on client WASM");
@@ -326,7 +326,7 @@ async function main() {
       assert.equal((await reqRaw('GET', endpoint, supportTok)).status, 403);
       const template = (await reqRaw('GET', endpoint, writerTok)).json.template;
       const first = structuredClone(template);
-      first.headline[0] = 'Beranda tersetujui.';
+      first.cinematic.chapters[0].title = 'Beranda tersetujui.';
       first.seo_title = 'Metadata beranda tersetujui';
       const body = (copy) => ({
         title: 'Beranda', excerpt: copy.intro, body_markdown: JSON.stringify(copy),
@@ -340,13 +340,25 @@ async function main() {
       const invalid = structuredClone(first);
       invalid.primary.path = '/admin';
       assert.equal((await reqRaw('POST', endpoint + '/preview', writerTok, body(invalid))).status, 400);
+      for (const key of ['poster', 'camera']) {
+        const changed = structuredClone(first);
+        changed.cinematic.chapters[0][key] = 'arbitrary';
+        assert.equal((await reqRaw('POST', endpoint + '/preview', writerTok, body(changed))).status, 400);
+      }
+      const metrics = '/api/v1/content/homepage/metrics';
+      assert.equal((await reqRaw('GET', metrics, writerTok)).status,403);
+      const summary = await reqRaw('GET', metrics, marketingTok);
+      assert.equal(summary.status,200);
+      assert.equal(summary.json.days,30);
+      assert.ok(summary.json.activation.signup_completed >= 0);
+      assert.ok(summary.json.activation.first_product >= 0);
       const draft = await reqRaw('POST', '/api/v1/content', writerTok, {
         ...body(first), slug: 'website-beranda', category: 'Website', content_type: 'LANDING_PAGE',
       });
       assert.equal(draft.status, 201, draft.text);
       const path = '/api/v1/content/' + draft.json.id;
-      const transition = (token, target_status, expected_version) =>
-        reqRaw('POST', path + '/transition', token, {target_status, expected_version});
+      const transition = (token, target_status, expected_version, scheduled_at) =>
+        reqRaw('POST', path + '/transition', token, {target_status, expected_version, scheduled_at});
       assert.doesNotMatch((await reqRaw('GET', '/')).text, /Beranda tersetujui/);
       assert.equal((await transition(writerTok, 'IN_REVIEW', 1)).status, 200);
       assert.equal((await transition(editorTok, 'APPROVED', 1)).status, 200);
@@ -354,7 +366,7 @@ async function main() {
       assert.equal((await transition(publisherTok, 'PUBLISHED', 1)).status, 200);
       const published = await reqRaw('GET', '/');
       assert.match(published.text, /<title>Metadata beranda tersetujui<\/title>/);
-      assert.match(published.text, /<h1>Beranda tersetujui/);
+      assert.match(published.text, /<h1[^>]*>Beranda tersetujui/);
       for (const publicPath of ['/blog/website-beranda', '/news/website-beranda']) {
         assert.equal((await reqRaw('GET', publicPath)).status, 404);
       }
@@ -362,23 +374,34 @@ async function main() {
       assert.doesNotMatch((await reqRaw('GET', '/sitemap.xml')).text, /website-beranda/);
 
       const second = structuredClone(first);
-      second.headline[0] = 'Beranda revisi kedua.';
+      second.cinematic.chapters[0].title = 'Beranda revisi kedua.';
       const edits = await Promise.all([1, 2].map(() =>
         reqRaw('PUT', path, writerTok, {...body(second), expected_version: 1})));
       assert.deepEqual(edits.map(edit => edit.status).sort(), [200, 409]);
-      assert.match((await reqRaw('GET', '/')).text, /<h1>Beranda tersetujui/);
+      assert.match((await reqRaw('GET', '/')).text, /<h1[^>]*>Beranda tersetujui/);
       assert.doesNotMatch((await reqRaw('GET', '/')).text, /Beranda revisi kedua/);
       assert.equal((await transition(writerTok, 'IN_REVIEW', 1)).status, 409);
       assert.equal((await transition(writerTok, 'IN_REVIEW', 2)).status, 200);
       assert.equal((await transition(editorTok, 'APPROVED', 2)).status, 200);
-      assert.equal((await transition(publisherTok, 'PUBLISHED', 2)).status, 200);
-      assert.match((await reqRaw('GET', '/')).text, /<h1>Beranda revisi kedua/);
+      assert.equal((await transition(publisherTok, 'SCHEDULED', 2, new Date(Date.now()-60000).toISOString())).status, 400);
+      const later = new Date(Date.now()+60000).toISOString();
+      assert.equal((await transition(writerTok, 'SCHEDULED', 2, later)).status, 403);
+      assert.equal((await transition(publisherTok, 'SCHEDULED', 2, later)).json.status, 'SCHEDULED');
+      assert.equal((await reqRaw('PUT', path, writerTok, {...body(first), expected_version: 2})).status, 409);
+      assert.match((await reqRaw('GET', '/')).text, /<h1[^>]*>Beranda tersetujui/);
+      assert.equal((await transition(publisherTok, 'APPROVED', 2)).status, 200);
+      const shortly = new Date(Date.now()+4000).toISOString();
+      assert.equal((await transition(publisherTok, 'SCHEDULED', 2, shortly)).status, 200);
+      await new Promise(resolve=>setTimeout(resolve,4200));
+      const release = await Promise.all([reqRaw('GET', '/'), reqRaw('GET', '/')]);
+      for(const page of release) assert.match(page.text, /<h1[^>]*>Beranda revisi kedua/);
+      assert.equal((await reqRaw('GET', endpoint, writerTok)).json.item.status, 'PUBLISHED');
       const restored = await reqRaw('POST', path + '/restore', editorTok, {version: 1});
       assert.equal(restored.status, 200, restored.text);
       assert.equal(restored.json.status, 'DRAFT');
-      assert.match((await reqRaw('GET', '/')).text, /<h1>Beranda revisi kedua/);
+      assert.match((await reqRaw('GET', '/')).text, /<h1[^>]*>Beranda revisi kedua/);
       assert.equal((await transition(publisherTok, 'UNPUBLISHED', 3)).status, 200);
-      assert.match((await reqRaw('GET', '/')).text, /<h1>Mulai dari kecil/);
+      assert.match((await reqRaw('GET', '/')).text, /<h1[^>]*>Semua bisnis besar pernah dimulai dari kecil/);
       const history = (await reqRaw('GET', endpoint, writerTok)).json.revisions;
       assert.deepEqual(history.map(revision => revision.version), [3, 2, 1]);
       return "Draft, private preview, review and publish, stale save, revision rollback, and fallback verified";
@@ -778,20 +801,25 @@ async function main() {
         assert.equal(await page.locator('#content-list strong').count(), 0);
         assert.equal(await page.evaluate(() => sessionStorage.getItem('karsa_studio_token')), null);
         if (!hosted) {
-          await page.getByLabel('Judul utama baris 1').fill('Draf untuk uji ponsel.');
+          await page.getByLabel('Judul bab',{exact:true}).fill('Draf untuk uji ponsel.');
           await page.getByRole('button', { name: 'Simpan draf beranda' }).click();
           await page.getByRole('status').getByText('Draf tersimpan.').waitFor();
           await page.getByLabel('Ukuran').selectOption('mobile');
           await page.getByRole('button', { name: 'Pratinjau', exact: true }).click();
           const frame = page.frameLocator('#homepage-preview-frame');
           await frame.getByRole('heading', { level: 1 }).getByText('Draf untuk uji ponsel.', { exact: false }).waitFor();
-          const photo = frame.locator('.site-photo img');
-          await photo.waitFor();
+          const photo = frame.locator('.chapter-beginning img');
+          await photo.waitFor({state:'attached'});
+          await photo.evaluate(image=>image.decode());
           assert.ok(await photo.evaluate((image) => image.naturalWidth > 0));
-          assert.match(await page.locator('#homepage-preview-frame').getAttribute('class'), /max-w-\[390px\]/);
+          assert.equal(await frame.locator('body').evaluate(() => innerWidth), 390);
+          await frame.getByRole('button',{name:'Kurangi Animasi',exact:true}).waitFor();
+          await page.locator('#homepage-chapters').getByRole('button',{name:'Starter',exact:true}).click();
+          assert.equal(await page.getByLabel('Judul bab',{exact:true}).inputValue(),'Kamu fokus berjualan. Kami bantu mengurus sistemnya.');
           assert.doesNotMatch((await reqRaw('GET', '/')).text, /Draf untuk uji ponsel/);
           await page.getByRole('button', { name: 'Muat ulang beranda' }).click();
-          assert.equal(await page.getByLabel('Judul utama baris 1').inputValue(), 'Draf untuk uji ponsel.');
+          await page.locator('#homepage-chapters').getByRole('button',{name:'Awal perjalanan',exact:true}).click();
+          assert.equal(await page.getByLabel('Judul bab',{exact:true}).inputValue(), 'Draf untuk uji ponsel.');
         }
 
         await page.getByRole('button', { name: 'Keluar', exact: true }).click();
@@ -857,6 +885,11 @@ async function main() {
     assert.equal(cls.status, 200);
     assert.equal(cls.json.original_merchant_names_preserved, true);
 
+    const engagement = await reqRaw("GET", "/api/v1/content/homepage/metrics", marketingTok);
+    assert.equal(engagement.status, 200);
+    assert.ok(engagement.json.activation.signup_completed >= 2);
+    assert.ok(engagement.json.activation.first_product >= 2);
+    assert.ok(engagement.json.activation.first_real_sale >= 1);
     const catCheck = await reqRaw("GET", "/api/v1/catalog/products", merchantA.token);
     assert.match(catCheck.json.products[0].name, /^Es Kopi Susu Gula Aren/);
 

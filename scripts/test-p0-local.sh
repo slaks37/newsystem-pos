@@ -49,6 +49,7 @@ for _ in {1..40}; do
 done
 curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
 
+node scripts/run-check.mjs cinematic-journey node tests/e2e/cinematic_journey.mjs
 node scripts/run-check.mjs growth-public-browser node tests/e2e/growth_public.mjs
 node scripts/run-check.mjs growth-progression node tests/integration/growth_progression.mjs
 node scripts/run-check.mjs growth-business node tests/integration/growth_business.mjs

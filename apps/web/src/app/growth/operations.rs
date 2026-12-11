@@ -14,7 +14,7 @@ use super::{
 use crate::api;
 
 const VERIFY: &str = "/api/v1/growth/operations/verify";
-const GOALS: &str = "/api/v1/growth/operation-goals";
+pub(super) const GOALS: &str = "/api/v1/growth/operation-goals";
 
 #[derive(Clone, Copy)]
 struct Workspace {
@@ -73,14 +73,17 @@ impl Workspace {
 }
 
 #[component]
-pub(super) fn OperationsPanel() -> impl IntoView {
+pub(super) fn OperationsPanel(refresh: RwSignal<u32>) -> impl IntoView {
     let workspace = Workspace {
         app: expect_context::<AppState>(),
         data: RwSignal::new(None),
         busy: RwSignal::new(false),
         status: RwSignal::new(None),
     };
-    Effect::new(move |_| workspace.run("", |_| async { Ok(()) }));
+    Effect::new(move |_| {
+        refresh.track();
+        workspace.run("", |_| async { Ok(()) });
+    });
     view! {
         <section id="growth-operations" aria-labelledby="growth-operations-title"
             class="scroll-mt-4 space-y-3 rounded-xl border border-slate-200 bg-white p-4">

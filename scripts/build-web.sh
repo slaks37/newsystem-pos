@@ -70,6 +70,7 @@ cp apps/web/static/index.html apps/web/dist/index.html
 cp apps/web/static/manifest.webmanifest apps/web/dist/manifest.webmanifest
 cp apps/web/static/sw.js apps/web/dist/sw.js
 cp -R apps/web/static/site apps/web/dist/site
+node scripts/build-cinematic.mjs
 mkdir -p apps/web/dist/site/ocr
 cp node_modules/tesseract.js/dist/{tesseract.min.js,worker.min.js,tesseract.min.js.LICENSE.txt,worker.min.js.LICENSE.txt} apps/web/dist/site/ocr/
 cp node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js apps/web/dist/site/ocr/

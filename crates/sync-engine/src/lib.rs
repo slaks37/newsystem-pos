@@ -154,6 +154,7 @@ mod tests {
             idempotency_key: tx_id.clone(),
             client_created_at: "2026-12-09T01:00:00Z".into(),
             cashier_shift_id: None,
+            customer_id: None,
             was_offline: true,
             items: vec![],
             order_discount_idr: 0,

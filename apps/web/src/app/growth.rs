@@ -1,4 +1,5 @@
 pub(super) mod business;
+pub(super) mod journey_plan;
 mod operations;
 mod progression;
 
@@ -43,7 +44,7 @@ fn parse_percent(input: &str) -> Option<i64> {
 }
 
 #[derive(Clone, Copy)]
-struct GrowthWorkspace {
+pub(super) struct GrowthWorkspace {
     app: AppState,
     data: RwSignal<Option<GrowthProfile>>,
     loading: RwSignal<bool>,
@@ -106,6 +107,7 @@ pub(super) fn GrowthView() -> impl IntoView {
         status: RwSignal::new(None),
     };
     Effect::new(move |_| workspace.reload());
+    let refresh_operations = RwSignal::new(0);
 
     view! {
         <section class="space-y-4" data-testid="growth-workspace" aria-labelledby="growth-title">
@@ -134,6 +136,7 @@ pub(super) fn GrowthView() -> impl IntoView {
                 </p>
             </Show>
 
+            <journey_plan::JourneyPlanPanel workspace=workspace refresh_operations=refresh_operations />
             <nav aria-label="Bagian Naik Kelas" class="flex flex-wrap gap-2 text-sm">
                 <a class=BUTTON href="#growth-baseline">"Baseline usaha"</a>
                 <a class=BUTTON href="#growth-outcome-goals">"Target laba dan retensi"</a>
@@ -143,7 +146,7 @@ pub(super) fn GrowthView() -> impl IntoView {
                 <a class=BUTTON href="#growth-missions">"Misi usaha"</a>
             </nav>
             <business::GrowthBusinessPanel />
-            <operations::OperationsPanel />
+            <operations::OperationsPanel refresh=refresh_operations />
             <GrowthScorePanel customer_only=false />
             {move || workspace.data.get().map(|data| view! {
                 <GrowthOverview workspace=workspace data=data.clone() />

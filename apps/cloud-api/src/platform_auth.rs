@@ -52,20 +52,26 @@ fn legacy_mfa_key(env: &Env) -> Result<[u8; 32], ApiFailure> {
     Ok(Sha256::digest(secret.as_bytes()).into())
 }
 
-pub async fn limit_auth_source(env: &Env, req: &Request) -> Result<(), ApiFailure> {
+pub(crate) fn edge_source_key(req: &Request) -> Result<String, ApiFailure> {
     let source = req
         .headers()
         .get("CF-Connecting-IP")?
         .and_then(|value| value.parse::<IpAddr>().ok());
-    let key = match source {
+    Ok(match source {
         Some(IpAddr::V4(address)) => address.to_string(),
         Some(IpAddr::V6(address)) => {
             let prefix = u128::from(address) >> 64;
             format!("{prefix:016x}/64")
         }
         None => "unattributed".into(),
-    };
-    let result = env.rate_limiter("PLATFORM_AUTH_SOURCE")?.limit(key).await?;
+    })
+}
+
+pub async fn limit_auth_source(env: &Env, req: &Request) -> Result<(), ApiFailure> {
+    let result = env
+        .rate_limiter("PLATFORM_AUTH_SOURCE")?
+        .limit(edge_source_key(req)?)
+        .await?;
     if !result.success {
         return Err(ApiFailure {
             status: 429,

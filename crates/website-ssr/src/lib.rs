@@ -4,13 +4,14 @@
 
 use serde::{Deserialize, Serialize};
 
+mod cinematic;
 mod demo;
 mod marketing;
 mod planning;
 
 pub use demo::render_demo;
 pub use marketing::{
-    homepage_template, parse_homepage_content, render_growth_score_page,
+    homepage_template, parse_homepage_content, render_growth_score_page, render_homepage_preview,
     render_homepage_with_content, HomepageContent,
 };
 
@@ -76,6 +77,15 @@ pub struct PageMeta<'a> {
 }
 
 fn render_layout(origin: &str, meta: &PageMeta<'_>, body_html: &str) -> String {
+    render_layout_with_head(origin, meta, body_html, "")
+}
+
+fn render_layout_with_head(
+    origin: &str,
+    meta: &PageMeta<'_>,
+    body_html: &str,
+    extra_head: &str,
+) -> String {
     let canonical = escape_html(&format!(
         "{}{}",
         origin.trim_end_matches('/'),
@@ -114,6 +124,7 @@ fn render_layout(origin: &str, meta: &PageMeta<'_>, body_html: &str) -> String {
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/site/brand.css" />
   {json_ld_tag}
+  {extra_head}
 </head>
 <body class="site-shell">
   <a href="#site-content" class="site-skip">Lewati ke konten</a>
@@ -720,17 +731,23 @@ pub fn render_academy_index(origin: &str, courses: &[PublicCourseSummary]) -> St
             .join("\n")
     };
 
+    let academy = cinematic::poster(
+        "academy",
+        "Miniatur ruang belajar Business Academy di kawasan Kopi Mula",
+        true,
+    );
     let body = format!(
         r#"<div class="mx-auto max-w-5xl px-4 py-12 space-y-8">
   <div class="space-y-2">
     <h1 class="text-3xl font-extrabold text-slate-900">Akademi Bisnis UMKM New System POS</h1>
     <p class="text-sm text-slate-600">Materi edukasi praktis keuangan, HPP, manajemen stok, pencegahan kebocoran operasional, dan pemanfaatan AI untuk pengusaha Indonesia — terbuka bagi siapa saja.</p>
   </div>
+  <figure class="journey-detail-art">{academy}</figure>
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">{cards}</div>
 </div>"#
     );
 
-    render_layout(
+    render_layout_with_head(
         origin,
         &PageMeta {
             title: "Akademi Bisnis UMKM — Belajar Keuangan, HPP & Operasional | New System POS",
@@ -740,6 +757,7 @@ pub fn render_academy_index(origin: &str, courses: &[PublicCourseSummary]) -> St
             json_ld: None,
         },
         &body,
+        r#"<link rel="stylesheet" href="/site/journey.css">"#,
     )
 }
 
@@ -957,7 +975,8 @@ mod tests {
     fn public_html_renders_without_wasm_and_escapes_xss() {
         let html = render_homepage("https://pos.newsystem.space", &[], &[]);
         assert!(html.contains("<!DOCTYPE html>"));
-        assert!(html.contains("Naik kelas bersama."));
+        assert!(html.contains("Semua bisnis besar pernah dimulai dari kecil."));
+        assert_eq!(html.matches("data-chapter=").count(), 10);
         assert!(html.contains(r#"<link rel="canonical" href="https://pos.newsystem.space/" />"#));
         assert!(!html.contains("karsa_web_bg.wasm"));
 
