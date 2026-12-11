@@ -1,5 +1,20 @@
 # Bukti penerimaan New System POS
 
+## Staging target operasional pada 11 Desember 2026 WIB
+
+Staging privat `staging-pos.newsystem.space` menjalankan versi gratis 0.12.0 pada commit `308f73a008b7dfa6f4023f39cce3195bb0b74ede`, Worker `e4762fd3-8018-4c1f-967f-e7247f599226`, dan skema D1 `0023_growth_operations.sql`. Bookmark Time Travel diambil sebelum migrasi staging.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Ekspansi outlet | PASS · Pembuatan outlet dan penempatan manajer lewat Chrome, pengulangan pembuatan tanpa duplikasi, pembatasan akses antar-usaha, serta penjualan pertama dan retur. Arsip mempertahankan capaian awal setelah retur. |
+| Akurasi stok | PASS · Draf dan pemeriksaan dengan cakupan rendah belum menghasilkan nilai. Opname terposting memakai satu hitungan terakhir per produk. Koreksi dan hitung ulang memperbarui hasil. |
+| Pelatihan tim | PASS · Dua pelajaran Academy tersedia di staging. Staf cabang mengirim kuis dari POS dan kelulusan masuk ke target. Pengulangan kuis dan kelulusan beberapa modul tetap dihitung satu kali per staf. Migrasi mempertahankan kelulusan lama yang masih tercatat. |
+| Chrome 390 piksel | PASS · Buat outlet, pilih penempatan staf, masukkan target persentase berdesimal koma, selesaikan kuis, dan buka bukti di arsip. Regresi target omzet dan sinkronisasi offline lulus dengan label formulir yang berbeda. |
+| Build dan regresi | PASS · 14 tes Rust pada domain dan SSR, 24 grup P0 lokal, 10 grup staging, dan 106 operasi OpenAPI. |
+| Status rilis | Kandidat lulus staging. Produksi terverifikasi masih sehat pada versi gratis 0.12.0 dengan skema `0022_growth_business_baseline.sql`. Rilis kandidat menunggu otorisasi produksi. |
+
+Laporan operator tersedia di `.wrangler/growth-operations-final-p0.log`, `.wrangler/qa/staging/growth-operations-final-acceptance.log`, dan `.wrangler/qa/staging/growth-operations-final-regression.log`. [Panduan target operasional](GROWTH_ENGINE.md#target-ekspansi-outlet-akurasi-stok-dan-pelatihan-tim)
+
 ## Produksi baseline kondisi usaha, laba, dan retensi pada 11 Desember 2026 WIB
 
 Versi gratis 0.12.0 di `pos.newsystem.space` melayani seluruh trafik melalui Worker `b917229b-9cb5-46b8-8c2f-a20806503f59`. Produksi memakai commit yang lulus staging `ab909d7ab1d627db69406fee54438f04e16a0f1f` dan skema D1 `0022_growth_business_baseline.sql`.
