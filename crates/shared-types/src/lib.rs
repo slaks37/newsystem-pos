@@ -4,6 +4,7 @@
 mod crm;
 mod expenses;
 mod growth;
+mod growth_progression;
 mod growth_score;
 mod partnership;
 mod purchases;
@@ -13,6 +14,7 @@ mod suppliers;
 pub use crm::*;
 pub use expenses::*;
 pub use growth::*;
+pub use growth_progression::*;
 pub use growth_score::*;
 pub use partnership::*;
 pub use purchases::*;

@@ -82,7 +82,7 @@
     "title": "Level Bisnis | New System POS",
     "description": "Pelajari enam tahap bisnis gratis dari Starter hingga Investment Ready.",
     "heading": "Level bisnis",
-    "intro": "Setiap level membantu memilih tindakan yang sesuai. Kriteria usaha bisa berbeda menurut sektor dan kelengkapan data.",
+    "intro": "New System POS menilai enam tahap dari bukti usaha. Kriteria memakai periode penilaian dan pembanding serta menyesuaikan jenis usaha. Ruang Naik Kelas menunjukkan level terkini, syarat berikutnya, dan riwayat.",
     "details": [
       {
         "title": "Starter",
@@ -135,8 +135,8 @@
     ],
     "links": [
       {
-        "label": "Kembali ke Perjalanan Bisnis",
-        "path": "/growth"
+        "label": "Lihat Level Bisnis Saya",
+        "path": "/app/growth"
       }
     ]
   },
@@ -346,7 +346,7 @@
       },
       {
         "title": "Periksa kondisi operasional",
-        "body": "Setelah terbiasa mencatat transaksi, gunakan stok opname dan laporan biaya untuk perbaikan berikutnya."
+        "body": "Misi berikutnya memakai bukti seperti stok opname, catatan biaya, pembelian pelanggan berulang, pencapaian target, dan kuis Academy. XP tercatat saat bukti misi memenuhi syarat."
       }
     ],
     "links": [

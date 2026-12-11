@@ -1215,6 +1215,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/growth/progression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca target keuangan, level, dan misi usaha */
+        get: operations["getGrowthProgression"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/progression/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hitung ulang dan catat bukti progres */
+        post: operations["verifyGrowthProgression"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/financial-goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simpan target margin kotor atau cadangan kas */
+        post: operations["createFinancialGrowthGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/growth/financial-goals/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arsipkan target keuangan dan simpan riwayat */
+        post: operations["archiveFinancialGrowthGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/growth/score": {
         parameters: {
             query?: never;
@@ -1381,6 +1449,133 @@ export interface components {
             /** Format: uuid */
             customer_id: string;
             member_code: string;
+        };
+        /** @enum {string} */
+        FinancialGoalMetric: "gross_margin" | "cash_reserve";
+        CreateFinancialGoal: {
+            /** Format: uuid */
+            idempotency_key: string;
+            label: string;
+            metric: components["schemas"]["FinancialGoalMetric"];
+            /** @description Basis points untuk margin kotor dengan maksimum 10.000. Rupiah utuh untuk cadangan kas. */
+            target_value: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+        };
+        FinancialMeasurement: {
+            value: number | null;
+            verified_records: number;
+            total_records: number;
+        };
+        FinancialGoalCompletion: {
+            measured_value: number;
+            /** Format: date */
+            measured_through: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        FinancialGoal: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            metric: components["schemas"]["FinancialGoalMetric"];
+            target_value: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            due_on: string;
+            /** Format: date */
+            baseline_start: string;
+            /** Format: date */
+            baseline_end: string;
+            archived_at: string | null;
+            baseline: components["schemas"]["FinancialMeasurement"];
+            progress: components["schemas"]["FinancialMeasurement"];
+            measured_through: string | null;
+            completion: components["schemas"]["FinancialGoalCompletion"] | null;
+        };
+        FinancialGoalArchive: {
+            archived: boolean;
+        };
+        /** @enum {string} */
+        BusinessLevel: "starter" | "builder" | "grower" | "scaler" | "expander" | "investment_ready";
+        /** @enum {string} */
+        GrowthMeasureUnit: "records" | "days" | "basis_points" | "rupiah";
+        LevelCriterion: {
+            label: string;
+            observed: number | null;
+            minimum: number;
+            unit: components["schemas"]["GrowthMeasureUnit"];
+        };
+        LevelRequirements: {
+            level: components["schemas"]["BusinessLevel"];
+            criteria: components["schemas"]["LevelCriterion"][];
+        };
+        LevelAchievement: {
+            level: components["schemas"]["BusinessLevel"];
+            rule_version: number;
+            /** Format: date-time */
+            earned_at: string;
+            /** Format: date */
+            measured_through: string;
+            criteria: components["schemas"]["LevelCriterion"][];
+        };
+        /** @enum {string} */
+        MissionVerification: "system" | "academy";
+        GrowthMissionAward: {
+            mission_code: string;
+            title: string;
+            verification: components["schemas"]["MissionVerification"];
+            rule_version: number;
+            xp: number;
+            actual: number;
+            required: number;
+            /** Format: date */
+            measured_from: string;
+            /** Format: date */
+            measured_through: string;
+            /** Format: date-time */
+            earned_at: string;
+        };
+        GrowthMission: {
+            code: string;
+            title: string;
+            benefit: string;
+            requirement: string;
+            evidence: string;
+            learn_path: string;
+            verification: components["schemas"]["MissionVerification"];
+            minimum_level: components["schemas"]["BusinessLevel"] | null;
+            rule_version: number;
+            xp: number;
+            actual: number;
+            required: number;
+            recommended: boolean;
+            /** Format: date */
+            measured_from: string;
+            /** Format: date */
+            measured_through: string;
+            award: components["schemas"]["GrowthMissionAward"] | null;
+        };
+        GrowthProgression: {
+            /** Format: date */
+            today: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            level_rule_version: number;
+            current_level: components["schemas"]["BusinessLevel"] | null;
+            highest_level: components["schemas"]["BusinessLevel"] | null;
+            next_level: components["schemas"]["LevelRequirements"] | null;
+            level_history: components["schemas"]["LevelAchievement"][];
+            missions: components["schemas"]["GrowthMission"][];
+            mission_history: components["schemas"]["GrowthMissionAward"][];
+            total_xp: number;
+            financial_goals: components["schemas"]["FinancialGoal"][];
+            archived_financial_goals: components["schemas"]["FinancialGoal"][];
         };
         /** @enum {string} */
         ScoreDimension: "financial_health" | "sales_growth" | "operations" | "governance" | "customer_growth" | "learning";
@@ -5237,6 +5432,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerMembership"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getGrowthProgression: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthProgression"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    verifyGrowthProgression: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrowthProgression"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    createFinancialGrowthGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinancialGoal"];
+            };
+        };
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialGoal"];
+                };
+            };
+            /** @description Berhasil */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialGoal"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    archiveFinancialGrowthGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Berhasil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialGoalArchive"];
                 };
             };
             400: components["responses"]["Error400"];

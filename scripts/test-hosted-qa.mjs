@@ -11,6 +11,7 @@ if (!['staging', 'sandbox'].includes(environment) || !/^[0-9a-f]{40}$/.test(revi
 }
 const checks = {
   "growth-public-browser": ["node", "tests/e2e/growth_public.mjs"],
+  'growth-progression': ['node', 'tests/integration/growth_progression.mjs'],
   'retail-operations': ['node', 'tests/integration/retail_operations.mjs'],
   'retail-operations-browser': ['node', 'tests/e2e/retail_operations.mjs'],
   'platform-security': ['node', 'tests/integration/extended_ecosystem.mjs'],

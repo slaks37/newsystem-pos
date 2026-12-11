@@ -1,3 +1,6 @@
+mod financial_goals;
+mod progression;
+
 use chrono::{Days, FixedOffset, Utc};
 use karsa_domain::normalize_growth_target;
 use karsa_security::SessionClaims;
@@ -14,6 +17,7 @@ use crate::json_response;
 
 const PROFILE: &str = "/api/v1/growth/profile";
 const TARGETS: &str = "/api/v1/growth/targets";
+const FINANCIAL_GOALS: &str = "/api/v1/growth/financial-goals";
 const TARGET_ROWS: &str =
     "SELECT t.id, t.label, t.target_idr, t.starts_on, t.due_on, t.baseline_start, t.baseline_end,
             CAST(t.baseline_idr AS TEXT) AS baseline_idr, t.created_at, t.archived_at,
@@ -98,6 +102,38 @@ pub async fn handle(
                 crate::growth_score::evaluate(db, &claims.merchant_id, method == &Method::Post)
                     .await?;
             Ok(json_response(200, &score)?)
+        }
+        (&Method::Get, "/api/v1/growth/progression")
+        | (&Method::Post, "/api/v1/growth/progression/refresh") => {
+            let result =
+                progression::evaluate(db, &claims.merchant_id, method == &Method::Post).await?;
+            Ok(json_response(200, &result)?)
+        }
+        (&Method::Post, FINANCIAL_GOALS) => {
+            let input = request
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Data target keuangan tidak valid"))?;
+            let today = crate::growth_score::business_today();
+            let (created, goal) = financial_goals::create(db, claims, today, input).await?;
+            Ok(json_response(if created { 201 } else { 200 }, &goal)?)
+        }
+        (&Method::Post, path)
+            if path.starts_with("/api/v1/growth/financial-goals/")
+                && path.ends_with("/archive") =>
+        {
+            let id = path
+                .strip_prefix("/api/v1/growth/financial-goals/")
+                .and_then(|rest| rest.strip_suffix("/archive"))
+                .ok_or_else(|| ApiFailure::not_found("Target tidak ditemukan"))?;
+            financial_goals::archive(
+                db,
+                &claims.merchant_id,
+                id,
+                crate::growth_score::business_today(),
+            )
+            .await?;
+            Ok(json_response(200, &GrowthTargetArchive { archived: true })?)
         }
         (&Method::Get, PROFILE) => {
             json_response(200, &profile(db, &claims.merchant_id).await?).map_err(ApiFailure::from)

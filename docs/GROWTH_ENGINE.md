@@ -11,11 +11,29 @@ Ruang **Naik Kelas** di `/app/growth` tersedia untuk pemilik merchant. Halaman m
 - Target menyimpan jumlah Rupiah bulat, hari awal, batas waktu inklusif dan snapshot omzet periode pembanding dengan jumlah hari yang sama. Periode target dibatasi 366 hari. Nilai nihil dari periode tanpa catatan disimpan sebagai `null`. Jumlah nol dari data tercatat tampil sebagai Rp0.
 - Metrik diperbarui saat membuka halaman, menyimpan target, mengarsipkan target, atau memuat ulang secara manual. Antrean offline hanya menjadi bukti setelah sinkronisasi diterima. Data target hanya dibaca dari cloud.
 
-## Level, misi dan pencapaian
+## Target margin dan cadangan kas
 
-Aturan v1 untuk First Sale memberi 50 XP setelah satu penjualan tunai dengan nominal positif terverifikasi. Ledger menyimpan ID transaksi, versi aturan dan waktu penerimaan. Kunci tunggal per merchant dan aturan menjaga rekam jejak saat transaksi atau permintaan diulang. Bukti historis tetap tersedia setelah retur. Status awal Starter berasal dari bukti ini. Pentahapan Builder hingga Investment Ready masih berupa panduan pengembangan di halaman publik.
+Buat target di **Naik Kelas → Target margin dan kas**. Tanggal berlaku inklusif dalam WIB. Target dapat dimulai pada tanggal yang akan datang. Margin memakai basis points dalam API dan menerima desimal persen di formulir. Target kas memakai Rupiah utuh.
 
-Level resmi setelah Starter, kriteria per sektor, misi dengan bukti aktivitas, dan target selain omzet masih menjadi pekerjaan lanjutan. Ledger XP aktivitas dan penilaian kesiapan kemitraan memiliki fungsi masing-masing.
+- **Margin kotor** menggunakan omzet tunai terkonfirmasi di luar pajak setelah retur, dikurangi HPP dari transaksi pada periode yang sama. Setiap penjualan harus memiliki HPP pada semua baris agar margin dapat dinilai. Periode pembanding berakhir sehari sebelum target mulai dan memiliki panjang yang sama.
+- **Cadangan kas tercatat** menggunakan saldo jurnal Kas Outlet dan Bank & Settlement hingga tanggal pengukuran. Pembanding memakai saldo sampai sehari sebelum target mulai. Saldo mencakup pergerakan yang sudah dicatat di POS.
+- **Pengukuran** tersedia dari hari pertama hingga tenggat. Data kosong atau HPP yang belum lengkap tampil sebagai belum cukup. Pencapaian pertama disimpan dengan nilai, periode bukti dan waktu verifikasi. Koreksi laporan memperbarui hasil saat ini dan riwayat pencapaian tetap dapat dibaca dari arsip.
+
+Tersedia 12 target margin dan kas aktif per usaha, selain target omzet yang sudah ada. Seluruh cabang usaha termasuk dalam pengukuran. Periode pembanding diselesaikan dalam WIB sebelum digunakan.
+
+## Level bisnis
+
+Aturan v1 mempertahankan enam tahap Starter, Builder, Grower, Scaler, Expander dan Investment Ready. Starter mempertahankan waktu transaksi pertama yang terverifikasi, termasuk untuk penjualan yang kemudian diretur. Builder memakai hari aktif, jumlah transaksi, kelengkapan HPP dan rekonsiliasi. Grower ke atas memerlukan bukti dari dua periode 30 hari lengkap, margin menurut sektor, dan kriteria operasional. Untuk usaha barang, bukti operasi berasal dari kecocokan stok opname. Untuk usaha jasa, bukti berasal dari pembelian berulang. Tahap lanjut mempertimbangkan biaya tercatat, laba dan Academy.
+
+Dasbor memperlihatkan hasil terkini, level tertinggi yang tercatat, serta angka dan bukti yang dibutuhkan untuk tahap berikutnya. Riwayat menyimpan versi dan kriteria pada saat verifikasi. Level Investment Ready menunjukkan kesiapan untuk evaluasi usaha. Keputusan kemitraan dan investasi mengikuti alur peninjauan manusia serta persetujuan terpisah. [Panduan enam level](https://pos.newsystem.space/growth/levels)
+
+## Misi dan XP
+
+Misi disarankan berdasarkan sektor, level yang dicapai, target margin atau kas, dan kondisi catatan usaha. Bukti awal mencakup lima hari penjualan, HPP katalog, stok opname, catatan biaya, pelanggan berulang, kuis Academy, rekonsiliasi kasir, 30 hari aktif serta pencapaian target margin dan kas.
+
+Sistem memeriksa bukti saat pemilik membuka Naik Kelas atau memilih **Verifikasi progres**. Catatan misi menyimpan jumlah bukti, periode, jenis verifikasi, aturan dan waktu. Rekaman XP dibuat sekali untuk setiap misi per usaha. First Sale tetap memberi 50 XP. Level memakai kriteria operasional dan finansial yang terverifikasi.
+
+Pemilik menggunakan satu alur gratis untuk level, target dan misi. Operasi memakai D1 dan aset POS yang sudah ada.
 
 ## Growth Score
 

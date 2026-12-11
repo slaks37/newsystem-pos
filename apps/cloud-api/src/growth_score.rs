@@ -11,7 +11,7 @@ use worker::{D1Database, D1Result};
 
 use crate::db::{d1_i64, d1_str, ApiFailure};
 
-const CONFIRMED: &str =
+pub(crate) const CONFIRMED: &str =
     "status='COMPLETED' AND payment_method='CASH' AND payment_verification='PAID_VERIFIED' AND reconciliation_required=0";
 
 #[derive(Deserialize)]
@@ -62,7 +62,7 @@ fn row<T: DeserializeOwned>(result: &D1Result) -> Result<T, ApiFailure> {
         .ok_or_else(|| ApiFailure::internal("Sumber indikator tidak tersedia"))
 }
 
-fn amount(value: Option<String>) -> Result<Option<i64>, ApiFailure> {
+pub(crate) fn amount(value: Option<String>) -> Result<Option<i64>, ApiFailure> {
     value
         .map(|value| {
             value
@@ -72,7 +72,13 @@ fn amount(value: Option<String>) -> Result<Option<i64>, ApiFailure> {
         .transpose()
 }
 
-fn utc_start(day: NaiveDate, wib: FixedOffset) -> String {
+pub(crate) fn business_today() -> NaiveDate {
+    let wib = FixedOffset::east_opt(7 * 3600).expect("valid WIB offset");
+    Utc::now().with_timezone(&wib).date_naive()
+}
+
+pub(crate) fn utc_start(day: NaiveDate) -> String {
+    let wib = FixedOffset::east_opt(7 * 3600).expect("valid WIB offset");
     wib.from_local_datetime(&day.and_hms_opt(0, 0, 0).expect("valid midnight"))
         .single()
         .expect("fixed GMT+7 offset")
@@ -80,13 +86,21 @@ fn utc_start(day: NaiveDate, wib: FixedOffset) -> String {
         .to_rfc3339()
 }
 
-async fn load_evidence(
+pub(crate) fn known_sale_cost() -> String {
+    format!("{CONFIRMED} AND EXISTS (
+        SELECT 1 FROM sales_transaction_items i WHERE i.transaction_id=s.id AND i.merchant_id=s.merchant_id
+    ) AND NOT EXISTS (
+        SELECT 1 FROM sales_transaction_items i WHERE i.transaction_id=s.id
+            AND i.merchant_id=s.merchant_id AND i.unit_cost_idr=0
+    )")
+}
+
+pub(crate) async fn load_evidence(
     db: &D1Database,
     merchant: &str,
     days: u16,
+    today: NaiveDate,
 ) -> Result<ScoreEvidence, ApiFailure> {
-    let wib = FixedOffset::east_opt(7 * 3600).expect("valid WIB offset");
-    let today = Utc::now().with_timezone(&wib).date_naive();
     let window = Days::new(u64::from(days));
     let start = today - window;
     let end = today - Days::new(1);
@@ -94,15 +108,10 @@ async fn load_evidence(
     let previous_end = start - Days::new(1);
     let scope = [
         d1_str(merchant),
-        d1_str(&utc_start(start, wib)),
-        d1_str(&utc_start(today, wib)),
+        d1_str(&utc_start(start)),
+        d1_str(&utc_start(today)),
     ];
-    let confirmed_cost = format!("{CONFIRMED} AND EXISTS (
-        SELECT 1 FROM sales_transaction_items i WHERE i.transaction_id=s.id AND i.merchant_id=s.merchant_id
-    ) AND NOT EXISTS (
-        SELECT 1 FROM sales_transaction_items i WHERE i.transaction_id=s.id
-            AND i.merchant_id=s.merchant_id AND i.unit_cost_idr=0
-    )");
+    let confirmed_cost = known_sale_cost();
     let results = db.batch(vec![
         db.prepare(
             "SELECT COALESCE(SUM(CASE WHEN sale_day>=?3 THEN sale_count END),0) AS current_count,
@@ -209,7 +218,8 @@ pub async fn evaluate(
 ) -> Result<GrowthScoreProfile, ApiFailure> {
     for _ in 0..3 {
         let rule = rules::active(db).await?;
-        let evidence = load_evidence(db, merchant, rule.rules.window_days).await?;
+        let evidence =
+            load_evidence(db, merchant, rule.rules.window_days, business_today()).await?;
         let evidence_json = serde_json::to_string(&evidence)
             .map_err(|_| ApiFailure::internal("Bukti penilaian tidak dapat disimpan"))?;
         let fingerprint = format!("{:x}", Sha256::digest(evidence_json.as_bytes()));

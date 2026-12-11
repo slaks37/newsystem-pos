@@ -1,6 +1,6 @@
 use crate::DomainError;
 use chrono::{Datelike, Days, NaiveDate};
-use karsa_shared_types::CreateGrowthTarget;
+use karsa_shared_types::{CreateFinancialGoal, CreateGrowthTarget, FinancialGoalMetric};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GrowthPeriod {
@@ -13,18 +13,49 @@ pub struct GrowthPeriod {
 pub fn normalize_growth_target(
     request: &mut CreateGrowthTarget,
 ) -> Result<GrowthPeriod, DomainError> {
-    request.label = request.label.trim().to_owned();
-    if request.label.is_empty() || request.label.chars().count() > 80 {
-        return Err(DomainError::Validation(
-            "Nama target wajib berisi 1–80 karakter".into(),
-        ));
-    }
+    normalize_goal_label(&mut request.label)?;
     if !(1..=1_000_000_000_000).contains(&request.target_idr) {
         return Err(DomainError::Validation(
             "Target omzet harus antara Rp1 dan Rp1 triliun".into(),
         ));
     }
+    growth_period(&request.starts_on, &request.due_on)
+}
 
+pub fn normalize_financial_goal(
+    request: &mut CreateFinancialGoal,
+) -> Result<GrowthPeriod, DomainError> {
+    normalize_goal_label(&mut request.label)?;
+    let (maximum, message) = match request.metric {
+        FinancialGoalMetric::GrossMargin => {
+            (10_000, "Target margin kotor harus antara 0,01% dan 100%")
+        }
+        FinancialGoalMetric::CashReserve => (
+            1_000_000_000_000,
+            "Target cadangan kas harus antara Rp1 dan Rp1 triliun",
+        ),
+    };
+    if !(1..=maximum).contains(&request.target_value) {
+        return Err(DomainError::Validation(message.into()));
+    }
+    let mut period = growth_period(&request.starts_on, &request.due_on)?;
+    if request.metric == FinancialGoalMetric::CashReserve {
+        period.baseline_start = period.baseline_end;
+    }
+    Ok(period)
+}
+
+fn normalize_goal_label(label: &mut String) -> Result<(), DomainError> {
+    *label = label.trim().to_owned();
+    if label.is_empty() || label.chars().count() > 80 {
+        return Err(DomainError::Validation(
+            "Nama target wajib berisi 1–80 karakter".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn growth_period(starts_on: &str, due_on: &str) -> Result<GrowthPeriod, DomainError> {
     let invalid_period = || {
         DomainError::Validation(
             "Gunakan periode WIB antara 1 dan 366 hari dengan tanggal yang valid".into(),
@@ -36,8 +67,8 @@ pub fn normalize_growth_target(
             .filter(|date| (2000..=2100).contains(&date.year()) && date.to_string() == value)
             .ok_or_else(invalid_period)
     };
-    let starts_on = parse_date(&request.starts_on)?;
-    let due_on = parse_date(&request.due_on)?;
+    let starts_on = parse_date(starts_on)?;
+    let due_on = parse_date(due_on)?;
     let days = (due_on - starts_on).num_days() + 1;
     if !(1..=366).contains(&days) {
         return Err(invalid_period());

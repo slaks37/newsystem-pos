@@ -4835,6 +4835,213 @@
         }
       }
     },
+    "/api/v1/growth/progression": {
+      "get": {
+        "operationId": "getGrowthProgression",
+        "summary": "Baca target keuangan, level, dan misi usaha",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthProgression"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/progression/refresh": {
+      "post": {
+        "operationId": "verifyGrowthProgression",
+        "summary": "Hitung ulang dan catat bukti progres",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthProgression"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/api/v1/growth/financial-goals": {
+      "post": {
+        "operationId": "createFinancialGrowthGoal",
+        "summary": "Simpan target margin kotor atau cadangan kas",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialGoal"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialGoal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFinancialGoal"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/financial-goals/{id}/archive": {
+      "post": {
+        "operationId": "archiveFinancialGrowthGoal",
+        "summary": "Arsipkan target keuangan dan simpan riwayat",
+        "tags": [
+          "Growth Score"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialGoalArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/growth/score": {
       "get": {
         "operationId": "getGrowthScore",
@@ -5464,6 +5671,553 @@
           },
           "member_code": {
             "type": "string"
+          }
+        }
+      },
+      "FinancialGoalMetric": {
+        "type": "string",
+        "enum": [
+          "gross_margin",
+          "cash_reserve"
+        ]
+      },
+      "CreateFinancialGoal": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "label",
+          "metric",
+          "target_value",
+          "starts_on",
+          "due_on"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "metric": {
+            "$ref": "#/components/schemas/FinancialGoalMetric"
+          },
+          "target_value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "description": "Basis points untuk margin kotor dengan maksimum 10.000. Rupiah utuh untuk cadangan kas."
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "FinancialMeasurement": {
+        "type": "object",
+        "required": [
+          "value",
+          "verified_records",
+          "total_records"
+        ],
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verified_records": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_records": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "FinancialGoalCompletion": {
+        "type": "object",
+        "required": [
+          "measured_value",
+          "measured_through",
+          "recorded_at"
+        ],
+        "properties": {
+          "measured_value": {
+            "type": "integer"
+          },
+          "measured_through": {
+            "type": "string",
+            "format": "date"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FinancialGoal": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "metric",
+          "target_value",
+          "starts_on",
+          "due_on",
+          "baseline_start",
+          "baseline_end",
+          "archived_at",
+          "baseline",
+          "progress",
+          "measured_through",
+          "completion"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/FinancialGoalMetric"
+          },
+          "target_value": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/FinancialMeasurement"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/FinancialMeasurement"
+          },
+          "measured_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinancialGoalCompletion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "FinancialGoalArchive": {
+        "type": "object",
+        "required": [
+          "archived"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BusinessLevel": {
+        "type": "string",
+        "enum": [
+          "starter",
+          "builder",
+          "grower",
+          "scaler",
+          "expander",
+          "investment_ready"
+        ]
+      },
+      "GrowthMeasureUnit": {
+        "type": "string",
+        "enum": [
+          "records",
+          "days",
+          "basis_points",
+          "rupiah"
+        ]
+      },
+      "LevelCriterion": {
+        "type": "object",
+        "required": [
+          "label",
+          "observed",
+          "minimum",
+          "unit"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum": {
+            "type": "integer"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/GrowthMeasureUnit"
+          }
+        }
+      },
+      "LevelRequirements": {
+        "type": "object",
+        "required": [
+          "level",
+          "criteria"
+        ],
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/BusinessLevel"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelCriterion"
+            }
+          }
+        }
+      },
+      "LevelAchievement": {
+        "type": "object",
+        "required": [
+          "level",
+          "rule_version",
+          "earned_at",
+          "measured_through",
+          "criteria"
+        ],
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/BusinessLevel"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "measured_through": {
+            "type": "string",
+            "format": "date"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelCriterion"
+            }
+          }
+        }
+      },
+      "MissionVerification": {
+        "type": "string",
+        "enum": [
+          "system",
+          "academy"
+        ]
+      },
+      "GrowthMissionAward": {
+        "type": "object",
+        "required": [
+          "mission_code",
+          "title",
+          "verification",
+          "rule_version",
+          "xp",
+          "actual",
+          "required",
+          "measured_from",
+          "measured_through",
+          "earned_at"
+        ],
+        "properties": {
+          "mission_code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/MissionVerification"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "actual": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "required": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "measured_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "measured_through": {
+            "type": "string",
+            "format": "date"
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GrowthMission": {
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "benefit",
+          "requirement",
+          "evidence",
+          "learn_path",
+          "verification",
+          "minimum_level",
+          "rule_version",
+          "xp",
+          "actual",
+          "required",
+          "recommended",
+          "measured_from",
+          "measured_through",
+          "award"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "benefit": {
+            "type": "string"
+          },
+          "requirement": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "learn_path": {
+            "type": "string"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/MissionVerification"
+          },
+          "minimum_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "actual": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "required": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "measured_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "measured_through": {
+            "type": "string",
+            "format": "date"
+          },
+          "award": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthMissionAward"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "GrowthProgression": {
+        "type": "object",
+        "required": [
+          "today",
+          "period_start",
+          "period_end",
+          "level_rule_version",
+          "current_level",
+          "highest_level",
+          "next_level",
+          "level_history",
+          "missions",
+          "mission_history",
+          "total_xp",
+          "financial_goals",
+          "archived_financial_goals"
+        ],
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "level_rule_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "current_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "highest_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelRequirements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level_history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelAchievement"
+            }
+          },
+          "missions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrowthMission"
+            }
+          },
+          "mission_history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrowthMissionAward"
+            }
+          },
+          "total_xp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "financial_goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialGoal"
+            }
+          },
+          "archived_financial_goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialGoal"
+            }
           }
         }
       },

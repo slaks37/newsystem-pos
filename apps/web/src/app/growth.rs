@@ -1,3 +1,5 @@
+mod progression;
+
 use karsa_domain::normalize_growth_target;
 use karsa_shared_types::{
     format_wib_timestamp, new_uuid_v7, CreateGrowthTarget, GrowthProfile, GrowthTarget, MoneyIdr,
@@ -105,12 +107,17 @@ pub(super) fn GrowthView() -> impl IntoView {
                 </p>
             </Show>
 
+            <nav aria-label="Bagian Naik Kelas" class="flex flex-wrap gap-2 text-sm">
+                <a class=BUTTON href="#growth-level">"Level bisnis"</a>
+                <a class=BUTTON href="#growth-financial-goals">"Target margin dan kas"</a>
+                <a class=BUTTON href="#growth-missions">"Misi usaha"</a>
+            </nav>
             <GrowthScorePanel customer_only=false />
             {move || workspace.data.get().map(|data| view! {
                 <GrowthOverview workspace=workspace data=data.clone() />
                 <div class="grid items-start gap-4 lg:grid-cols-2">
                     <section class="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="growth-targets-title">
-                        <h2 id="growth-targets-title" class="text-lg font-bold">"Target aktif"</h2>
+                        <h2 id="growth-targets-title" class="text-lg font-bold">"Target omzet aktif"</h2>
                         {data.targets.is_empty().then(|| view! {
                             <p class="mt-2 text-sm text-slate-600">"Belum ada target. Mulai dengan omzet bersih tunai untuk periode pilihanmu."</p>
                         })}
@@ -123,6 +130,7 @@ pub(super) fn GrowthView() -> impl IntoView {
                     <GrowthTargetForm workspace=workspace first_day=format!("{}-01", &data.period_end[..7]) />
                 </div>
             })}
+            <progression::GrowthProgressionPanel />
         </section>
     }
 }

@@ -86,6 +86,17 @@ for (let index = 0; index < 2; index++) {
   } });
   saleIds.push(transaction_id);
 }
+const growth = await request('GET', '/api/v1/growth/progression', { token });
+const financeGoal = await request('POST', '/api/v1/growth/financial-goals', {
+  token, status: 201,
+  body: { idempotency_key: randomUUID(), label: 'Margin kontrak API', metric: 'gross_margin',
+    target_value: 3000, starts_on: growth.today, due_on: growth.today },
+});
+const evaluated = await request('POST', '/api/v1/growth/progression/refresh', { token });
+assert.equal(evaluated.financial_goals[0].completion.measured_value, 6000);
+await request('POST', '/api/v1/growth/financial-goals/{id}/archive', {
+  token, parameters: { id: financeGoal.id },
+});
 const scopes = 'products:read inventory:read finance:read sales:read reports:read';
 const app = await request('POST', '/api/v1/integrations/apps', {
   token, status: 201, body: { display_name: 'Pengujian SDK', redirect_uri: 'https://example.com/pos-callback', scope: scopes },

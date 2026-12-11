@@ -3,6 +3,7 @@
 
 mod expenses;
 mod growth;
+mod growth_progression;
 mod growth_score;
 pub use growth_score::{evaluate_score, score_changes, validate_score_rules};
 mod purchases;
@@ -11,6 +12,7 @@ mod stocktake;
 mod suppliers;
 pub use expenses::*;
 pub use growth::*;
+pub use growth_progression::*;
 pub use purchases::*;
 pub use shifts::*;
 pub use stocktake::*;
