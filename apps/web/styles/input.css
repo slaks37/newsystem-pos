@@ -175,3 +175,48 @@
   .desk-main [data-testid=input-pos-search]::placeholder {font-size:13px}
   .desk-main section:has(.phone-add) {margin-top:-10px}
 }
+
+/* Owner workspace */
+.owners {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.owners>* {text-align:left;padding:16px;border-radius:18px;background:white;border:1px solid #e4dece;overflow-wrap:anywhere;font-size:14px}
+.owners strong {font:700 21px/1.2 Fraunces,Georgia,serif;display:block}
+.owners span,.owners output {font-size:13px;display:block;line-height:1.5;margin-top:5px;white-space:pre-line}
+.owners .level-tile {color:#fff;grid-column:1/-1;background:linear-gradient(90deg,#143a2b 10%,#153b2ce0 57%,#16352860),url('/site/journey/grower-wide.webp') center/cover;background-color:#143a2b;padding:20px}
+.level-tile small {color:#ffdf67;letter-spacing:.1em;font-weight:800}
+.level-tile strong {font-size:29px;margin:6px 0}
+.level-tile progress {width:75%;accent-color:#ffce16;height:12px}
+.owners .learn-tile {background:#ffe89e}
+.owners .partner-tile {background:#d9eddb}
+.owners .coach-tile,.owners .report-tile,.owners .sell-tile {grid-column:1/-1}
+.coach-tile button,.orders button {min-height:44px;color:#164e32;font-weight:700;padding:5px 8px}
+.coach-tile summary,.orders summary {font-weight:700;line-height:1.45;padding-block:12px;color:#28513c}
+.coach-tile output {max-height:260px;overflow:auto}
+.coach-tile label {display:block;font-size:12px}
+.owners .sell-tile {background:#ffc800;text-align:center;font-weight:800}
+.owners button:hover {box-shadow:0 2px 9px #183c2924}
+.orders {font-size:14px;background:#fff;border-radius:14px;border:1px solid #e4dece;padding-inline:14px;overflow-wrap:anywhere}
+.orders p {font-size:13px;margin-bottom:8px}
+.orders button {background:#eff6eb;border-radius:10px;margin:6px 4px 8px 0}
+.orders button:disabled {opacity:.48}
+.ticket {border-top:1px solid #ddd;padding:10px 0}
+#cash-panel .qty-field {width:68px;height:44px}
+@media screen and (max-width:1099px){
+  .desk-head .phone-dock:has(button:nth-child(4)) {grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:6px;gap:2px}
+  .desk-head .phone-dock button {font-size:13px}
+}
+@media screen and (max-width:640px){
+  .owners>* {padding:12px}
+  .owners strong {font-size:18px}
+  .owners .level-tile strong {font-size:26px}
+  [data-testid=pos-cart-items]>div {flex-wrap:wrap}
+  [data-testid=pos-cart-items]>div>div:last-child {width:100%;justify-content:space-between}
+}
+@media print {.owners,.orders,.phone-dock {display:none}}
+.scan-code,.scan-dialog button {background:#28513c;color:white;font-size:14px;font-weight:700;padding:12px 16px;border-radius:12px}
+.scan-dialog {margin:auto;max-width:min(90vw,440px);padding:16px;border-radius:20px}
+.scan-dialog video {width:100%;max-height:60dvh;margin-block:12px}
+.scan-dialog::backdrop {background:#142a20c9}
+[data-testid=receipt-modal]>div {max-height:92dvh;overflow-y:auto}
+[data-testid=receipt-modal]>div>div:last-child {position:sticky;bottom:0;flex-wrap:wrap}
+[data-testid=receipt-modal] button {min-height:44px}
+@media print {[data-testid=receipt-modal]>div {max-height:none;overflow:visible}}

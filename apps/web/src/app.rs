@@ -7,6 +7,8 @@ mod crm;
 mod devices;
 mod expenses;
 mod growth;
+mod home;
+mod orders;
 mod partnership;
 mod purchases;
 mod score;
@@ -66,7 +68,7 @@ enum ActiveTab {
     ConnectAi,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 struct CartItem {
     product_id: String,
     sku: String,
@@ -81,6 +83,11 @@ struct CartItem {
 struct AppState {
     lang: RwSignal<Lang>,
     auth: RwSignal<Option<AuthContextDto>>,
+    discount: RwSignal<i64>,
+    rate: RwSignal<i32>,
+    apply_ppn: RwSignal<bool>,
+    order_note: RwSignal<String>,
+    home: RwSignal<bool>,
     active_tab: RwSignal<ActiveTab>,
     shift_id: RwSignal<Option<String>>,
     sync_mode: RwSignal<SyncOperatingMode>,
@@ -104,6 +111,11 @@ impl AppState {
         Self {
             lang: RwSignal::new(Lang::Id),
             auth: RwSignal::new(None),
+            discount: RwSignal::new(0i64),
+            rate: RwSignal::new(1100i32),
+            apply_ppn: RwSignal::new(false),
+            order_note: RwSignal::new(String::new()),
+            home: RwSignal::new(true),
             active_tab: RwSignal::new(if app_route_is("/app/growth") {
                 ActiveTab::Growth
             } else if app_route_is("/app/training") {
@@ -927,12 +939,17 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             if let Ok(store) = LocalStore::open().await {
                 let _ = store.clear_all_for_switch().await;
             }
+            state.home.set(true);
             state.auth.set(None);
             state.shift_id.set(None);
             state.active_tab.set(ActiveTab::Sell);
             state.products.set(Vec::new());
             state.transactions.set(Vec::new());
             state.cart.set(Vec::new());
+            state.discount.set(0i64);
+            state.rate.set(1100i32);
+            state.apply_ppn.set(false);
+            state.order_note.set(String::new());
             state.report.set(None);
         });
     };
@@ -1002,7 +1019,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                                 } else {
                                     None
                                 }}
-                                <span class="text-[11px] opacity-75 tabular-nums">{format!("· seq #{}", state.last_outlet_seq.get())}</span>
+
                             </div>
                             {(pending > 0).then(|| view! {
                                 <button
@@ -1057,9 +1074,19 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             </div>
 
             <div class="phone-dock">
-                <button aria-pressed=move || (state.active_tab.get()==ActiveTab::Sell).to_string()
+                {can_growth.then(|| view!{
+                    <button aria-pressed=move || (state.active_tab.get()==ActiveTab::Sell && state.home.get()).to_string()
+                        on:click=move |_|{
+                            state.home.set(true);
+                            if state.active_tab.get_untracked()!=ActiveTab::Sell {state.active_tab.set(ActiveTab::Sell);}
+                            if let Some(w)=web_sys::window(){w.scroll_to_with_x_and_y(0.,0.);}
+                            menu.set(false);
+                        }>"Beranda"</button>
+                })}
+                <button aria-pressed=move || (state.active_tab.get()==ActiveTab::Sell && (!can_growth || !state.home.get())).to_string()
                     on:click=move |_| {
                         menu.set(false);
+                        state.home.set(false);
                         if state.active_tab.get_untracked()!=ActiveTab::Sell {state.active_tab.set(ActiveTab::Sell);}
                         if let Some(w)=web_sys::window(){w.scroll_to_with_x_and_y(0.,0.);}
                     }>"Kasir"</button>
@@ -1079,6 +1106,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 if let Some(w) = web_sys::window() { w.scroll_to_with_x_and_y(0.,0.); }
             }>
                 <strong>"New System POS"</strong>
+                {can_growth.then(||view!{
+                    <button class="text-sm" on:click=move |_|{state.home.set(true);state.active_tab.set(ActiveTab::Sell);}>"Beranda"</button>
+                })}
                 <small>"Operasional"</small>
                 <NavTab tab=ActiveTab::Sell testid="tab-sell" label_id="Kasir" label_en="Cashier (Sell)" />
                 {can_shifts.then(|| view! {
@@ -1106,7 +1136,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 })}
                 <small>"Pengembangan"</small>
                 {can_growth.then(|| view! {
-                    <NavTab tab=ActiveTab::Growth testid="tab-growth" label_id="Naik Kelas" label_en="Growth" />
+                    <NavTab tab=ActiveTab::Growth testid="tab-growth" label_id="Level Up" label_en="Growth" />
                     <NavTab tab=ActiveTab::Partnership testid="tab-partnership" label_id="Kemitraan" label_en="Partnership" />
                 })}
                 {can_devices.then(|| view! {
@@ -1124,6 +1154,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
         </header>
 
         <main class="desk-main flex-1">
+            <Show when=move ||can_growth && state.home.get() && state.active_tab.get()==ActiveTab::Sell>
+                <home::OwnerHome/>
+            </Show>
             <div class="desk-banner">
                 <h1>{move || match state.active_tab.get() {
                     ActiveTab::Sell => "Kasir",
@@ -1199,6 +1232,7 @@ fn NavTab(
                 "border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
             }
             on:click=move |_| {
+                state.home.set(false);
                 state.active_tab.set(tab);
                 if let Some(auth) = state.auth.get_untracked() {
                     if browser_is_online() {
@@ -1238,7 +1272,14 @@ fn matches_product(p: &ProductDto, q: &str) -> bool {
 fn CashierView() -> impl IntoView {
     let state = expect_context::<AppState>();
     let search_q = RwSignal::new(String::new());
-    let apply_ppn = RwSignal::new(false);
+    let apply_ppn = state.apply_ppn;
+    let discount = state.discount;
+    let rate = state.rate;
+    let order_note = state.order_note;
+    let can_discount = state
+        .auth
+        .get_untracked()
+        .is_some_and(|a| a.role.has_permission(Permission::DiscountOverride));
     let cash_input = RwSignal::new(String::new());
     let checkout_busy = RwSignal::new(false);
     let sale_member = RwSignal::new(None::<CustomerMembership>);
@@ -1265,9 +1306,10 @@ fn CashierView() -> impl IntoView {
                 sub = sub.checked_add(line).unwrap_or(sub);
             }
         }
-        let tax_bps = if apply_ppn.get() { 1_100 } else { 0 };
-        let tax = sub.apply_bps(tax_bps).unwrap_or(MoneyIdr::ZERO);
-        let grand = sub.checked_add(tax).unwrap_or(sub);
+        let tax_bps = if apply_ppn.get() { rate.get() } else { 0 };
+        let net = MoneyIdr((sub.0 - discount.get()).max(0));
+        let tax = net.apply_bps(tax_bps).unwrap_or(MoneyIdr::ZERO);
+        let grand = net.checked_add(tax).unwrap_or(net);
         (sub, tax, grand, tax_bps)
     });
 
@@ -1302,12 +1344,15 @@ fn CashierView() -> impl IntoView {
             return;
         }
         let (_, _, grand, tax_bps) = cart_totals.get_untracked();
-        let tendered: i64 = cash_input
-            .get_untracked()
-            .trim()
-            .replace('.', "")
-            .parse()
-            .unwrap_or(grand.0);
+        let raw = cash_input.get_untracked();
+        let tendered = if raw.trim().is_empty() {
+            grand.0
+        } else if let Ok(n) = raw.trim().parse::<i64>() {
+            n
+        } else {
+            state.notify("Masukkan rupiah bulat", true);
+            return;
+        };
         if tendered < grand.0 {
             state.notify(
                 format!(
@@ -1341,10 +1386,10 @@ fn CashierView() -> impl IntoView {
                     custom_unit_price_idr: None,
                 })
                 .collect(),
-            order_discount_idr: 0,
+            order_discount_idr: discount.get_untracked(),
             tax_bps,
             cash_tendered_idr: tendered,
-            note: None,
+            note: Some(order_note.get_untracked()).filter(|v| !v.is_empty()),
         };
 
         let catalog_snapshot = state.products.get_untracked();
@@ -1399,7 +1444,7 @@ fn CashierView() -> impl IntoView {
                 change_idr: quote.change_idr.0,
                 was_offline: !is_online,
                 reconciliation_required: false,
-                note: None,
+                note: cmd.note.clone(),
                 client_created_at: client_ts.clone(),
                 accepted_at: client_ts.clone(),
                 outlet_seq: 0,
@@ -1444,6 +1489,8 @@ fn CashierView() -> impl IntoView {
 
             // Clear cart & display printable receipt immediately
             state.cart.set(Vec::new());
+            let _ = discount.try_set(0);
+            let _ = order_note.try_set(String::new());
             cash_input.set(String::new());
             let _ = sale_member.try_set(None);
             let _ = member_code.try_set(String::new());
@@ -1467,6 +1514,7 @@ fn CashierView() -> impl IntoView {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             // Left: Fast Product Search & Catalog Grid
             <section class="lg:col-span-7 xl:col-span-8 space-y-3">
+                <orders::Orders note=order_note busy=checkout_busy cash=cash_input discount=discount taxed=apply_ppn member= sale_member />
                 <Show when=move || state.auth.get().is_some_and(|auth| auth.role.has_permission(Permission::SalesCreate))>
                     <button type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-teal-800"
                         on:click=move |_| state.active_tab.set(ActiveTab::Shifts)>
@@ -1481,11 +1529,21 @@ fn CashierView() -> impl IntoView {
                     <input
                         type="search"
                         data-testid="input-pos-search"
-                        placeholder="Cari nama, merek, SKU, kode atau barcode…"
+                        placeholder="Cari produk atau barcode"
+                        on:keydown=move |ev|{
+                            if ev.key()!="Enter" {return;}
+                            ev.prevent_default();
+                            let code=search_q.get_untracked().trim().to_string();
+                            if code.is_empty(){return;}
+                            let mut matched=state.products.get_untracked().into_iter().filter(|p|p.active && (p.sku.eq_ignore_ascii_case(&code)||p.barcode.as_deref()==Some(code.as_str())));
+                            if let (Some(item),None)=(matched.next(),matched.next()){add_to_cart(item);search_q.set(String::new());}
+                            else{state.notify("Kode tidak unik atau tidak ditemukan. Pilih produk secara manual.",true);}
+                        }
                         class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm shadow-2xs focus:border-teal-600 focus:outline-none"
                         prop:value=move || search_q.get()
                         on:input=move |ev| search_q.set(event_target_value(&ev))
                     />
+                    <button class="scan-code" type="button" data-scan="barcode">"Scan"</button>
                 </div>
 
                 {move || {
@@ -1580,7 +1638,7 @@ fn CashierView() -> impl IntoView {
                         <button
                             type="button"
                             class="text-xs text-slate-500 hover:text-rose-600"
-                            on:click=move |_| state.cart.set(Vec::new())
+                            on:click=move |_| {state.cart.set(Vec::new()); discount.set(0);order_note.set(String::new());cash_input.set(String::new());sale_member.set(None);member_code.set(String::new());}
                         >"Kosongkan"</button>
                     </div>
 
@@ -1599,6 +1657,7 @@ fn CashierView() -> impl IntoView {
                                         each=move || state.cart.get()
                                         key=|c| format!("{}-{}", c.product_id, c.quantity_milli)
                                         children=move |c| {
+                                            let pid_qty=c.product_id.clone();
                                             let pid_dec = c.product_id.clone();
                                             let pid_inc = c.product_id.clone();
                                             let line_total = QuantityMilli(c.quantity_milli)
@@ -1625,9 +1684,17 @@ fn CashierView() -> impl IntoView {
                                                                 });
                                                             }
                                                         >"-"</button>
-                                                        <span class="w-8 text-center text-xs font-semibold tabular-nums">
-                                                            {QuantityMilli(c.quantity_milli).format_display()}
-                                                        </span>
+                                                        <input aria-label="Jumlah" class="qty-field border rounded-lg text-center" inputmode="decimal" maxlength="10"
+                                                            prop:value=(c.quantity_milli as f64/1000.).to_string()
+                                                            on:change=move |ev|{
+                                                                let raw=event_target_value(&ev).replace(',',".");
+                                                                if let Some(q)=orders::quantity(&raw) {
+                                                                    state.cart.update(|v|if let Some(item)=v.iter_mut().find(|x|x.product_id==pid_qty){item.quantity_milli=q;});
+                                                                }else{
+                                                                    event_target::<web_sys::HtmlInputElement>(&ev).set_value(&(c.quantity_milli as f64/1000.).to_string());
+                                                                    state.notify("Jumlah harus positif, maksimal 3 desimal",true);
+                                                                }
+                                                            }/>
                                                         <button
                                                             type="button"
                                                             class="h-7 w-7 rounded-lg border border-slate-200 text-sm font-bold hover:bg-slate-100"
@@ -1655,7 +1722,7 @@ fn CashierView() -> impl IntoView {
 
                 <div class="border-t border-slate-200 pt-3 space-y-3">
                     <label class="flex items-center justify-between text-xs text-slate-600 cursor-pointer">
-                        <span>"Tambahkan PPN 11%"</span>
+                        <span>"Tambahkan pajak"</span>
                         <input
                             type="checkbox"
                             class="h-4 w-4 accent-teal-700"
@@ -1664,13 +1731,21 @@ fn CashierView() -> impl IntoView {
                         />
                     </label>
 
+                    <Show when=move ||apply_ppn.get()>
+                        <label class="text-sm">"Tarif (%) "<input class="border rounded-lg w-24 p-2" type="number" min="0" max="100" step="0.01" prop:value=move ||rate.get() as f64/100.
+                            on:input=move |ev|rate.set(event_target_value(&ev).parse::<f64>().ok().filter(|v|(0.0..=100.).contains(v)).map(|v|(v*100.).round() as i32).unwrap_or(-1)) /></label>
+                    </Show>
+                    {can_discount.then(||view!{
+                        <label class="text-sm flex items-center justify-between">"Diskon (Rp)"<input class="rounded-lg w-32 border p-2" type="number" min="0" inputmode="numeric"
+                            prop:value=move ||discount.get() on:input=move |ev|discount.set(event_target_value(&ev).parse::<i64>().unwrap_or(0).clamp(0,999999999999)) /></label>
+                    })}
                     <div class="space-y-1 text-sm">
                         <div class="flex justify-between text-slate-600">
                             <span>"Subtotal"</span>
                             <span class="tabular-nums">{move || cart_totals.get().0.format_idr()}</span>
                         </div>
                         <div class="flex justify-between text-slate-600">
-                            <span>"Pajak (PPN)"</span>
+                            <span>"Pajak"</span>
                             <span class="tabular-nums">{move || cart_totals.get().1.format_idr()}</span>
                         </div>
                         <div class="flex justify-between text-base font-bold text-slate-900 pt-1 border-t border-slate-100">
@@ -1687,7 +1762,7 @@ fn CashierView() -> impl IntoView {
                         <input
                             type="number"
                             min="0"
-                            step="500"
+                            step="1"
                             data-testid="input-cash-tendered"
                             placeholder="Kosongkan untuk uang pas"
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-teal-600 focus:outline-none"
@@ -1722,7 +1797,8 @@ fn CashierView() -> impl IntoView {
                         {move || {
                             let total = cart_totals.get().2.0;
                             if state.cart.get().is_empty() { return String::new(); }
-                            let paid = cash_input.get().parse::<i64>().unwrap_or(total);
+                            let raw=cash_input.get();
+                            let paid=if raw.is_empty(){total}else{raw.parse::<i64>().unwrap_or(-1)};
                             if paid < 0 { return "Periksa uang tunai".to_owned(); }
                             if paid < total { format!("Kurang {}", MoneyIdr(total-paid).format_idr()) }
                             else { format!("Kembalian {}", MoneyIdr(paid-total).format_idr()) }
@@ -1773,10 +1849,10 @@ fn CatalogInventoryView() -> impl IntoView {
     let barcode = RwSignal::new(String::new());
     let item_code = RwSignal::new(String::new());
     let unit = RwSignal::new(default_unit);
-    let price = RwSignal::new("25000".to_string());
-    let cost = RwSignal::new("10000".to_string());
-    let opening = RwSignal::new("20".to_string());
-    let min_stock = RwSignal::new("5".to_string());
+    let price = RwSignal::new(String::new());
+    let cost = RwSignal::new(String::new());
+    let opening = RwSignal::new(String::new());
+    let min_stock = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
 
     let query = RwSignal::new(String::new());
@@ -1800,7 +1876,11 @@ fn CatalogInventoryView() -> impl IntoView {
         busy.set(true);
         let req = CreateProductRequest {
             idempotency_key: new_uuid_v7(),
-            sku: sku.get_untracked(),
+            sku: if sku.get_untracked().trim().is_empty() {
+                format!("NS-{}", &new_uuid_v7()[24..])
+            } else {
+                sku.get_untracked()
+            },
             barcode: Some(barcode.get_untracked()),
             brand: Some(brand.get_untracked()),
             item_code: Some(item_code.get_untracked()),
@@ -1820,6 +1900,9 @@ fn CatalogInventoryView() -> impl IntoView {
                     adding.set(false);
                     query.set(String::new());
                     low_only.set(false);
+                    for field in [price, cost, opening, min_stock] {
+                        field.set(String::new());
+                    }
                     sku.set(String::new());
                     name.set(String::new());
                     brand.set(String::new());
@@ -1858,9 +1941,8 @@ fn CatalogInventoryView() -> impl IntoView {
                         /></label>
                         <label class="grid gap-1 text-xs">"SKU"<input
                             type="text"
-                            required=true
                             data-testid="input-prod-sku"
-                            placeholder="SKU (cth: KOPI-01)"
+                            placeholder="Otomatis"
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                             prop:value=move || sku.get()
                             on:input=move |ev| sku.set(event_target_value(&ev))
@@ -1994,11 +2076,13 @@ fn CatalogInventoryView() -> impl IntoView {
                                                             class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50"
                                                             on:click=move |_| {
                                                                 let Some(auth) = state.auth.get_untracked() else { return; };
+                                                                let Some(raw)=web_sys::window().and_then(|w|w.prompt_with_message("Jumlah stok masuk").ok().flatten()) else{return;};
+                                                                let Some(qty)=orders::quantity(&raw.replace(',',".")) else{state.notify("Periksa jumlah stok",true);return;};
                                                                 let req = StockAdjustmentRequest {
                                                                     idempotency_key: new_uuid_v7(),
                                                                     product_id: pid_plus.clone(),
-                                                                    delta_milli: 5_000,
-                                                                    reason: "Restock cepat +5".into(),
+                                                                    delta_milli: qty,
+                                                                    reason: "Stok masuk manual".into(),
                                                                     unit_cost_idr: None,
                                                                 };
                                                                 spawn_local(async move {
@@ -2011,7 +2095,7 @@ fn CatalogInventoryView() -> impl IntoView {
                                                                     }
                                                                 });
                                                             }
-                                                        >"+5 Restock"</button>
+                                                        >"+ Stok"</button>
                                                     </td>
                                                 }
                                             })}
@@ -2194,9 +2278,10 @@ fn TransactionsView() -> impl IntoView {
                                                         class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                                                         on:click=move |_| {
                                                             let Some(auth) = state.auth.get_untracked() else { return; };
+                                                            let Some(reason)=web_sys::window().and_then(|w|w.prompt_with_message("Refund seluruh transaksi? Isi alasan untuk melanjutkan.").ok().flatten()).filter(|r| !r.trim().is_empty()) else{return;};
                                                             let req = RefundSaleRequest {
                                                                 idempotency_key: new_uuid_v7(),
-                                                                reason: "Refund resmi melalui New System POS".into(),
+                                                                reason,
                                                             };
                                                             let sid = tx_id_refund.clone();
                                                             spawn_local(async move {
@@ -2744,9 +2829,10 @@ fn ReceiptModal() -> impl IntoView {
                                     <span>"Subtotal"</span>
                                     <span>{MoneyIdr(tx.subtotal_idr).format_idr()}</span>
                                 </div>
+                                {(tx.discount_idr>0).then(||view!{<div class="flex justify-between"><span>"Diskon"</span><span>{MoneyIdr(tx.discount_idr).format_idr()}</span></div>})}
                                 {(tx.tax_idr > 0).then(|| view! {
                                     <div class="flex justify-between">
-                                        <span>"PPN"</span>
+                                        <span>"Pajak"</span>
                                         <span>{MoneyIdr(tx.tax_idr).format_idr()}</span>
                                     </div>
                                 })}
@@ -2780,6 +2866,7 @@ fn ReceiptModal() -> impl IntoView {
                                     }
                                 }
                             >"Cetak Struk"</button>
+                            <button class="rounded-lg border p-2 text-xs" data-share="receipt">"Bagikan"</button>
                             <button
                                 type="button"
                                 data-testid="btn-close-receipt"

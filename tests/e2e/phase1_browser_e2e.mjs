@@ -186,7 +186,7 @@ async function main() {
       });
       await pageA.waitForFunction(async () => {
         const names = await caches.keys();
-        return names.includes('new-system-pos-shell-v4') && !names.includes('new-system-pos-shell-v3');
+        return names.includes('new-system-pos-shell-v5') && !names.includes('new-system-pos-shell-v3');
       });
       await pageA.reload({ waitUntil: 'domcontentloaded' });
       await pageA.getByTestId('outbox-pending-badge').waitFor();
