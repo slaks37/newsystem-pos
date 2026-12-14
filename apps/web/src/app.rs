@@ -937,8 +937,9 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
         });
     };
 
+    let menu = RwSignal::new(false);
     view! {
-        <header class="sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <header class="desk-head">
             <div class="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white font-bold text-xs">"NS"</span>
@@ -1055,11 +1056,21 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 </div>
             </div>
 
-            <nav class="mx-auto max-w-7xl px-4 flex items-center gap-1 overflow-x-auto border-t border-slate-100 text-sm">
-                <NavTab tab=ActiveTab::Sell testid="tab-sell" label_id="Kasir (Jual)" label_en="Cashier (Sell)" />
+            <button class="desk-toggle" aria-expanded=move || menu.get().to_string()
+                on:click=move |_| menu.update(|open| *open = !*open)>
+                {move || if menu.get() { "×  Tutup menu" } else { "☰  Menu" }}
+            </button>
+            <nav class="desk-nav" class:expanded=move || menu.get() on:click=move |_| {
+                menu.set(false);
+                if let Some(w) = web_sys::window() { w.scroll_to_with_x_and_y(0.,0.); }
+            }>
+                <strong>"New System POS"</strong>
+                <small>"Operasional"</small>
+                <NavTab tab=ActiveTab::Sell testid="tab-sell" label_id="Kasir" label_en="Cashier (Sell)" />
                 {can_shifts.then(|| view! {
                     <NavTab tab=ActiveTab::Shifts testid="tab-shifts" label_id="Shift Kasir" label_en="Cashier shifts" />
                 })}
+                <small>"Persediaan"</small>
                 <NavTab tab=ActiveTab::Catalog testid="tab-catalog" label_id="Produk & Stok" label_en="Catalog & Stock" />
                 {can_stocktake.then(|| view! {
                     <NavTab tab=ActiveTab::Stocktake testid="tab-stocktake" label_id="Stok Opname" label_en="Stocktake" />
@@ -1068,9 +1079,10 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_read_purchases.then(|| view! {
                     <NavTab tab=ActiveTab::Purchases testid="tab-purchases" label_id="Pembelian" label_en="Purchases" />
                 })}
-                <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi & Outbox" label_en="Transactions & Outbox" />
+                <small>"Catatan usaha"</small>
+                <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi" label_en="Transactions & Outbox" />
                 {can_reports.then(|| view! {
-                    <NavTab tab=ActiveTab::Reports testid="tab-reports" label_id="Ringkasan & Keuangan" label_en="Overview & Finance" />
+                    <NavTab tab=ActiveTab::Reports testid="tab-reports" label_id="Keuangan" label_en="Overview & Finance" />
                 })}
                 {can_read_expenses.then(|| view! {
                     <NavTab tab=ActiveTab::Expenses testid="tab-expenses" label_id="Biaya Operasional" label_en="Operating Expenses" />
@@ -1078,6 +1090,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_crm.then(|| view! {
                     <NavTab tab=ActiveTab::Customers testid="tab-customers" label_id="Pelanggan" label_en="Customers" />
                 })}
+                <small>"Pengembangan"</small>
                 {can_growth.then(|| view! {
                     <NavTab tab=ActiveTab::Growth testid="tab-growth" label_id="Naik Kelas" label_en="Growth" />
                     <NavTab tab=ActiveTab::Partnership testid="tab-partnership" label_id="Kemitraan" label_en="Partnership" />
@@ -1086,7 +1099,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
                 })}
                 <NavTab tab=ActiveTab::Training testid="tab-training" label_id="Pelatihan" label_en="Training" />
-                <NavTab tab=ActiveTab::ConnectAi testid="tab-connect-ai" label_id="Hubungkan AI (MCP)" label_en="Connect Your AI" />
+                <NavTab tab=ActiveTab::ConnectAi testid="tab-connect-ai" label_id="Hubungkan AI" label_en="Connect Your AI" />
                 <div class="ml-auto hidden md:block text-[11px] text-slate-400 py-2 whitespace-nowrap tabular-nums">
                     {move || match state.last_sync_at.get() {
                         Some(ts) => format!("Sync terakhir: {}", format_wib_timestamp(&ts)),
@@ -1096,7 +1109,40 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             </nav>
         </header>
 
-        <main class="mx-auto w-full max-w-7xl flex-1 p-4">
+        <main class="desk-main flex-1">
+            <div class="desk-banner">
+                <h1>{move || match state.active_tab.get() {
+                    ActiveTab::Sell => "Kasir",
+                    ActiveTab::Shifts => "Shift kasir",
+                    ActiveTab::Catalog => "Produk & stok",
+                    ActiveTab::Stocktake => "Stok opname",
+                    ActiveTab::Suppliers => "Pemasok",
+                    ActiveTab::Purchases => "Pembelian",
+                    ActiveTab::Transactions => "Transaksi",
+                    ActiveTab::Reports => "Keuangan",
+                    ActiveTab::Expenses => "Biaya operasional",
+                    ActiveTab::Customers => "Pelanggan",
+                    ActiveTab::Growth => "Naik kelas",
+                    ActiveTab::Training => "Pelatihan",
+                    ActiveTab::Partnership => "Kemitraan",
+                    ActiveTab::Devices => "Perangkat & tim",
+                    ActiveTab::ConnectAi => "Hubungkan AI",
+                }}</h1>
+                {move || match state.active_tab.get() {
+                    ActiveTab::Sell => view! {
+                        <button on:click=move |_| state.active_tab.set(ActiveTab::Catalog)>
+                            {move || format!("{} produk  ·  Cek stok →", state.products.get().len())}
+                        </button>
+                    }.into_any(),
+                    ActiveTab::Catalog => view! {
+                        <button on:click=move |_| state.active_tab.set(ActiveTab::Sell)>"Buka kasir →"</button>
+                    }.into_any(),
+                    _ if can_growth && state.active_tab.get() != ActiveTab::Growth => view! {
+                        <button on:click=move |_| state.active_tab.set(ActiveTab::Growth)>"Lihat target usaha →"</button>
+                    }.into_any(),
+                    _ => ().into_any(),
+                }}
+            </div>
             {move || match state.active_tab.get() {
                 ActiveTab::Sell => view! { <CashierView /> }.into_any(),
                 ActiveTab::Shifts => view! { <CashierShiftsView /> }.into_any(),
@@ -1156,6 +1202,24 @@ fn NavTab(
 // A. Cashier Workspace (Offline-First Fast POS)
 // ============================================================================
 
+fn matches_product(p: &ProductDto, q: &str) -> bool {
+    q.is_empty()
+        || p.name.to_lowercase().contains(q)
+        || p.sku.to_lowercase().contains(q)
+        || p.brand
+            .as_deref()
+            .is_some_and(|v| v.to_lowercase().contains(q))
+        || p.item_code
+            .as_deref()
+            .is_some_and(|v| v.to_lowercase().contains(q))
+        || p.category.to_lowercase().contains(q)
+        || p.barcode
+            .as_deref()
+            .unwrap_or("")
+            .to_lowercase()
+            .contains(q)
+}
+
 #[component]
 fn CashierView() -> impl IntoView {
     let state = expect_context::<AppState>();
@@ -1174,23 +1238,7 @@ fn CashierView() -> impl IntoView {
             .products
             .get()
             .into_iter()
-            .filter(|p| {
-                q.is_empty()
-                    || p.name.to_lowercase().contains(&q)
-                    || p.sku.to_lowercase().contains(&q)
-                    || p.brand
-                        .as_deref()
-                        .is_some_and(|v| v.to_lowercase().contains(&q))
-                    || p.item_code
-                        .as_deref()
-                        .is_some_and(|v| v.to_lowercase().contains(&q))
-                    || p.category.to_lowercase().contains(&q)
-                    || p.barcode
-                        .as_deref()
-                        .unwrap_or("")
-                        .to_lowercase()
-                        .contains(&q)
-            })
+            .filter(|p| matches_product(p, &q))
             .collect::<Vec<_>>()
     });
 
@@ -1647,6 +1695,16 @@ fn CashierView() -> impl IntoView {
                         </div>
                     </div>
 
+                    <output class="block text-sm font-bold text-teal-800" data-testid="cash-preview">
+                        {move || {
+                            let total = cart_totals.get().2.0;
+                            if state.cart.get().is_empty() { return String::new(); }
+                            let paid = cash_input.get().parse::<i64>().unwrap_or(total);
+                            if paid < 0 { return "Periksa uang tunai".to_owned(); }
+                            if paid < total { format!("Kurang {}", MoneyIdr(total-paid).format_idr()) }
+                            else { format!("Kembalian {}", MoneyIdr(paid-total).format_idr()) }
+                        }}
+                    </output>
                     <button
                         type="button"
                         data-testid="btn-checkout-cash"
@@ -1698,6 +1756,18 @@ fn CatalogInventoryView() -> impl IntoView {
     let min_stock = RwSignal::new("5".to_string());
     let busy = RwSignal::new(false);
 
+    let query = RwSignal::new(String::new());
+    let low_only = RwSignal::new(false);
+    let visible = Memo::new(move |_| {
+        let q = query.get().trim().to_lowercase();
+        let low = low_only.get();
+        state
+            .products
+            .get()
+            .into_iter()
+            .filter(|p| (!low || p.stock_milli <= p.min_stock_milli) && matches_product(p, &q))
+            .collect::<Vec<_>>()
+    });
     let on_create = move |ev: web_sys::SubmitEvent| {
         ev.prevent_default();
         let Some(auth) = state.auth.get_untracked() else {
@@ -1744,21 +1814,9 @@ fn CatalogInventoryView() -> impl IntoView {
             {can_write.then(|| view! { <catalog_bulk::CatalogBulk /> })}
             {can_write.then(|| view! {
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-                    <h2 class="text-sm font-bold text-slate-900">"Tambah Produk / Menu Baru (Atomik dengan Stok Awal & Jurnal Modal)"</h2>
+                    <h2 class="font-bold">"Tambah produk"</h2>
                     <form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" on:submit=on_create>
-                        <label class="grid gap-1 text-xs">"Merek"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || brand.get() on:input=move |ev| brand.set(event_target_value(&ev)) /></label>
-                        <label class="grid gap-1 text-xs">"Kode barang"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || item_code.get() on:input=move |ev| item_code.set(event_target_value(&ev)) /></label>
-                        <label class="grid gap-1 text-xs">"Barcode"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || barcode.get() on:input=move |ev| barcode.set(event_target_value(&ev)) /></label>
-                        <input
-                            type="text"
-                            required=true
-                            data-testid="input-prod-sku"
-                            placeholder="SKU (cth: KOPI-01)"
-                            class="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                            prop:value=move || sku.get()
-                            on:input=move |ev| sku.set(event_target_value(&ev))
-                        />
-                        <input
+                        <label class="grid gap-1 text-xs">"Nama produk"<input
                             type="text"
                             required=true
                             data-testid="input-prod-name"
@@ -1766,8 +1824,17 @@ fn CatalogInventoryView() -> impl IntoView {
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                             prop:value=move || name.get()
                             on:input=move |ev| name.set(event_target_value(&ev))
-                        />
-                        <input
+                        /></label>
+                        <label class="grid gap-1 text-xs">"SKU"<input
+                            type="text"
+                            required=true
+                            data-testid="input-prod-sku"
+                            placeholder="SKU (cth: KOPI-01)"
+                            class="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                            prop:value=move || sku.get()
+                            on:input=move |ev| sku.set(event_target_value(&ev))
+                        /></label>
+                        <label class="grid gap-1 text-xs">"Harga jual (Rp)"<input
                             type="number"
                             required=true
                             min="0"
@@ -1776,8 +1843,8 @@ fn CatalogInventoryView() -> impl IntoView {
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                             prop:value=move || price.get()
                             on:input=move |ev| price.set(event_target_value(&ev))
-                        />
-                        <input
+                        /></label>
+                        <label class="grid gap-1 text-xs">"Modal per unit (Rp)"<input
                             type="number"
                             required=true
                             min="0"
@@ -1786,8 +1853,8 @@ fn CatalogInventoryView() -> impl IntoView {
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                             prop:value=move || cost.get()
                             on:input=move |ev| cost.set(event_target_value(&ev))
-                        />
-                        <input
+                        /></label>
+                        <label class="grid gap-1 text-xs">"Stok awal"<input
                             type="number"
                             required=true
                             min="0"
@@ -1796,23 +1863,31 @@ fn CatalogInventoryView() -> impl IntoView {
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                             prop:value=move || opening.get()
                             on:input=move |ev| opening.set(event_target_value(&ev))
-                        />
-                        <input
+                        /></label>
+                        <label class="grid gap-1 text-xs">"Satuan"<input
                             type="text"
                             required=true
                             placeholder="Satuan (pcs/cup/kg)"
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                             prop:value=move || unit.get()
                             on:input=move |ev| unit.set(event_target_value(&ev))
-                        />
-                        <input
+                        /></label>
+                        <label class="grid gap-1 text-xs">"Stok minimum"<input
                             type="number"
                             min="0"
                             placeholder="Stok Minimum"
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                             prop:value=move || min_stock.get()
                             on:input=move |ev| min_stock.set(event_target_value(&ev))
-                        />
+                        /></label>
+                        <details class="sm:col-span-2 lg:col-span-4">
+                            <summary class="text-sm font-semibold cursor-pointer">"Merek, kode barang & barcode (opsional)"</summary>
+                            <div class="grid sm:grid-cols-3 gap-3 mt-3">
+                        <label class="grid gap-1 text-xs">"Merek"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || brand.get() on:input=move |ev| brand.set(event_target_value(&ev)) /></label>
+                        <label class="grid gap-1 text-xs">"Kode barang"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || item_code.get() on:input=move |ev| item_code.set(event_target_value(&ev)) /></label>
+                        <label class="grid gap-1 text-xs">"Barcode"<input class="rounded-xl border border-slate-300 px-3 py-2 text-sm" maxlength="80" prop:value=move || barcode.get() on:input=move |ev| barcode.set(event_target_value(&ev)) /></label>
+                            </div>
+                        </details>
                         <button
                             type="submit"
                             data-testid="btn-create-product"
@@ -1827,9 +1902,19 @@ fn CatalogInventoryView() -> impl IntoView {
 
             <section class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
                 <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-slate-900">"Daftar Produk & Saldo Stok Aktual"</h3>
+                    <h3 class="text-sm font-bold text-slate-900">"Daftar produk"</h3>
                     <span class="text-xs text-slate-500 tabular-nums">{move || format!("{} SKU", state.products.get().len())}</span>
                 </div>
+                <div class="flex flex-wrap gap-3 px-5 py-3 items-center text-sm">
+                    <input type="search" class="min-w-0 flex-1 border rounded-xl px-3 py-2" placeholder="Cari nama, SKU, merek atau barcode" aria-label="Cari produk" on:input=move |ev| query.set(event_target_value(&ev)) />
+                    <button class="rounded-xl border px-3 py-2" aria-pressed=move || low_only.get().to_string()
+                        on:click=move |_| low_only.update(|v| *v = !*v)>
+                        {move || format!("Stok menipis ({})",state.products.get().iter().filter(|p| p.stock_milli <= p.min_stock_milli).count())}
+                    </button>
+                </div>
+                <Show when=move || visible.get().is_empty()>
+                    <p class="text-sm text-slate-600 px-5 pb-5">{move || if state.products.get().is_empty() { "Belum ada produk di katalog." } else { "Tidak ada produk yang cocok dengan pencarian dan filter." }}</p>
+                </Show>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="bg-slate-50 text-xs uppercase text-slate-500">
@@ -1845,7 +1930,7 @@ fn CatalogInventoryView() -> impl IntoView {
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <For
-                                each=move || state.products.get()
+                                each=move || visible.get()
                                 key=|p| format!("{}-{}", p.id, p.stock_milli)
                                 children=move |p| {
                                     let pid = p.id.clone();
@@ -1910,7 +1995,7 @@ fn CatalogInventoryView() -> impl IntoView {
 
             <section class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
                 <div class="px-5 py-3.5 border-b border-slate-100">
-                    <h3 class="text-sm font-bold text-slate-900">"Buku Mutasi Inventori (Append-Only Ledger)"</h3>
+                    <h3 class="text-sm font-bold text-slate-900">"Riwayat perubahan stok"</h3>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">

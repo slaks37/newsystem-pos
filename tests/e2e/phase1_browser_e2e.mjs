@@ -69,7 +69,24 @@ async function main() {
     await pageA.fill('[data-testid="input-prod-cost"]', "10000");
     await pageA.fill('[data-testid="input-prod-stock"]', "10");
     await pageA.click('[data-testid="btn-create-product"]');
+    const row = pageA.locator("section").filter({ hasText: "Daftar produk" }).locator("tbody tr").filter({ hasText: "KOPI-E2E" });
+    await row.first().waitFor();
+    const search = pageA.getByLabel("Cari produk", { exact: true });
+    await search.fill("missing-product");
+    await row.first().waitFor({ state: "hidden" });
+    await search.fill("kopi-e2e");
+    await row.first().waitFor();
+    const low = pageA.getByRole("button", { name: /Stok menipis/ });
+    await low.click();
+    await row.first().waitFor({ state: "hidden" });
+    await low.click();
+    await row.first().waitFor();
+    await pageA.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await pageA.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await pageA.locator(".desk-toggle").click();
     await pageA.click('[data-testid="tab-sell"]');
+    await pageA.locator(".desk-nav").waitFor({ state: "hidden" });
+    await pageA.setViewportSize({ width: 1280, height: 860 });
     await pageA.waitForSelector('[data-testid="product-stock-KOPI-E2E"]', { timeout: 10000 });
     assert.match(await pageA.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 10/);
 
@@ -89,6 +106,10 @@ async function main() {
     console.log("  [4/7] Device A completes online cash sale (2x) -> Device B receives live WS update...");
     await pageA.click('[data-testid="product-card-KOPI-E2E"]');
     await pageA.click('[data-testid="product-card-KOPI-E2E"]');
+    await pageA.getByTestId("input-cash-tendered").fill("40000");
+    assert.match(await pageA.getByTestId("cash-preview").innerText(), /Kurang.*10.000/);
+    await pageA.getByTestId("input-cash-tendered").fill("100000");
+    assert.match(await pageA.getByTestId("cash-preview").innerText(), /Kembalian.*50.000/);
     await pageA.fill('[data-testid="input-cash-tendered"]', "50000");
     await pageA.click('[data-testid="btn-checkout-cash"]');
     await pageA.waitForSelector('[data-testid="receipt-modal"]', { timeout: 10000 });

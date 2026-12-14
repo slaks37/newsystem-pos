@@ -44,3 +44,79 @@
     border: none !important;
   }
 }
+
+@font-face {
+  font-family: Fraunces;
+  src: url("/site/fraunces-latin.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+}
+#karsa-root {
+  --color-slate-50:#fffaf0;
+  --color-slate-100:#f3efe4;
+  --color-slate-200:#e5decf;
+  --color-slate-300:#cec8b9;
+  --color-slate-500:#68685e;
+  --color-slate-600:#54584e;
+  --color-slate-700:#39483c;
+  --color-slate-900:#171a16;
+  --color-teal-50:#edf5e9;
+  --color-teal-700:#28513c;
+  --color-teal-800:#153c2b;
+  --rail: 210px;
+}
+#karsa-root :is(button,summary):not(:disabled) {cursor:pointer}
+#karsa-root :is(input,select,textarea) {min-width:0;max-width:100%}
+#karsa-root :is(input,button,select,summary):focus-visible {outline:3px solid #b98708;outline-offset:2px}
+.desk-head,.desk-main {margin-left:var(--rail);padding:0 clamp(14px,2vw,36px)}
+.desk-head {background:#fffdf7;border-bottom:1px solid #ded4c4}
+.desk-head>div:first-child {padding-inline:0}
+.desk-main {padding-block:20px;min-width:0}
+.desk-main>* {max-width:1280px;margin-inline:auto}
+.desk-main :is(section,form,label) {min-width:0}
+.desk-main section.bg-white {box-shadow:0 3px 10px #39240706}
+.desk-main [aria-pressed=true] {background:#28513c;color:white}
+.desk-nav {position:fixed;inset:0 auto 0 0;width:var(--rail);background:#173b2c;color:white;overflow:auto;padding:20px 14px;display:flex;flex-direction:column;z-index:30}
+.desk-nav strong {font:700 19px Fraunces,Georgia,serif;color:#ffcf28;padding-left:10px}
+.desk-nav small {font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#b3cbb9;font-weight:700;margin:20px 10px 5px}
+.desk-nav button {color:#fffdf4;border:none;text-align:left;padding:9px 12px;border-radius:10px}
+.desk-nav button:hover {background:#315543;color:white}
+.desk-nav button.border-teal-700 {background:#ffc800;color:#171a16;font-weight:800}
+.desk-nav>div:last-child {margin:12px auto;color:#bfd2c6;white-space:normal}
+.desk-toggle {display:none}
+.desk-banner {
+  background:linear-gradient(90deg,#173b2c 12%,#173b2cf0 36%,transparent 85%),url('/site/journey/retail-wide.webp') right 46% / 70% auto no-repeat,#173b2c;
+  border-radius:18px;padding:18px 24px;margin-bottom:18px;color:white
+}
+.desk-banner h1 {font:700 clamp(26px,3vw,40px)/1.15 Fraunces,Georgia,serif;letter-spacing:-.03em}
+.desk-banner button {margin-top:6px;color:#ffda4c;font-size:13px;font-weight:700}
+.desk-banner button:hover {text-decoration:underline}
+@media(max-width:1099px) {
+  #karsa-root {--rail:0px}
+  .desk-toggle {display:block;background:#ffc800;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:700;margin-bottom:10px}
+  .desk-nav {display:none;position:static;width:100%;border-radius:14px;margin-bottom:12px}
+  .desk-nav.expanded {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+  .desk-nav :is(small,strong,div) {grid-column:1/-1}
+  .desk-nav button {white-space:normal;padding:10px 6px}
+  .desk-banner {padding:16px;background-size:100% 100%,cover;background-position:center}
+  .desk-banner h1 {text-shadow:0 1px 4px #173b2c}
+}
+@media(max-width:640px) {
+  .desk-head>div:first-child>div:last-child {gap:5px}
+  .desk-head>div:first-child>div:last-child>button {padding-inline:7px}
+  .desk-head [data-testid=sync-status-badge] {padding-inline:6px;gap:4px}
+  .desk-head [data-testid=sync-status-badge]>span:last-child {display:none}
+  .desk-main {padding-block:12px}
+}
+@media print { .desk-nav,.desk-banner,.desk-head {display:none} }
+.desk-main input[type=search],.desk-main button[aria-pressed] {border-color:#cec8b9}
+.desk-main .text-slate-400 {color:#65695e}
+@media(min-width:641px) {
+  .desk-banner {background-size:100% 100%,min(45%,390px) auto;background-position:center,right 53%;background-image:linear-gradient(90deg,#173b2c calc(100% - min(45%,390px)),transparent 93%),url('/site/journey/retail-wide.webp')}
+}
+@media(max-width:639px) {
+  .desk-main form:has([data-testid=input-prod-name]) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .desk-main form:has([data-testid=input-prod-name]) :is(label:first-child,details,button) {grid-column:1/-1}
+  .desk-main form:has([data-testid=input-prod-name]) input {width:100%}
+  .desk-main input[aria-label="Cari produk"] {flex-basis:100%}
+}
