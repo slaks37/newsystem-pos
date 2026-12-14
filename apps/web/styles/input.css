@@ -120,3 +120,58 @@
   .desk-main form:has([data-testid=input-prod-name]) input {width:100%}
   .desk-main input[aria-label="Cari produk"] {flex-basis:100%}
 }
+
+.phone-dock,.phone-cart,.phone-add {display:none}
+@media screen and (max-width:1099px) {
+  #karsa-root {--dock:calc(60px + env(safe-area-inset-bottom))}
+  .phone-dock {display:grid;position:fixed;inset:auto 0 0;grid-template-columns:repeat(3,1fr);z-index:32;background:#fffdf7;padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:6px;box-shadow:0 -2px 16px #173b2c14}
+  .phone-dock button {margin:0;min-height:44px;border-radius:12px;font-size:14px;font-weight:700;padding:0}
+  .phone-dock [aria-pressed=true] {background:#173b2c;color:white}
+  .desk-nav.expanded {position:fixed;inset:auto 0 var(--dock);max-height:calc(100dvh - var(--dock) - 12px);margin:0;border-radius:20px 20px 0 0;box-shadow:0 -20px 100px #0006;overscroll-behavior:contain}
+  .desk-nav.expanded button {min-height:44px}
+  .desk-main {padding-bottom:calc(var(--dock) + 20px)}
+  [data-testid=toast-banner] {bottom:calc(var(--dock) + 6px);left:10px;right:10px;margin:auto}
+}
+@media screen and (max-width:1023px) {
+  .desk-main:has(#cash-panel) {padding-bottom:calc(var(--dock) + 78px)}
+  .phone-cart {position:fixed;inset:auto 12px calc(var(--dock) + 6px);z-index:20;display:flex;justify-content:space-between;align-items:center;background:#ffc800;color:#171a16;border-radius:14px;min-height:50px;padding:0 18px;font-weight:800;box-shadow:0 3px 16px #173b2c22}
+  .desk-main:has([data-testid=btn-checkout-cash]:disabled) .phone-cart {display:none}
+  #karsa-root:has(#cash-panel) [data-testid=toast-banner] {bottom:calc(var(--dock) + 64px)}
+  #cash-panel {scroll-margin-top:10px}
+  #cash-panel button {min-height:44px}
+  .desk-main :is(input:not([type=checkbox]),select,textarea) {font-size:16px;min-height:44px}
+  .desk-main :is(button,input,select,textarea) {scroll-margin-bottom:140px}
+}
+@media screen and (max-width:639px) {
+  .desk-head>div:first-child {gap:6px;padding-block:8px;overflow-wrap:anywhere}
+  .desk-head>div:first-child>div:last-child {width:100%;justify-content:space-between}
+  .desk-head>div:first-child button {min-height:36px}
+  .desk-head [data-testid=sync-status-badge] span:nth-child(3) {display:none}
+  .desk-banner {padding:12px 16px}
+  .desk-main section:has(.phone-add) {padding:0;border:0;margin-bottom:12px}
+  .phone-add {display:block;width:100%;min-height:48px;background:#28513c;color:white;border-radius:14px;margin:0;font-weight:700}
+  .phone-add[aria-expanded=false]~form {display:none}
+  .phone-add~form {padding:14px}
+  .phone-add~form button {min-height:46px}
+  [data-testid=pos-product-grid] {gap:8px}
+  [data-testid=pos-product-grid]>button {padding:12px;overflow-wrap:anywhere}
+  [data-testid=pos-product-grid]>button .flex {flex-wrap:wrap;gap:4px}
+  .desk-main section:has([aria-label="Cari produk"]) tbody {display:grid}
+  .desk-main section:has([aria-label="Cari produk"]) table {display:block}
+  .desk-main section:has([aria-label="Cari produk"]) thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .desk-main section:has([aria-label="Cari produk"]) tbody tr {display:grid;grid-template-columns:1fr 1fr;padding:12px 16px;gap:6px;align-items:center}
+  .desk-main section:has([aria-label="Cari produk"]) td {padding:0;text-align:left;overflow-wrap:anywhere}
+  .desk-main section:has([aria-label="Cari produk"]) td:nth-child(2) {grid-area:1/1/2/3;font-weight:800}
+  .desk-main section:has([aria-label="Cari produk"]) td:nth-child(6) {grid-area:2/2;text-align:right;color:#28513c}
+  .desk-main section:has([aria-label="Cari produk"]) td:nth-child(3)::before {content:"Harga jual "}
+  .desk-main section:has([aria-label="Cari produk"]) td:nth-child(4)::before {content:"HPP "}
+  .desk-main section:has([aria-label="Cari produk"]) td:nth-child(5)::before {content:"Margin "}
+  .desk-main section:has([aria-label="Cari produk"]) td:nth-child(6)::before {content:"Stok "}
+  .desk-main section:has([aria-label="Cari produk"]) button {min-height:44px}
+}
+@media screen and (max-width:639px) {
+  #cash-panel button {min-width:40px}
+  #cash-panel {padding:12px}
+  .desk-main [data-testid=input-pos-search]::placeholder {font-size:13px}
+  .desk-main section:has(.phone-add) {margin-top:-10px}
+}

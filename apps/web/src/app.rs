@@ -1056,10 +1056,24 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 </div>
             </div>
 
+            <div class="phone-dock">
+                <button aria-pressed=move || (state.active_tab.get()==ActiveTab::Sell).to_string()
+                    on:click=move |_| {
+                        menu.set(false);
+                        if state.active_tab.get_untracked()!=ActiveTab::Sell {state.active_tab.set(ActiveTab::Sell);}
+                        if let Some(w)=web_sys::window(){w.scroll_to_with_x_and_y(0.,0.);}
+                    }>"Kasir"</button>
+                <button aria-pressed=move || (state.active_tab.get()==ActiveTab::Catalog).to_string()
+                    on:click=move |_| {
+                        menu.set(false);
+                        if state.active_tab.get_untracked()!=ActiveTab::Catalog {state.active_tab.set(ActiveTab::Catalog);}
+                        if let Some(w)=web_sys::window(){w.scroll_to_with_x_and_y(0.,0.);}
+                    }>"Produk"</button>
             <button class="desk-toggle" aria-expanded=move || menu.get().to_string()
                 on:click=move |_| menu.update(|open| *open = !*open)>
-                {move || if menu.get() { "×  Tutup menu" } else { "☰  Menu" }}
+                {move || if menu.get() { "× Tutup" } else { "☰  Menu" }}
             </button>
+            </div>
             <nav class="desk-nav" class:expanded=move || menu.get() on:click=move |_| {
                 menu.set(false);
                 if let Some(w) = web_sys::window() { w.scroll_to_with_x_and_y(0.,0.); }
@@ -1550,7 +1564,16 @@ fn CashierView() -> impl IntoView {
             </section>
 
             // Right: Cart & Cash Checkout Panel
-            <aside class="lg:col-span-5 xl:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex flex-col justify-between space-y-4">
+            <button class="phone-cart" data-testid="phone-cart"
+                on:click=move |_| {
+                    if let Some(panel) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("cash-panel")) {
+                        panel.scroll_into_view();
+                    }
+                }>
+                <span>"Keranjang →"</span>
+                <span>{move || cart_totals.get().2.format_idr()}</span>
+            </button>
+            <aside id="cash-panel" class="lg:col-span-5 xl:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex flex-col justify-between space-y-4">
                 <div class="space-y-3">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                         <h2 class="text-sm font-bold text-slate-900">"Keranjang Transaksi"</h2>
@@ -1566,7 +1589,7 @@ fn CashierView() -> impl IntoView {
                         if items.is_empty() {
                             view! {
                                 <div class="py-10 text-center text-xs text-slate-400">
-                                    "Pilih produk di sebelah kiri untuk menambahkan ke keranjang."
+                                    "Pilih produk untuk menambahkannya ke keranjang."
                                 </div>
                             }.into_any()
                         } else {
@@ -1757,6 +1780,7 @@ fn CatalogInventoryView() -> impl IntoView {
     let busy = RwSignal::new(false);
 
     let query = RwSignal::new(String::new());
+    let adding = RwSignal::new(false);
     let low_only = RwSignal::new(false);
     let visible = Memo::new(move |_| {
         let q = query.get().trim().to_lowercase();
@@ -1793,6 +1817,9 @@ fn CatalogInventoryView() -> impl IntoView {
             busy.set(false);
             match res {
                 Ok(created) => {
+                    adding.set(false);
+                    query.set(String::new());
+                    low_only.set(false);
                     sku.set(String::new());
                     name.set(String::new());
                     brand.set(String::new());
@@ -1814,7 +1841,11 @@ fn CatalogInventoryView() -> impl IntoView {
             {can_write.then(|| view! { <catalog_bulk::CatalogBulk /> })}
             {can_write.then(|| view! {
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-                    <h2 class="font-bold">"Tambah produk"</h2>
+                    <button class="phone-add" aria-expanded=move || adding.get().to_string()
+                        on:click=move |_| adding.update(|v| *v = !*v)>
+                        {move || if adding.get() { "− Tutup formulir" } else { "+ Tambah produk" }}
+                    </button>
+                    <h2 class="font-bold hidden sm:block">"Tambah produk"</h2>
                     <form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" on:submit=on_create>
                         <label class="grid gap-1 text-xs">"Nama produk"<input
                             type="text"
@@ -1906,7 +1937,7 @@ fn CatalogInventoryView() -> impl IntoView {
                     <span class="text-xs text-slate-500 tabular-nums">{move || format!("{} SKU", state.products.get().len())}</span>
                 </div>
                 <div class="flex flex-wrap gap-3 px-5 py-3 items-center text-sm">
-                    <input type="search" class="min-w-0 flex-1 border rounded-xl px-3 py-2" placeholder="Cari nama, SKU, merek atau barcode" aria-label="Cari produk" on:input=move |ev| query.set(event_target_value(&ev)) />
+                    <input type="search" class="min-w-0 flex-1 border rounded-xl px-3 py-2" placeholder="Cari nama, SKU, merek atau barcode" aria-label="Cari produk" prop:value=move || query.get() on:input=move |ev| query.set(event_target_value(&ev)) />
                     <button class="rounded-xl border px-3 py-2" aria-pressed=move || low_only.get().to_string()
                         on:click=move |_| low_only.update(|v| *v = !*v)>
                         {move || format!("Stok menipis ({})",state.products.get().iter().filter(|p| p.stock_milli <= p.min_stock_milli).count())}

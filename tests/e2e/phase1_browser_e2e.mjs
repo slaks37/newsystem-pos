@@ -62,7 +62,9 @@ async function main() {
 
     // 2. Device A creates product KOPI-E2E (Rp25.000, HPP Rp10.000, stock 10)
     console.log("  [2/7] Device A creates product KOPI-E2E (Rp25.000, HPP Rp10.000, stock 10)...");
-    await pageA.click('[data-testid="tab-catalog"]');
+    await pageA.setViewportSize({width: 390, height: 844});
+    await pageA.locator(".phone-dock").getByText("Produk").click();
+    await pageA.locator(".phone-add").click();
     await pageA.fill('[data-testid="input-prod-sku"]', "KOPI-E2E");
     await pageA.fill('[data-testid="input-prod-name"]', "Kopi Tubruk Signature");
     await pageA.fill('[data-testid="input-prod-price"]', "25000");
@@ -86,7 +88,7 @@ async function main() {
     await pageA.locator(".desk-toggle").click();
     await pageA.click('[data-testid="tab-sell"]');
     await pageA.locator(".desk-nav").waitFor({ state: "hidden" });
-    await pageA.setViewportSize({ width: 1280, height: 860 });
+
     await pageA.waitForSelector('[data-testid="product-stock-KOPI-E2E"]', { timeout: 10000 });
     assert.match(await pageA.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 10/);
 
@@ -106,6 +108,7 @@ async function main() {
     console.log("  [4/7] Device A completes online cash sale (2x) -> Device B receives live WS update...");
     await pageA.click('[data-testid="product-card-KOPI-E2E"]');
     await pageA.click('[data-testid="product-card-KOPI-E2E"]');
+    await pageA.getByTestId("phone-cart").click();
     await pageA.getByTestId("input-cash-tendered").fill("40000");
     assert.match(await pageA.getByTestId("cash-preview").innerText(), /Kurang.*10.000/);
     await pageA.getByTestId("input-cash-tendered").fill("100000");
@@ -128,6 +131,7 @@ async function main() {
     );
     console.log("        Device B updated live to Stok: 8 via Durable Object WebSocket!");
 
+    await pageA.setViewportSize({ width: 1280, height: 860 });
     // 5. Device A goes OFFLINE -> completes offline cash sale (1 x KOPI-E2E = Rp25.000)
     console.log("  [5/7] Device A disconnects (Offline) & completes cash sale locally...");
     await ctxA.setOffline(true);
