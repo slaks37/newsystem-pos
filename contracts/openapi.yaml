@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "New System POS Merchant API",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "description": "Kontrak REST merchant dan integrasi. Data kegiatan terkait usaha dan cabang yang terikat pada kredensial. Tanggal/waktu API menggunakan RFC 3339. Tampilan dapat memakai zona IANA cabang, dengan Asia/Jakarta sebagai nilai awal. Perubahan yang kompatibel ditambahkan ke /api/v1. Penghapusan atau perubahan yang merusak klien memerlukan versi mayor baru dan pengumuman di changelog. REST merchant, protokol sinkronisasi WebSocket, MCP, dan API internal platform memiliki otorisasi terpisah."
   },
   "servers": [
@@ -1197,7 +1197,7 @@
             }
           }
         },
-        "description": "Gunakan ID transaksi dan kunci idempotensi yang sama saat retry. Transaksi offline memakai kebijakan stok usaha yang berlaku.",
+        "description": "Catat penjualan tunai atau gabungan tunai dan transfer bank yang sudah diterima. Transfer memerlukan izin kasir dan dicatat sebagai MANUALLY_CONFIRMED.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1507,7 +1507,8 @@
           "name": "idempotency_key",
           "scope": "merchant",
           "replay": "Gunakan kunci yang sama untuk pengulangan operasi yang sama."
-        }
+        },
+        "description": "Refund penuh dengan jurnal kompensasi. Untuk pembayaran gabungan, sertakan referensi transfer refund yang sudah dilakukan."
       }
     },
     "/api/v1/reports/summary": {
@@ -9317,6 +9318,16 @@
             "format": "uuid",
             "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
             "description": "Referensi shift milik kasir dan cabang yang sama. Penjualan offline yang diterima setelah tutup terlihat terpisah pada laporan shift."
+          },
+          "bank_tender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BankTender"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -9501,6 +9512,25 @@
             "items": {
               "$ref": "#/components/schemas/SaleItemReceiptDto"
             }
+          },
+          "bank_tender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BankTender"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bank_refund_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan."
           }
         }
       },
@@ -9533,6 +9563,15 @@
           "outlet_seq": {
             "type": "integer",
             "format": "int64"
+          },
+          "bank_refund_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan."
           }
         }
       },
@@ -9570,6 +9609,15 @@
           "reason": {
             "type": "string",
             "default": "Asia/Jakarta"
+          },
+          "bank_refund_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan."
           }
         }
       },
@@ -10390,6 +10438,7 @@
         "type": "string",
         "enum": [
           "CASH",
+          "SPLIT",
           "QRIS_DYNAMIC",
           "QRIS_STATIC_MANUAL",
           "BANK_TRANSFER",
@@ -13423,6 +13472,36 @@
             "type": "string"
           }
         }
+      },
+      "BankTender": {
+        "type": "object",
+        "required": [
+          "amount_idr",
+          "reference"
+        ],
+        "properties": {
+          "amount_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "full_method": {
+            "type": "string",
+            "enum": [
+              "QRIS_STATIC_MANUAL",
+              "BANK_TRANSFER",
+              "CARD",
+              "E_WALLET"
+            ],
+            "description": "For full manual payment only, with zero cash. Omit for partial bank transfer plus cash."
+          }
+        },
+        "description": "Bukti transfer bank yang dicatat oleh kasir berwenang. Porsi transfer lebih kecil dari total."
       }
     },
     "responses": {

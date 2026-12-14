@@ -160,6 +160,7 @@ mod tests {
             order_discount_idr: 0,
             tax_bps: 0,
             cash_tendered_idr: 10_000,
+            bank_tender: None,
             note: None,
         };
         let receipt = SaleTransactionDto {
@@ -174,6 +175,8 @@ mod tests {
             sync_state: OfflineTxState::LocallyCommitted,
             payment_method: PaymentMethod::Cash,
             payment_verification: PaymentVerificationState::PaidVerified,
+            bank_tender: None,
+            bank_refund_reference: None,
             subtotal_idr: 10_000,
             discount_idr: 0,
             tax_idr: 0,

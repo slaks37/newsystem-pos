@@ -4,21 +4,23 @@
 use std::collections::HashMap;
 
 use chrono::{Duration, Utc};
-use karsa_domain::{price_cash_sale, validate_create_product, CatalogItemSnapshot, DomainError};
+use karsa_domain::{
+    expense_text, price_cash_sale, validate_create_product, CatalogItemSnapshot, DomainError,
+};
 use karsa_finance::{
-    build_cash_refund_journal, build_cash_sale_journal, build_opening_stock_journal,
+    build_opening_stock_journal, build_refund_journal, build_sale_journal,
     build_stock_adjustment_journal, default_chart_of_accounts, BalancedJournal,
 };
 use karsa_inventory::{evaluate_stock_deduction, MovementType, ValidatedMovement};
 use karsa_security::{sign_session_token, SessionClaims};
 use karsa_shared_types::{
-    new_uuid_v7, now_utc_rfc3339, AccountBalanceDto, AuthContextDto, CatalogResponse,
+    new_uuid_v7, now_utc_rfc3339, AccountBalanceDto, AuthContextDto, BankTender, CatalogResponse,
     CreateProductRequest, CreateStaffDeviceRequest, FinancialReportSummaryDto,
     InventoryMovementDto, JournalEntryDto, JournalLineDto, LoginRequest, MoneyIdr,
-    NegativeStockPolicy, OfflineTxState, PaymentMethod, PaymentVerificationState, ProductDto,
-    ProductStockSnapshot, PushCashSaleCommand, PushSaleResponse, QuantityMilli, RefundSaleRequest,
-    RefundSaleResponse, RegisterMerchantRequest, Role, SaleItemReceiptDto, SaleTransactionDto,
-    SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncPullResponse,
+    NegativeStockPolicy, OfflineTxState, PaymentMethod, PaymentVerificationState, Permission,
+    ProductDto, ProductStockSnapshot, PushCashSaleCommand, PushSaleResponse, QuantityMilli,
+    RefundSaleRequest, RefundSaleResponse, RegisterMerchantRequest, Role, SaleItemReceiptDto,
+    SaleTransactionDto, SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncPullResponse,
 };
 use serde::Deserialize;
 use wasm_bindgen::JsValue;
@@ -1392,6 +1394,16 @@ pub async fn adjust_stock(
         match db.batch(stmts).await {
             Ok(_) => return Ok((snap, Some(envelope), false)),
             Err(err) if is_sequence_conflict(&err.to_string()) && attempt < 2 => continue,
+            Err(err) if err.to_string().contains("sale_bank_refund_ineligible") => {
+                return Err(ApiFailure::conflict(
+                    "Refund tidak memenuhi syarat atau sudah dicatat",
+                ));
+            }
+            Err(err) if err.to_string().contains("sale_bank_refunds.") => {
+                return Err(ApiFailure::conflict(
+                    "Referensi transfer refund sudah dipakai",
+                ));
+            }
             Err(err) => return Err(ApiFailure::from(err)),
         }
     }
@@ -1439,6 +1451,23 @@ async fn replay_cash_sale(
     {
         return Err(conflict());
     }
+    let expected = command.bank_tender.as_ref().map(|tender| {
+        (
+            tender.full_method,
+            tender.amount_idr,
+            tender.reference.trim(),
+        )
+    });
+    let recorded = response.transaction.bank_tender.as_ref().map(|tender| {
+        (
+            tender.full_method,
+            tender.amount_idr,
+            tender.reference.as_str(),
+        )
+    });
+    if expected != recorded {
+        return Err(conflict());
+    }
     if let Some(customer_id) = command.customer_id.as_deref() {
         let same_customer = db
             .prepare("SELECT id FROM sales_transactions WHERE id=?1 AND merchant_id=?2 AND outlet_id=?3 AND customer_id=?4")
@@ -1476,6 +1505,12 @@ pub async fn push_cash_sale(
         if uuid::Uuid::parse_str(customer_id).is_err() {
             return Err(ApiFailure::bad_request("Identitas pelanggan tidak valid"));
         }
+    }
+
+    if cmd.bank_tender.is_some() && !claims.role.has_permission(Permission::ManualBankPayment) {
+        return Err(ApiFailure::forbidden(
+            "Pencatatan transfer memerlukan kasir berwenang",
+        ));
     }
 
     let product_ids = serde_json::to_string(
@@ -1623,12 +1658,24 @@ pub async fn push_cash_sale(
             .checked_sub(quote.discount_idr)
             .map_err(|e| ApiFailure::internal(e.to_string()))?;
 
-        let journal = build_cash_sale_journal(
+        let bank_amount = MoneyIdr(
+            quote
+                .bank_tender
+                .as_ref()
+                .map_or(0, |tender| tender.amount_idr),
+        );
+        let split = quote.bank_tender.is_some();
+        let method = quote
+            .bank_tender
+            .as_ref()
+            .map_or("CASH", BankTender::method_code);
+        let journal = build_sale_journal(
             &cmd.transaction_id,
             &receipt_number,
             net_revenue,
             quote.tax_idr,
             quote.total_cogs_idr,
+            bank_amount,
         )
         .map_err(|e| ApiFailure::internal(e.to_string()))?;
 
@@ -1651,8 +1698,22 @@ pub async fn push_cash_sale(
             } else {
                 OfflineTxState::CloudConfirmed
             },
-            payment_method: PaymentMethod::Cash,
-            payment_verification: PaymentVerificationState::PaidVerified,
+            payment_method: if split {
+                quote
+                    .bank_tender
+                    .as_ref()
+                    .and_then(|v| v.full_method)
+                    .unwrap_or(PaymentMethod::Split)
+            } else {
+                PaymentMethod::Cash
+            },
+            payment_verification: if split {
+                PaymentVerificationState::ManuallyConfirmed
+            } else {
+                PaymentVerificationState::PaidVerified
+            },
+            bank_tender: quote.bank_tender.clone(),
+            bank_refund_reference: None,
             subtotal_idr: quote.subtotal_idr.0,
             discount_idr: quote.discount_idr.0,
             tax_idr: quote.tax_idr.0,
@@ -1723,7 +1784,7 @@ pub async fn push_cash_sale(
         stmts.push(
             db.prepare(
                 "INSERT INTO sales_transactions (id, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, receipt_number, status, payment_method, payment_verification, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, client_created_at, accepted_at, customer_id) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', 'CASH', 'PAID_VERIFIED', ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', ?23, ?24, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
             )
             .bind(&[
                 d1_str(&cmd.transaction_id),
@@ -1748,6 +1809,8 @@ pub async fn push_cash_sale(
                 d1_str(&cmd.client_created_at),
                 d1_str(&accepted_at),
                 d1_opt_str(cmd.customer_id.as_deref()),
+                d1_str(method),
+                d1_str(if split { "MANUALLY_CONFIRMED" } else { "PAID_VERIFIED" }),
             ])?,
         );
 
@@ -1776,7 +1839,8 @@ pub async fn push_cash_sale(
             );
         }
 
-        stmts.push(
+        if method == "CASH" || method == "SPLIT" {
+            stmts.push(
             db.prepare(
                 "INSERT INTO payments (id, merchant_id, outlet_id, transaction_id, method, verification_state, amount_idr, tendered_idr, change_idr, created_at) \
                  VALUES (?1, ?2, ?3, ?4, 'CASH', 'PAID_VERIFIED', ?5, ?6, ?7, ?8)",
@@ -1786,26 +1850,37 @@ pub async fn push_cash_sale(
                 d1_str(&claims.merchant_id),
                 d1_str(&claims.outlet_id),
                 d1_str(&cmd.transaction_id),
-                d1_i64(quote.grand_total_idr.0)?,
+                d1_i64(quote.cash_received_idr.0)?,
                 d1_i64(quote.cash_tendered_idr.0)?,
                 d1_i64(quote.change_idr.0)?,
                 d1_str(&accepted_at),
             ])?,
         );
+        }
+        if let Some(tender) = &quote.bank_tender {
+            stmts.push(db.prepare(
+                "INSERT INTO payments (id,merchant_id,outlet_id,transaction_id,method,verification_state,amount_idr,tendered_idr,change_idr,created_at,bank_reference)
+                 VALUES (?1,?2,?3,?4,?8,'MANUALLY_CONFIRMED',?5,?5,0,?6,?7)"
+            ).bind(&[
+                d1_str(&new_uuid_v7()), d1_str(&claims.merchant_id), d1_str(&claims.outlet_id),
+                d1_str(&cmd.transaction_id), d1_i64(tender.amount_idr)?, d1_str(&accepted_at), d1_str(&tender.reference),d1_str(if method=="SPLIT"{"BANK_TRANSFER"}else{method}),
+            ])?);
+        }
 
-        stmts.push(payment_entry(
-            db,
-            claims,
-            DrawerPayment {
-                kind: "SALE",
-                amount_idr: quote.grand_total_idr.0,
-                transaction_id: &cmd.transaction_id,
-                shift_id: cmd.cashier_shift_id.as_deref(),
-                is_offline: cmd.was_offline,
-                at: &accepted_at,
-            },
-        )?);
-
+        if method == "CASH" || method == "SPLIT" {
+            stmts.push(payment_entry(
+                db,
+                claims,
+                DrawerPayment {
+                    kind: "SALE",
+                    amount_idr: quote.cash_received_idr.0,
+                    transaction_id: &cmd.transaction_id,
+                    shift_id: cmd.cashier_shift_id.as_deref(),
+                    is_offline: cmd.was_offline,
+                    at: &accepted_at,
+                },
+            )?);
+        }
         for mov in &movements {
             let mov_id = new_uuid_v7();
             stmts.push(
@@ -1932,6 +2007,11 @@ pub async fn push_cash_sale(
             Ok(_) => return Ok((response, Some(envelope))),
             Err(err) => {
                 let msg = err.to_string();
+                if msg.contains("sale_bank_tender_ineligible") {
+                    return Err(ApiFailure::forbidden(
+                        "Pencatatan transfer memerlukan kasir berwenang",
+                    ));
+                }
                 if msg.contains("cashier_shift_not_eligible") {
                     return Err(ApiFailure::conflict(
                         "Shift transaksi tidak tersedia untuk kasir ini",
@@ -1945,6 +2025,11 @@ pub async fn push_cash_sale(
                 if msg.contains("UNIQUE constraint failed") || is_sequence_conflict(&msg) {
                     if let Some(response) = replay_cash_sale(db, claims, &cmd).await? {
                         return Ok((response, None));
+                    }
+                    if msg.contains("bank_reference") {
+                        return Err(ApiFailure::conflict(
+                            "Referensi transfer sudah tercatat di cabang ini",
+                        ));
                     }
                     if is_sequence_conflict(&msg) && attempt < 2 {
                         continue;
@@ -1970,6 +2055,17 @@ pub async fn refund_sale(
     if req.idempotency_key.trim().is_empty() || req.reason.trim().is_empty() {
         return Err(ApiFailure::bad_request(
             "idempotency_key and reason are required",
+        ));
+    }
+
+    let bank_reference = req
+        .bank_refund_reference
+        .as_deref()
+        .map(|value| expense_text(value, "Referensi transfer refund", 100))
+        .transpose()?;
+    if bank_reference.is_some() && !claims.role.has_permission(Permission::ManualBankPayment) {
+        return Err(ApiFailure::forbidden(
+            "Pencatatan refund bank memerlukan kasir berwenang",
         ));
     }
 
@@ -2006,7 +2102,7 @@ pub async fn refund_sale(
             let in_scope = db.prepare("SELECT id FROM sales_transactions WHERE id = ?1 AND merchant_id = ?2 AND outlet_id = ?3")
                 .bind(&[d1_str(sale_id), d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
                 .first::<String>(Some("id")).await?;
-            if resp.original_transaction_id != sale_id || in_scope.is_none() {
+            if resp.original_transaction_id != sale_id || in_scope.is_none() || resp.bank_refund_reference != bank_reference {
                 return Err(ApiFailure::conflict("Kunci idempotensi sudah digunakan untuk transaksi lain"));
             }
             resp.deduplicated = true;
@@ -2024,11 +2120,15 @@ pub async fn refund_sale(
             tax_idr: i64,
             grand_total_idr: i64,
             total_cogs_idr: i64,
+            bank_amount_idr: i64,
         }
         let sale = db
             .prepare(
-                "SELECT id, receipt_number, status, payment_method, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr \
-                 FROM sales_transactions WHERE id = ?1 AND merchant_id = ?2 AND outlet_id = ?3 LIMIT 1",
+                "SELECT s.id, s.receipt_number, s.status, s.payment_method, s.subtotal_idr, s.discount_idr,
+                    s.tax_idr, s.grand_total_idr, s.total_cogs_idr, COALESCE(p.amount_idr,0) AS bank_amount_idr
+                 FROM sales_transactions s LEFT JOIN payments p ON p.transaction_id=s.id AND p.method IN ('BANK_TRANSFER','QRIS_STATIC_MANUAL','CARD','E_WALLET')
+                    AND p.merchant_id=s.merchant_id AND p.outlet_id=s.outlet_id AND p.bank_reference IS NOT NULL
+                 WHERE s.id = ?1 AND s.merchant_id = ?2 AND s.outlet_id = ?3 LIMIT 1",
             )
             .bind(&[
                 d1_str(sale_id),
@@ -2041,6 +2141,27 @@ pub async fn refund_sale(
 
         if sale.status == "REFUNDED" {
             return Err(ApiFailure::conflict("Transaksi sudah pernah direfund"));
+        }
+
+        let split = sale.payment_method != "CASH";
+        if split {
+            if bank_reference.is_none() {
+                return Err(ApiFailure::bad_request(
+                    "Isi referensi transfer pengembalian dana yang sudah dilakukan",
+                ));
+            }
+            if sale.bank_amount_idr <= 0
+                || sale.bank_amount_idr > sale.grand_total_idr
+                || (sale.payment_method == "SPLIT") != (sale.bank_amount_idr < sale.grand_total_idr)
+            {
+                return Err(ApiFailure::internal(
+                    "Rincian transfer transaksi tidak lengkap",
+                ));
+            }
+        } else if bank_reference.is_some() {
+            return Err(ApiFailure::bad_request(
+                "Referensi refund bank hanya berlaku untuk pembayaran gabungan",
+            ));
         }
 
         #[derive(Deserialize)]
@@ -2068,12 +2189,13 @@ pub async fn refund_sale(
             .results::<SaleItemRow>()?;
 
         let net_revenue = MoneyIdr(sale.subtotal_idr - sale.discount_idr);
-        let journal = build_cash_refund_journal(
+        let journal = build_refund_journal(
             &sale.id,
             &sale.receipt_number,
             net_revenue,
             MoneyIdr(sale.tax_idr),
             MoneyIdr(sale.total_cogs_idr),
+            MoneyIdr(sale.bank_amount_idr),
         )
         .map_err(|e| ApiFailure::internal(e.to_string()))?;
 
@@ -2098,6 +2220,7 @@ pub async fn refund_sale(
             original_transaction_id: sale.id.clone(),
             refund_journal_entry_id: journal_id.clone(),
             refunded_amount_idr: sale.grand_total_idr,
+            bank_refund_reference: bank_reference.clone(),
             restored_stock: restored_stock.clone(),
             outlet_seq: next_seq,
         };
@@ -2135,6 +2258,15 @@ pub async fn refund_sale(
                 d1_str(&claims.merchant_id),
             ])?,
         );
+        if let Some(reference) = &bank_reference {
+            stmts.push(db.prepare(
+                "INSERT INTO sale_bank_refunds (sale_id,merchant_id,outlet_id,bank_reference,amount_idr,recorded_by,device_id,recorded_at)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8)"
+            ).bind(&[
+                d1_str(&sale.id), d1_str(&claims.merchant_id), d1_str(&claims.outlet_id), d1_str(reference),
+                d1_i64(sale.bank_amount_idr)?, d1_str(&claims.user_id), d1_str(&claims.device_id), d1_str(&now),
+            ])?);
+        }
         stmts.push(
             db.prepare(
                 "UPDATE sales_transactions SET status = 'REFUNDED', payment_verification = 'REFUNDED' \
@@ -2147,13 +2279,13 @@ pub async fn refund_sale(
             ])?,
         );
 
-        if sale.payment_method == "CASH" {
+        if sale.payment_method == "CASH" || sale.payment_method == "SPLIT" {
             stmts.push(payment_entry(
                 db,
                 claims,
                 DrawerPayment {
                     kind: "REFUND",
-                    amount_idr: sale.grand_total_idr,
+                    amount_idr: sale.grand_total_idr - sale.bank_amount_idr,
                     transaction_id: &sale.id,
                     shift_id: None,
                     is_offline: false,
@@ -2237,7 +2369,7 @@ pub async fn refund_sale(
                 d1_str(&claims.user_id),
                 d1_str(&claims.device_id),
                 d1_str(&sale.id),
-                d1_str(&serde_json::json!({"reason": req.reason.trim(), "amount_idr": sale.grand_total_idr}).to_string()),
+                d1_str(&serde_json::json!({"reason": req.reason.trim(), "amount_idr": sale.grand_total_idr, "bank_refund_reference": bank_reference}).to_string()),
                 d1_str(&now),
             ])?,
         );
@@ -2343,6 +2475,11 @@ pub async fn list_sales(
 ) -> Result<Vec<SaleTransactionDto>, ApiFailure> {
     #[derive(Deserialize)]
     struct SaleRow {
+        payment_method: String,
+        bank_amount_idr: Option<i64>,
+        bank_reference: Option<String>,
+        bank_refund_reference: Option<String>,
+
         id: String,
         receipt_number: String,
         merchant_id: String,
@@ -2368,14 +2505,18 @@ pub async fn list_sales(
     }
     let rows = db
         .prepare(
-            "SELECT id, receipt_number, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, status, \
-                    subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, \
-                    cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, \
-                    client_created_at, accepted_at \
-             FROM sales_transactions \
-             WHERE merchant_id = ?1 AND outlet_id = ?2 \
-               AND (?3 IS NULL OR outlet_seq < ?3) AND (?4 IS NULL OR id = ?4) \
-             ORDER BY outlet_seq DESC LIMIT ?5",
+            "SELECT s.id,s.receipt_number,s.merchant_id,s.outlet_id,s.device_id,s.cashier_user_id,s.idempotency_key,
+                    s.status,s.payment_method,s.subtotal_idr,s.discount_idr,s.tax_idr,s.grand_total_idr,
+                    s.total_cogs_idr,s.gross_profit_idr,s.cash_tendered_idr,s.change_idr,s.was_offline,
+                    s.reconciliation_required,s.note,s.outlet_seq,s.client_created_at,s.accepted_at,
+                    p.amount_idr AS bank_amount_idr,p.bank_reference,b.bank_reference AS bank_refund_reference
+             FROM sales_transactions s
+             LEFT JOIN payments p ON p.transaction_id=s.id AND p.method IN ('BANK_TRANSFER','QRIS_STATIC_MANUAL','CARD','E_WALLET') AND p.bank_reference IS NOT NULL
+                AND p.merchant_id=s.merchant_id AND p.outlet_id=s.outlet_id
+             LEFT JOIN sale_bank_refunds b ON b.sale_id=s.id AND b.merchant_id=s.merchant_id AND b.outlet_id=s.outlet_id
+             WHERE s.merchant_id = ?1 AND s.outlet_id = ?2
+               AND (?3 IS NULL OR s.outlet_seq < ?3) AND (?4 IS NULL OR s.id = ?4)
+             ORDER BY s.outlet_seq DESC LIMIT ?5",
         )
         .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id),
             before_seq.map(d1_i64).transpose()?.unwrap_or(JsValue::NULL),
@@ -2436,45 +2577,66 @@ pub async fn list_sales(
             });
     }
 
-    Ok(rows
-        .into_iter()
-        .map(|r| SaleTransactionDto {
-            items: items_by_tx.remove(&r.id).unwrap_or_default(),
-            id: r.id,
-            receipt_number: r.receipt_number,
-            merchant_id: r.merchant_id,
-            outlet_id: r.outlet_id,
-            device_id: r.device_id,
-            cashier_user_id: r.cashier_user_id,
-            idempotency_key: r.idempotency_key,
-            payment_verification: if r.status == "REFUNDED" {
-                PaymentVerificationState::Refunded
-            } else {
-                PaymentVerificationState::PaidVerified
-            },
-            status: r.status,
-            sync_state: if r.reconciliation_required == 1 {
-                OfflineTxState::ReconciliationRequired
-            } else {
-                OfflineTxState::CloudConfirmed
-            },
-            payment_method: PaymentMethod::Cash,
-            subtotal_idr: r.subtotal_idr,
-            discount_idr: r.discount_idr,
-            tax_idr: r.tax_idr,
-            grand_total_idr: r.grand_total_idr,
-            total_cogs_idr: r.total_cogs_idr,
-            gross_profit_idr: r.gross_profit_idr,
-            cash_tendered_idr: r.cash_tendered_idr,
-            change_idr: r.change_idr,
-            was_offline: r.was_offline == 1,
-            reconciliation_required: r.reconciliation_required == 1,
-            note: r.note,
-            client_created_at: r.client_created_at,
-            accepted_at: r.accepted_at,
-            outlet_seq: r.outlet_seq,
+    rows.into_iter()
+        .map(|r| {
+            Ok(SaleTransactionDto {
+                items: items_by_tx.remove(&r.id).unwrap_or_default(),
+                id: r.id,
+                receipt_number: r.receipt_number,
+                merchant_id: r.merchant_id,
+                outlet_id: r.outlet_id,
+                device_id: r.device_id,
+                cashier_user_id: r.cashier_user_id,
+                idempotency_key: r.idempotency_key,
+                payment_verification: if r.status == "REFUNDED" {
+                    PaymentVerificationState::Refunded
+                } else if r.payment_method != "CASH" {
+                    PaymentVerificationState::ManuallyConfirmed
+                } else {
+                    PaymentVerificationState::PaidVerified
+                },
+                status: r.status,
+                sync_state: if r.reconciliation_required == 1 {
+                    OfflineTxState::ReconciliationRequired
+                } else {
+                    OfflineTxState::CloudConfirmed
+                },
+                payment_method: serde_json::from_value(serde_json::Value::String(
+                    r.payment_method.clone(),
+                ))
+                .map_err(|_| ApiFailure::internal("Metode transaksi tidak dikenal"))?,
+                bank_tender: r.bank_amount_idr.zip(r.bank_reference).map(
+                    |(amount_idr, reference)| BankTender {
+                        full_method: if r.payment_method == "SPLIT" {
+                            None
+                        } else {
+                            serde_json::from_value(serde_json::Value::String(
+                                r.payment_method.clone(),
+                            ))
+                            .ok()
+                        },
+                        amount_idr,
+                        reference,
+                    },
+                ),
+                bank_refund_reference: r.bank_refund_reference,
+                subtotal_idr: r.subtotal_idr,
+                discount_idr: r.discount_idr,
+                tax_idr: r.tax_idr,
+                grand_total_idr: r.grand_total_idr,
+                total_cogs_idr: r.total_cogs_idr,
+                gross_profit_idr: r.gross_profit_idr,
+                cash_tendered_idr: r.cash_tendered_idr,
+                change_idr: r.change_idr,
+                was_offline: r.was_offline == 1,
+                reconciliation_required: r.reconciliation_required == 1,
+                note: r.note,
+                client_created_at: r.client_created_at,
+                accepted_at: r.accepted_at,
+                outlet_seq: r.outlet_seq,
+            })
         })
-        .collect())
+        .collect()
 }
 
 pub async fn get_financial_report_summary(

@@ -139,7 +139,34 @@ pub struct PosClient {
     max_retry_delay: Duration,
 }
 
+pub use karsa_shared_types::{
+    BankTender, PaymentMethod, PaymentVerificationState, PushCashSaleCommand, PushSaleResponse,
+    RefundSaleRequest, RefundSaleResponse, SaleLineInputDto,
+};
 impl PosClient {
+    pub async fn commit_cash_sale(
+        &self,
+        input: &PushCashSaleCommand,
+    ) -> Result<ApiResponse<PushSaleResponse>, Error> {
+        self.idempotent_post("/api/v1/sync/push", None, &input.idempotency_key, input)
+            .await
+    }
+
+    pub async fn refund_sale(
+        &self,
+        id: &str,
+        input: &RefundSaleRequest,
+    ) -> Result<ApiResponse<RefundSaleResponse>, Error> {
+        self.idempotent_post(
+            "/api/v1/sales",
+            Some((id, "refund")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+
     pub fn new(options: ClientOptions) -> Result<Self, Error> {
         Self::with_http_builder(options, reqwest::Client::builder())
     }

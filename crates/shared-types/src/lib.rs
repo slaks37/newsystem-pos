@@ -2,6 +2,8 @@
 //! sector configurations, and synchronization protocol DTOs for KarsaOS.
 
 mod crm;
+mod payments;
+pub use payments::*;
 mod expenses;
 mod growth;
 mod growth_business;
@@ -387,6 +389,7 @@ impl Role {
                     | Permission::SalesCreate
                     | Permission::SalesRead
                     | Permission::SalesRefund
+                    | Permission::ManualBankPayment
                     | Permission::DiscountOverride
                     | Permission::PriceOverride
                     | Permission::InventoryRead
@@ -400,6 +403,7 @@ impl Role {
                     | Permission::SalesCreate
                     | Permission::SalesRead
                     | Permission::SalesRefund
+                    | Permission::ManualBankPayment
                     | Permission::DiscountOverride
                     | Permission::InventoryRead
                     | Permission::ReportsRead
@@ -424,6 +428,7 @@ pub enum Permission {
     SalesCreate,
     SalesRead,
     SalesRefund,
+    ManualBankPayment,
     DiscountOverride,
     PriceOverride,
     InventoryRead,
@@ -451,6 +456,7 @@ pub enum OfflineTxState {
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PaymentMethod {
     Cash,
+    Split,
     QrisDynamic,
     QrisStaticManual,
     BankTransfer,
@@ -634,6 +640,8 @@ pub struct PushCashSaleCommand {
     /// Tax rate in basis points (e.g. 0 or 1100 = 11% PPN).
     pub tax_bps: i32,
     pub cash_tendered_idr: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bank_tender: Option<BankTender>,
     pub note: Option<String>,
 }
 
@@ -664,6 +672,10 @@ pub struct SaleTransactionDto {
     pub sync_state: OfflineTxState,
     pub payment_method: PaymentMethod,
     pub payment_verification: PaymentVerificationState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bank_tender: Option<BankTender>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bank_refund_reference: Option<String>,
     pub subtotal_idr: i64,
     pub discount_idr: i64,
     pub tax_idr: i64,
@@ -701,6 +713,8 @@ pub struct ProductStockSnapshot {
 pub struct RefundSaleRequest {
     pub idempotency_key: String,
     pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bank_refund_reference: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -709,6 +723,8 @@ pub struct RefundSaleResponse {
     pub original_transaction_id: String,
     pub refund_journal_entry_id: String,
     pub refunded_amount_idr: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bank_refund_reference: Option<String>,
     pub restored_stock: Vec<ProductStockSnapshot>,
     pub outlet_seq: i64,
 }

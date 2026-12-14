@@ -32,6 +32,17 @@ export class ApiError extends Error {
 }
 
 export class PosClient {
+  commitCashSale(input: Schemas['PushCashSaleCommand']): Promise<ApiResponse<Schemas['PushSaleResponse']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A sale idempotency key is required.');
+    return this.request('POST', '/api/v1/sync/push', JSON.stringify(input), true);
+  }
+
+  refundSale(id: string, input: Schemas['RefundSaleRequest']): Promise<ApiResponse<Schemas['RefundSaleResponse']>> {
+    if (!input.idempotency_key.trim()) throw new TypeError('A refund idempotency key is required.');
+    return this.request('POST', '/api/v1/sales/' + pathSegment(id) + '/refund', JSON.stringify(input), true);
+  }
+
+
   private readonly baseUrl: URL;
   private readonly transport: typeof fetch;
   private readonly timeoutMs: number;
