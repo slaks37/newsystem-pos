@@ -556,6 +556,8 @@ pub struct AuthContextDto {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProductDto {
+    #[serde(default)]
+    pub is_service: bool,
     pub id: String,
     pub merchant_id: String,
     pub outlet_id: String,
@@ -579,6 +581,8 @@ pub struct ProductDto {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateProductRequest {
+    #[serde(default)]
+    pub is_service: bool,
     pub idempotency_key: String,
     pub sku: String,
     pub barcode: Option<String>,

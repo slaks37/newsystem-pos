@@ -508,7 +508,7 @@ fn DraftProduct(line: DraftLine, rows: RwSignal<Vec<DraftLine>>, app: AppState) 
                         line.product_id.set(id);
                     }>
                     <option value="">"Pilih produk"</option>
-                    {move || app.products.get().into_iter().filter(|product| product.active).map(|product| view! {
+                    {move || app.products.get().into_iter().filter(|product| !product.is_service && product.active).map(|product| view! {
                         <option value=product.id.clone() selected=line.product_id.with_untracked(|id| id == &product.id)>
                             {format!("{} · {}", product.sku, product.name)}
                         </option>

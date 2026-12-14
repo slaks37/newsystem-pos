@@ -24,15 +24,44 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
       }
     });
 
-    // 2. Device A creates product KOPI-E2E (Rp25.000, HPP Rp10.000, stock 10)
-    console.log("  [2/7] Device A creates product KOPI-E2E (Rp25.000, HPP Rp10.000, stock 10)...");
     await pageA.locator('.level-tile').getByText(/XP/).first().waitFor();
     assert.equal(await pageA.evaluate(()=>document.documentElement.scrollWidth),390);
     if(process.env.NS_CAPTURE && sector==="laundry") await pageA.screenshot({path:"/tmp/ns-home.png"});
+    const [inputs,expected]={
+      food_beverage:[[80000,5000,10,20000],"Rp8.500"],
+      retail:[[4,2,3,10000],"Rp110.000"],
+      minimarket:[[12,3,6,24],"42 unit"],
+      laundry:[["3,7",3,10000,20000],"Rp17.000"],
+      carwash:[[50000,20,2,0],"Rp5.000"],
+      salon:[[50000,40,100000,10],"Rp30.000"]
+    }[sector];
+    await pageA.locator('.practice summary').click();
+    for(const [i,value] of inputs.entries()) await pageA.locator('.practice input').nth(i).fill(String(value));
+    assert.ok((await pageA.locator('.practice output').innerText()).includes(expected));
+    await pageA.locator(".learn-tile").click();
+    const lesson=pageA.getByTestId("training-lesson").first();
+    await lesson.waitFor();
+    assert.equal(await lesson.getAttribute("data-lesson-id"),"praktik-"+sector);
+    await lesson.locator("summary").click();
+    const correct={food_beverage:"0",retail:"1",minimarket:"2",laundry:"1",salon:"0",carwash:"1"};
+    await lesson.locator("select").selectOption(correct[sector]);
+    await lesson.locator("button").click();
+    await lesson.getByText(/Lulus · Nilai 100/).waitFor();
+    await pageA.locator('.phone-dock').getByText("Beranda").click();
+    await pageA.locator(".learn-tile").filter({hasText:"1/3 lulus"}).waitFor();
+    await pageA.locator(".level-tile strong").filter({hasText:/[1-9][0-9]* XP/}).waitFor();
     if(sector==="food_beverage"){
-        await pageA.locator('.coach-tile summary').click();
+        await pageA.locator(".partner-tile").click();
+        await pageA.getByLabel("Judul pengajuan").fill("Pendampingan kedai kopi");
+        await pageA.getByLabel("Kebutuhan dan hasil yang diharapkan").fill("Saya membutuhkan pendampingan menghitung harga per porsi dan menyusun rencana penjualan bulanan.");
+        await pageA.getByText("Simpan draf pengajuan",{exact:true}).click();
+        await pageA.getByText("Draf pengajuan tersimpan.",{exact:true}).waitFor();
+        await pageA.locator('.phone-dock').getByText("Beranda").click();
+        await pageA.locator(".partner-tile").filter({hasText:"Draf"}).waitFor();
+        if(process.env.NS_CAPTURE)await pageA.screenshot({path:"/tmp/ns-level.png"});
+        await pageA.locator('.coach-tile summary').filter({hasText:'Tanya AI'}).click();
         await pageA.locator('[data-coach]').click();
-        await pageA.locator('.coach-tile output').getByText(/tersedia|Saran AI|gagal/).waitFor();
+        await pageA.locator('.coach-tile output').last().getByText(/tersedia|Saran AI|gagal/).waitFor();
         for(const tile of ['.learn-tile','.partner-tile','.level-tile','.coach-tile button']){
             await pageA.locator(tile).first().click();
             await pageA.getByTestId("owner-home").waitFor({state:"hidden"});
@@ -46,8 +75,10 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     await pageA.fill('[data-testid="input-prod-sku"]', "KOPI-E2E");
     await pageA.fill('[data-testid="input-prod-name"]', ({laundry:'Cuci reguler',salon:'Potong rambut',retail:'Kabel',minimarket:'Susu',food_beverage:'Kopi',carwash:'Cuci premium'})[sector]);
     await pageA.fill('[data-testid="input-prod-price"]', "25000");
-    await pageA.fill('[data-testid="input-prod-cost"]', "10000");
-    await pageA.fill('[data-testid="input-prod-stock"]', "10");
+    const isService=['laundry','carwash','salon'].includes(sector);
+    assert.equal(await pageA.getByTestId("product-kind").inputValue(),isService?"service":"goods");
+    if(!isService) await pageA.fill('[data-testid="input-prod-cost"]', "10000");
+    if(!isService) await pageA.fill('[data-testid="input-prod-stock"]', "10");
     await pageA.click('[data-testid="btn-create-product"]');
 
 await pageA.locator('tbody tr').first().waitFor();
@@ -77,6 +108,7 @@ await pageA.getByTestId('input-pos-search').fill('KOPI-E2E');
     await pageA.getByTestId("btn-checkout-cash").click();
     await pageA.getByTestId("receipt-modal").waitFor();
     await pageA.waitForFunction(()=>document.querySelector('[data-testid=receipt-number]')?.innerText.startsWith("NSP-"),null,{timeout:8000});
+    if(isService) assert.match(await pageA.getByTestId("product-stock-KOPI-E2E").innerText(),/Per /);
     assert.deepEqual(errors,[]);
-}catch(e){console.error(sector,String(e).slice(0,340),errors);process.exitCode=1}await pageA.close()
+}catch(e){console.error(sector,String(e).slice(0,340),errors,(await pageA.locator('body').innerText()).slice(0,600));process.exitCode=1}await pageA.close()
 }}finally{await browser.close()}})()

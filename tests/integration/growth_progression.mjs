@@ -187,6 +187,7 @@ try {
   await page.getByTestId('input-password').fill(owner.password);
   await page.getByTestId('input-device-name').fill('Browser QA Growth');
   await page.getByTestId('btn-auth-submit').click();
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-growth').click();
   await page.getByTestId('growth-current-level').filter({hasText:'Starter'}).waitFor();
   await page.getByTestId('growth-total-xp').filter({hasText:'170 XP'}).waitFor();

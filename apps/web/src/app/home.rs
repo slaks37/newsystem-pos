@@ -43,7 +43,7 @@ pub(super) fn OwnerHome() -> impl IntoView {
         });
         let t = token.clone();
         spawn_local(async move {
-            if let Ok(v) = api::send_json::<(), Vec<TrainingLesson>>(
+            if let Ok(mut v) = api::send_json::<(), Vec<TrainingLesson>>(
                 "GET",
                 "/api/v1/team-training/lessons",
                 Some(&t),
@@ -51,6 +51,7 @@ pub(super) fn OwnerHome() -> impl IntoView {
             )
             .await
             {
+                training::prioritize(&mut v, auth.sector);
                 if !v.is_empty() {
                     let done = v.iter().filter(|l| l.first_passed_at.is_some()).count();
                     let _ = lessons.try_set(format!(
@@ -74,7 +75,11 @@ pub(super) fn OwnerHome() -> impl IntoView {
             .await
             {
                 let _ = partner.try_set(if !v.applications.is_empty() {
-                    format!("Pantau · {}", v.applications[0].title)
+                    format!(
+                        "{} · {}",
+                        v.applications[0].status.label(),
+                        v.applications[0].title
+                    )
                 } else if v.intake_enabled {
                     "Mulai pengajuan".into()
                 } else {
@@ -135,10 +140,11 @@ pub(super) fn OwnerHome() -> impl IntoView {
                         if let Some(p)=products.iter().find(|p|p.active && p.price_idr<=p.cost_idr){
                             return format!("Cek harga {} · harga jual tidak melebihi modal →",p.name);
                         }
-                        let low=products.iter().filter(|p|p.active && p.stock_milli<=p.min_stock_milli).count();
+                        let low=products.iter().filter(|p|!p.is_service && p.active && p.stock_milli<=p.min_stock_milli).count();
                         format!("{low} produk di batas stok atau kurang · Periksa →")
                     })}
                 </button>
+                <Practice sector=auth.sector />
                 <details><summary>"Tanya AI di perangkat"</summary>
                     <textarea class="w-full border rounded-xl p-2" aria-label="Pertanyaan untuk AI" maxlength="600" prop:value=question></textarea>
                     <label><input type="checkbox"/>" Sertakan ringkasan laporan di bawah"</label>
@@ -152,5 +158,164 @@ pub(super) fn OwnerHome() -> impl IntoView {
             </button>
             <button class="sell-tile" on:click=move |_|go(ActiveTab::Sell)>"Buka kasir →"</button>
         </section>
+    }
+}
+
+#[component]
+fn Practice(sector: SectorCode) -> impl IntoView {
+    use SectorCode::*;
+    let (title, labels) = match sector {
+        FoodBeverage => (
+            "Hitung HPP menu",
+            [
+                "Bahan satu batch (Rp)",
+                "Biaya lain per batch (Rp)",
+                "Porsi per batch",
+                "Harga per porsi (Rp)",
+            ],
+        ),
+        Retail => (
+            "Konversi dus ke satuan",
+            [
+                "Isi per dus",
+                "Jumlah dus",
+                "Tambahan satuan",
+                "Harga per satuan (Rp)",
+            ],
+        ),
+        Minimarket => (
+            "Kapan harus kulakan?",
+            [
+                "Penjualan per hari",
+                "Waktu kirim (hari)",
+                "Stok cadangan",
+                "Stok tersedia",
+            ],
+        ),
+        Laundry => (
+            "Hitung tagihan laundry",
+            [
+                "Berat (kg)",
+                "Minimum (kg)",
+                "Tarif per kg (Rp)",
+                "DP yang diterima (Rp)",
+            ],
+        ),
+        Carwash => (
+            "Bagi komisi tim cuci",
+            [
+                "Nilai layanan (Rp)",
+                "Komisi tim (%)",
+                "Jumlah petugas",
+                "Bonus tim (Rp)",
+            ],
+        ),
+        Salon => (
+            "Hitung komisi stylist",
+            [
+                "Nilai layanan (Rp)",
+                "Komisi layanan (%)",
+                "Penjualan produk (Rp)",
+                "Komisi produk (%)",
+            ],
+        ),
+    };
+    let values = [(); 4].map(|_| RwSignal::new(String::new()));
+    let result = move || {
+        let mut numbers = [0i128; 4];
+        for (i, field) in values.iter().enumerate() {
+            let raw = field.get().replace(',', ".");
+            let decimal = matches!(
+                (sector, i),
+                (Laundry, 0 | 1) | (Carwash | Salon, 1) | (Salon, 3)
+            );
+            if raw.is_empty() {
+                return "Lengkapi empat angka. Isi 0 jika tidak ada.".to_string();
+            }
+            let (whole, part) = raw.split_once('.').unwrap_or((&raw, ""));
+            if whole.is_empty()
+                || whole.len() > 12
+                || !whole
+                    .bytes()
+                    .chain(part.bytes())
+                    .all(|c| c.is_ascii_digit())
+                || part.len() > if decimal { 3 } else { 0 }
+            {
+                return format!("Periksa {}", labels[i]);
+            }
+            let digits = if decimal {
+                format!("{whole}{part:0<3}")
+            } else {
+                whole.to_string()
+            };
+            let Ok(n) = digits.parse::<i128>() else {
+                return format!("Periksa {}", labels[i]);
+            };
+            numbers[i] = n;
+        }
+        let [a, b, c, d] = numbers;
+        let idr = |n: i128| {
+            i64::try_from(n)
+                .map(|n| MoneyIdr(n).format_idr())
+                .unwrap_or_else(|_| "di luar batas".into())
+        };
+        let pct = |amount: i128, rate: i128| (amount * rate + 50000) / 100000;
+        match sector {
+            FoodBeverage if c > 0 => format!(
+                "HPP per porsi ≈ {} · Selisih satu batch {}",
+                idr((a + b + c / 2) / c),
+                idr(d * c - a - b)
+            ),
+            Retail if a > 0 => format!("{} satuan · Total {}", a * b + c, idr((a * b + c) * d)),
+            Minimarket if a > 0 => format!(
+                "Stok cukup {} hari penuh · Ambang {} unit · {}",
+                d / a,
+                a * b + c,
+                if d <= a * b + c {
+                    "Pesan ulang sekarang"
+                } else {
+                    "Masih di atas ambang"
+                }
+            ),
+            Laundry if a > 0 && c > 0 => {
+                let bill = (a.max(b) * c + 500) / 1000;
+                format!(
+                    "Tagihan {} · {} {}",
+                    idr(bill),
+                    if bill >= d { "Sisa" } else { "Lebih bayar" },
+                    idr((bill - d).abs())
+                )
+            }
+            Carwash if b <= 100000 && c > 0 => {
+                let team = pct(a, b) + d;
+                format!(
+                    "Tim {} · Per orang {} · Sisa pembagian {}",
+                    idr(team),
+                    idr(team / c),
+                    idr(team % c)
+                )
+            }
+            Salon if b <= 100000 && d <= 100000 => format!(
+                "Komisi jasa {} · Produk {} · Total {}",
+                idr(pct(a, b)),
+                idr(pct(c, d)),
+                idr(pct(a, b) + pct(c, d))
+            ),
+            _ => "Cek pembagi, tarif, berat, dan persentase (0–100%).".into(),
+        }
+    };
+    view! {
+        <details class="practice">
+            <summary>{title}</summary>
+            <p class="text-xs">"Simulasi di HP. Hasil tidak mengubah transaksi atau laporan."</p>
+            <div class="grid grid-cols-2 gap-3 mt-3">
+                {labels.into_iter().enumerate().map(|(i,label)|view!{
+                    <label class="text-xs grid gap-1">{label}
+                        <input inputmode="decimal" class="border w-full rounded-lg p-2" maxlength="16" on:input=move |ev|values[i].set(event_target_value(&ev))/>
+                    </label>
+                }).collect_view()}
+            </div>
+            <output aria-live="polite" class="font-bold">{result}</output>
+        </details>
     }
 }

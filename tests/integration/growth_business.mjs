@@ -175,6 +175,7 @@ try {
   await page.getByTestId('input-password').fill(owner.password);
   await page.getByTestId('input-device-name').fill('Chrome Business QA');
   await page.getByTestId('btn-auth-submit').click();
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-growth').click();
   await page.getByLabel('Prioritas usaha').selectOption('customer_retention');
   await page.getByLabel('Catatan kondisi usaha').fill(baselineInput.owner_context.note);
@@ -232,6 +233,7 @@ try {
   await page.getByText('Arsip laba dan retensi',{exact:true}).click();
   await page.getByTestId('growth-outcome-archive').getByTestId('growth-outcome-achievement').getByText(/190\.000/, {exact:false}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-customers').click();
   await page.getByRole('heading',{name:'Retensi pelanggan',exact:true}).waitFor();
   await page.getByTestId('customer-retention-evidence').getByText(/periode pembanding kembali membeli/).waitFor();

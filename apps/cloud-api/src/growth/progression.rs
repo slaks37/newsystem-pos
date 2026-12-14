@@ -22,6 +22,7 @@ struct ProgressMeta {
     first_sale_at: Option<String>,
     first_sale_xp: Option<i64>,
     first_sale_version: Option<i64>,
+    passed_today: u64,
     active_products: u64,
     products_with_hpp: u64,
     consistency_days: u64,
@@ -38,8 +39,10 @@ async fn metadata(
     db.prepare(
         "SELECT COALESCE(m.retail_format,m.sector) AS sector,f.earned_at AS first_sale_at,
                 f.xp AS first_sale_xp,f.rule_version AS first_sale_version,
-           (SELECT COUNT(*) FROM products WHERE merchant_id=m.id AND active=1) AS active_products,
-           (SELECT COUNT(*) FROM products WHERE merchant_id=m.id AND active=1 AND cost_idr>0) AS products_with_hpp,
+           (SELECT COUNT(*) FROM academy_quiz_passes a JOIN users u ON u.id=a.learner_id
+            WHERE u.merchant_id=m.id AND a.first_passed_at>=?4 AND a.first_passed_at<?5) AS passed_today,
+           (SELECT COUNT(*) FROM products WHERE merchant_id=m.id AND active=1 AND is_service=0) AS active_products,
+           (SELECT COUNT(*) FROM products WHERE merchant_id=m.id AND active=1 AND is_service=0 AND cost_idr>0) AS products_with_hpp,
            (SELECT COUNT(*) FROM growth_daily_sales WHERE merchant_id=m.id AND sale_count>0
               AND sale_day BETWEEN ?2 AND ?3) AS consistency_days,
            (SELECT MAX(c.measured_through) FROM growth_financial_goal_completions c
@@ -51,7 +54,9 @@ async fn metadata(
          FROM merchants m
          LEFT JOIN growth_xp_ledger f ON f.merchant_id=m.id AND f.rule_code='first-sale'
          WHERE m.id=?1"
-    ).bind(&[d1_str(merchant),d1_str(&from.to_string()),d1_str(&through.to_string())])?
+    ).bind(&[d1_str(merchant),d1_str(&from.to_string()),d1_str(&through.to_string()),
+        d1_str(&crate::growth_score::utc_start(through+Days::new(1))),
+        d1_str(&crate::growth_score::utc_start(through+Days::new(2)))])?
         .first::<ProgressMeta>(None).await?.ok_or_else(|| ApiFailure::not_found("Usaha tidak ditemukan"))
 }
 
@@ -249,6 +254,14 @@ pub(super) async fn evaluate(
             metadata.achieved_margin_on.as_deref(),
         ),
     });
+    // Quiz completions are final immediately. Financial levels still use closed days.
+    if metadata.passed_today > 0 {
+        if let Some(m) = missions.iter_mut().find(|m| m.code == "academy-first-pass") {
+            m.actual += metadata.passed_today;
+            m.measured_through = day.clone();
+            m.recommended = false;
+        }
+    }
     mission_awards(&mut missions, &awards);
 
     if save {

@@ -280,7 +280,7 @@ pub(super) fn StocktakeView() -> impl IntoView {
                             {move || {
                                 let query = search.get().trim().to_lowercase();
                                 app.products.get().into_iter()
-                                    .filter(|product| product.active && (product.sku.to_lowercase().contains(&query) || product.name.to_lowercase().contains(&query)))
+                                    .filter(|product| !product.is_service && product.active && (product.sku.to_lowercase().contains(&query) || product.name.to_lowercase().contains(&query)))
                                     .map(|product| {
                                         let id = product.id.clone();
                                         let on_change = id.clone();

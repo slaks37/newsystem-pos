@@ -2287,6 +2287,11 @@ export interface components {
             updated_at: string;
             brand?: string | null;
             item_code?: string | null;
+            /**
+             * @description Layanan tanpa stok dan tanpa HPP persediaan. Catat biaya melalui pengeluaran.
+             * @default false
+             */
+            is_service: boolean;
         };
         CreateProductRequest: {
             /** @default Asia/Jakarta */
@@ -2306,6 +2311,11 @@ export interface components {
             min_stock_milli: components["schemas"]["QuantityMilli"];
             brand?: string | null;
             item_code?: string | null;
+            /**
+             * @description Layanan tanpa stok dan tanpa HPP persediaan. Catat biaya melalui pengeluaran.
+             * @default false
+             */
+            is_service: boolean;
         };
         StockAdjustmentRequest: {
             /** @default Asia/Jakarta */

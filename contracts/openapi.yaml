@@ -9070,6 +9070,11 @@
               "null"
             ],
             "maxLength": 80
+          },
+          "is_service": {
+            "type": "boolean",
+            "default": false,
+            "description": "Layanan tanpa stok dan tanpa HPP persediaan. Catat biaya melalui pengeluaran."
           }
         }
       },
@@ -9143,6 +9148,11 @@
               "null"
             ],
             "maxLength": 80
+          },
+          "is_service": {
+            "type": "boolean",
+            "default": false,
+            "description": "Layanan tanpa stok dan tanpa HPP persediaan. Catat biaya melalui pengeluaran."
           }
         }
       },

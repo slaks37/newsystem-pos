@@ -217,7 +217,9 @@ fn refresh_cloud_views(state: AppState, auth: AuthContextDto) {
                 for rec in &pending {
                     for line in &rec.command.items {
                         if let Some(p) = adjusted.iter_mut().find(|p| p.id == line.product_id) {
-                            p.stock_milli -= line.quantity_milli;
+                            if !p.is_service {
+                                p.stock_milli -= line.quantity_milli;
+                            }
                         }
                     }
                 }
@@ -1525,7 +1527,9 @@ fn CashierView() -> impl IntoView {
             let mut prods = store.list_products().await.unwrap_or_default();
             for line in &cmd.items {
                 if let Some(p) = prods.iter_mut().find(|p| p.id == line.product_id) {
-                    p.stock_milli -= line.quantity_milli;
+                    if !p.is_service {
+                        p.stock_milli -= line.quantity_milli;
+                    }
                     let _ = store.upsert_product(p).await;
                 }
             }
@@ -1625,7 +1629,7 @@ fn CashierView() -> impl IntoView {
                                     key=|p| format!("{}-{}-{}", p.id, p.stock_milli, p.version)
                                     children=move |p| {
                                         let p_click = p.clone();
-                                        let low = p.stock_milli <= p.min_stock_milli;
+                                        let low = !p.is_service && p.stock_milli <= p.min_stock_milli;
                                         let neg = p.stock_milli < 0;
                                         let stock_cls = if neg {
                                             "bg-rose-100 text-rose-800"
@@ -1648,7 +1652,7 @@ fn CashierView() -> impl IntoView {
                                                             data-testid=format!("product-stock-{}", p.sku)
                                                             class=format!("rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {stock_cls}")
                                                         >
-                                                            {format!("Stok: {} {}", QuantityMilli(p.stock_milli).format_display(), p.unit)}
+                                                            {if p.is_service {format!("Per {}",p.unit)}else{format!("Stok: {} {}", QuantityMilli(p.stock_milli).format_display(), p.unit)}}
                                                         </span>
                                                     </div>
                                                     <h3 class="mt-1.5 text-sm font-semibold text-slate-900 group-hover:text-teal-800 line-clamp-2">
@@ -1893,6 +1897,13 @@ fn CatalogInventoryView() -> impl IntoView {
         .map(|a| a.sector.profile().default_unit.to_string())
         .unwrap_or_else(|| "pcs".to_string());
 
+    let default_service = auth_opt.as_ref().is_some_and(|a| {
+        matches!(
+            a.sector,
+            SectorCode::Salon | SectorCode::Laundry | SectorCode::Carwash
+        )
+    });
+    let service = RwSignal::new(default_service);
     let sku = RwSignal::new(String::new());
     let name = RwSignal::new(String::new());
     let category = RwSignal::new("Utama".to_string());
@@ -1916,7 +1927,10 @@ fn CatalogInventoryView() -> impl IntoView {
             .products
             .get()
             .into_iter()
-            .filter(|p| (!low || p.stock_milli <= p.min_stock_milli) && matches_product(p, &q))
+            .filter(|p| {
+                (!low || !p.is_service && p.stock_milli <= p.min_stock_milli)
+                    && matches_product(p, &q)
+            })
             .collect::<Vec<_>>()
     });
     let on_create = move |ev: web_sys::SubmitEvent| {
@@ -1926,6 +1940,7 @@ fn CatalogInventoryView() -> impl IntoView {
         };
         busy.set(true);
         let req = CreateProductRequest {
+            is_service: service.get_untracked(),
             idempotency_key: new_uuid_v7(),
             sku: if sku.get_untracked().trim().is_empty() {
                 format!("NS-{}", &new_uuid_v7()[24..])
@@ -1939,9 +1954,21 @@ fn CatalogInventoryView() -> impl IntoView {
             category: category.get_untracked(),
             unit: unit.get_untracked(),
             price_idr: price.get_untracked().parse().unwrap_or(0),
-            cost_idr: cost.get_untracked().parse().unwrap_or(0),
-            opening_stock_milli: opening.get_untracked().parse::<i64>().unwrap_or(0) * 1_000,
-            min_stock_milli: min_stock.get_untracked().parse::<i64>().unwrap_or(0) * 1_000,
+            cost_idr: if service.get_untracked() {
+                0
+            } else {
+                cost.get_untracked().parse().unwrap_or(0)
+            },
+            opening_stock_milli: if service.get_untracked() {
+                0
+            } else {
+                opening.get_untracked().parse::<i64>().unwrap_or(0) * 1_000
+            },
+            min_stock_milli: if service.get_untracked() {
+                0
+            } else {
+                min_stock.get_untracked().parse::<i64>().unwrap_or(0) * 1_000
+            },
         };
         spawn_local(async move {
             let res = api::create_product(&auth.token, &req).await;
@@ -1981,7 +2008,12 @@ fn CatalogInventoryView() -> impl IntoView {
                     </button>
                     <h2 class="font-bold hidden sm:block">"Tambah produk"</h2>
                     <form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" on:submit=on_create>
-                        <label class="grid gap-1 text-xs">"Nama produk"<input
+                        <label class="grid gap-1 text-xs">"Jenis"<select class="rounded-xl border p-2" data-testid="product-kind" on:change=move |ev|service.set(event_target_value(&ev)=="service")>
+                            <option value="goods" selected=move ||!service.get()>"Barang / menu"</option>
+                            <option value="service" selected=move ||service.get()>"Jasa tanpa stok"</option>
+                        </select></label>
+                        <Show when=move ||service.get()><p class="text-xs">"Catat biaya jasa di Biaya Operasional. Stok dan HPP persediaan tidak digunakan."</p></Show>
+                        <label class="grid gap-1 text-xs">"Nama produk atau jasa"<input
                             type="text"
                             required=true
                             data-testid="input-prod-name"
@@ -2008,7 +2040,7 @@ fn CatalogInventoryView() -> impl IntoView {
                             prop:value=move || price.get()
                             on:input=move |ev| price.set(event_target_value(&ev))
                         /></label>
-                        <label class="grid gap-1 text-xs">"Modal per unit (Rp)"<input
+                        <Show when=move ||!service.get()><label class="grid gap-1 text-xs">"Modal per unit (Rp)"<input
                             type="number"
                             required=true
                             min="0"
@@ -2017,8 +2049,8 @@ fn CatalogInventoryView() -> impl IntoView {
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                             prop:value=move || cost.get()
                             on:input=move |ev| cost.set(event_target_value(&ev))
-                        /></label>
-                        <label class="grid gap-1 text-xs">"Stok awal"<input
+                        /></label></Show>
+                        <Show when=move ||!service.get()><label class="grid gap-1 text-xs">"Stok awal"<input
                             type="number"
                             required=true
                             min="0"
@@ -2027,7 +2059,7 @@ fn CatalogInventoryView() -> impl IntoView {
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                             prop:value=move || opening.get()
                             on:input=move |ev| opening.set(event_target_value(&ev))
-                        /></label>
+                        /></label></Show>
                         <label class="grid gap-1 text-xs">"Satuan"<input
                             type="text"
                             required=true
@@ -2036,14 +2068,14 @@ fn CatalogInventoryView() -> impl IntoView {
                             prop:value=move || unit.get()
                             on:input=move |ev| unit.set(event_target_value(&ev))
                         /></label>
-                        <label class="grid gap-1 text-xs">"Stok minimum"<input
+                        <Show when=move ||!service.get()><label class="grid gap-1 text-xs">"Stok minimum"<input
                             type="number"
                             min="0"
                             placeholder="Stok Minimum"
                             class="rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                             prop:value=move || min_stock.get()
                             on:input=move |ev| min_stock.set(event_target_value(&ev))
-                        /></label>
+                        /></label></Show>
                         <details class="sm:col-span-2 lg:col-span-4">
                             <summary class="text-sm font-semibold cursor-pointer">"Merek, kode barang & barcode (opsional)"</summary>
                             <div class="grid sm:grid-cols-3 gap-3 mt-3">
@@ -2073,7 +2105,7 @@ fn CatalogInventoryView() -> impl IntoView {
                     <input type="search" class="min-w-0 flex-1 border rounded-xl px-3 py-2" placeholder="Cari nama, SKU, merek atau barcode" aria-label="Cari produk" prop:value=move || query.get() on:input=move |ev| query.set(event_target_value(&ev)) />
                     <button class="rounded-xl border px-3 py-2" aria-pressed=move || low_only.get().to_string()
                         on:click=move |_| low_only.update(|v| *v = !*v)>
-                        {move || format!("Stok menipis ({})",state.products.get().iter().filter(|p| p.stock_milli <= p.min_stock_milli).count())}
+                        {move || format!("Stok menipis ({})",state.products.get().iter().filter(|p| !p.is_service && p.stock_milli <= p.min_stock_milli).count())}
                     </button>
                 </div>
                 <Show when=move || visible.get().is_empty()>
@@ -2114,11 +2146,11 @@ fn CatalogInventoryView() -> impl IntoView {
                                             </td>
                                             <td class="px-4 py-2.5 text-right tabular-nums">{MoneyIdr(p.price_idr).format_idr()}</td>
                                             <td class="px-4 py-2.5 text-right tabular-nums text-slate-500">{MoneyIdr(p.cost_idr).format_idr()}</td>
-                                            <td class="px-4 py-2.5 text-right tabular-nums text-emerald-700 font-medium">{MoneyIdr(margin).format_idr()}</td>
+                                            <td class="px-4 py-2.5 text-right tabular-nums text-emerald-700 font-medium">{if p.is_service{"—".into()}else{MoneyIdr(margin).format_idr()}}</td>
                                             <td class="px-4 py-2.5 text-right tabular-nums font-semibold">
-                                                {format!("{} {}", QuantityMilli(p.stock_milli).format_display(), p.unit)}
+                                                {if p.is_service {"Jasa".to_string()}else{format!("{} {}", QuantityMilli(p.stock_milli).format_display(), p.unit)}}
                                             </td>
-                                            {can_write.then(|| {
+                                            {(can_write && !p.is_service).then(|| {
                                                 let pid_plus = pid.clone();
                                                 view! {
                                                     <td class="px-4 py-2.5 text-right">

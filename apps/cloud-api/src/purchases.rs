@@ -167,7 +167,7 @@ async fn create(
     for (line, total) in input.lines.iter().zip(totals) {
         batch.push(db.prepare("INSERT INTO purchase_order_lines (order_id,product_id,sku,name,unit,quantity_milli,unit_cost_idr,line_total_idr)
             SELECT ?1,?2,p.sku,p.name,p.unit,?5,?6,?7 FROM (SELECT 1)
-            LEFT JOIN products p ON p.id=?2 AND p.merchant_id=?3 AND p.outlet_id=?4 AND p.active=1")
+            LEFT JOIN products p ON p.id=?2 AND p.merchant_id=?3 AND p.outlet_id=?4 AND p.active=1 AND p.is_service=0")
             .bind(&[d1_str(id),d1_str(&line.product_id),d1_str(&claims.merchant_id),d1_str(&claims.outlet_id),
                 d1_i64(line.quantity_milli)?, d1_i64(line.unit_cost_idr)?,d1_i64(total)?])?);
     }
@@ -327,7 +327,7 @@ async fn receive(
     }
     let mut snapshots=db.prepare("SELECT p.id AS product_id,p.cost_idr AS prior_cost_idr,p.version AS product_version,
         b.quantity_milli AS prior_milli,b.updated_at AS balance_updated_at
-        FROM purchase_order_lines l JOIN products p ON p.id=l.product_id AND p.merchant_id=?2 AND p.outlet_id=?3 AND p.active=1
+        FROM purchase_order_lines l JOIN products p ON p.id=l.product_id AND p.merchant_id=?2 AND p.outlet_id=?3 AND p.active=1 AND p.is_service=0
         JOIN inventory_balances b ON b.product_id=p.id AND b.merchant_id=?2 AND b.outlet_id=?3 WHERE l.order_id=?1")
         .bind(&[d1_str(id),d1_str(&claims.merchant_id),d1_str(&claims.outlet_id)])?.all().await?.results::<CostSnapshot>()?;
     let ordered: BTreeMap<_, _> = order

@@ -9,6 +9,12 @@ use crate::api;
 const FIELD: &str = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 const BUTTON: &str = "min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold disabled:opacity-50";
 
+pub(super) fn prioritize(items: &mut Vec<TrainingLesson>, sector: karsa_shared_types::SectorCode) {
+    let id = format!("praktik-{}", sector.as_str());
+    items.retain(|item| !item.id.starts_with("praktik-") || item.id == id);
+    items.sort_by_key(|item| (item.first_passed_at.is_some(), item.id != id));
+}
+
 #[component]
 pub(super) fn TeamTrainingView() -> impl IntoView {
     let app = expect_context::<AppState>();
@@ -37,7 +43,8 @@ pub(super) fn TeamTrainingView() -> impl IntoView {
             )
             .await
             {
-                Ok(items) => {
+                Ok(mut items) => {
+                    prioritize(&mut items, auth.sector);
                     let message = if items.is_empty() {
                         "Belum ada pelatihan yang tersedia."
                     } else {

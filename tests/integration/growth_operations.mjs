@@ -195,6 +195,7 @@ try {
   const second = await product(owner.token,'OP-SECOND');
   const third = await product(owner.token,'OP-THIRD');
 
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-growth').click();
   const form = panel.locator('form');
   await form.getByLabel('Jenis target').selectOption('stock_accuracy');

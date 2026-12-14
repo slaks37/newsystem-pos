@@ -191,7 +191,7 @@ async function main() {
       await pageA.reload({ waitUntil: 'domcontentloaded' });
       await pageA.getByTestId('outbox-pending-badge').waitFor();
       assert.match(await pageA.getByTestId('outbox-pending-badge').textContent(), /1 menunggu sync/);
-      console.log('        Service Worker v3-to-v4 update retained the IndexedDB queue.');
+      console.log('        Service Worker v3-to-v5 update retained the IndexedDB queue.');
     }
     await pageA.unroute('**/api/v1/sync/push');
     await pageA.evaluate(() => window.dispatchEvent(new Event("online")));

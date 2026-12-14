@@ -217,6 +217,7 @@ struct SessionCheckRow {
 
 #[derive(Deserialize)]
 struct ProductDbRow {
+    is_service: i64,
     id: String,
     merchant_id: String,
     outlet_id: String,
@@ -245,6 +246,7 @@ impl From<ProductDbRow> for ProductDto {
             sku: r.sku,
             barcode: r.barcode,
             name: r.name,
+            is_service: r.is_service == 1,
             category: r.category,
             brand: r.brand,
             item_code: r.item_code,
@@ -811,7 +813,7 @@ pub async fn list_catalog(
 
     let rows = db
         .prepare(
-            "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
+            "SELECT p.id, p.is_service, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                     p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
                     p.min_stock_milli, p.active, p.version, p.updated_at \
              FROM products p \
@@ -896,6 +898,13 @@ pub async fn create_product(
     req: CreateProductRequest,
 ) -> Result<(ProductDto, Option<SyncEventEnvelope>, bool), ApiFailure> {
     validate_create_product(&req)?;
+    if req.is_service
+        && (req.cost_idr != 0 || req.opening_stock_milli != 0 || req.min_stock_milli != 0)
+    {
+        return Err(ApiFailure::bad_request(
+            "Layanan tidak memiliki stok atau HPP persediaan",
+        ));
+    }
     let normalized = |value: Option<&str>| -> Result<Option<String>, ApiFailure> {
         value
             .map(str::trim)
@@ -945,6 +954,7 @@ pub async fn create_product(
         let next_seq = last_seq + 1;
 
         let dto = ProductDto {
+            is_service: req.is_service,
             id: product_id.clone(),
             merchant_id: claims.merchant_id.clone(),
             outlet_id: claims.outlet_id.clone(),
@@ -1003,8 +1013,8 @@ pub async fn create_product(
         );
         stmts.push(
             db.prepare(
-                "INSERT INTO products (id, merchant_id, outlet_id, sku, barcode, name, category, unit, price_idr, cost_idr, min_stock_milli, active, version, created_at, updated_at, brand, item_code) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, 1, ?12, ?12, ?13, ?14)",
+                "INSERT INTO products (id, merchant_id, outlet_id, sku, barcode, name, category, unit, price_idr, cost_idr, min_stock_milli, active, version, created_at, updated_at, brand, item_code, is_service) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, 1, ?12, ?12, ?13, ?14, ?15)",
             )
             .bind(&[
                 d1_str(&dto.id),
@@ -1021,6 +1031,7 @@ pub async fn create_product(
                 d1_str(&now),
                 d1_opt_str(dto.brand.as_deref()),
                 d1_opt_str(dto.item_code.as_deref()),
+                d1_i64(i64::from(dto.is_service))?,
             ])?,
         );
         stmts.push(
@@ -1206,7 +1217,7 @@ pub async fn adjust_stock(
         let next_seq = last_seq + 1;
         let prod = db
             .prepare(
-                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
+                "SELECT p.id, p.is_service, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                         p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
                         p.min_stock_milli, p.active, p.version, p.updated_at \
                  FROM products p \
@@ -1223,6 +1234,9 @@ pub async fn adjust_stock(
             .await?
             .ok_or_else(|| ApiFailure::not_found("Product not found"))?;
 
+        if prod.is_service == 1 {
+            return Err(ApiFailure::bad_request("Layanan tanpa stok"));
+        }
         let unit_cost = req.unit_cost_idr.unwrap_or(prod.cost_idr);
         if unit_cost < 0 {
             return Err(ApiFailure::bad_request("unit_cost_idr cannot be negative"));
@@ -1564,7 +1578,7 @@ pub async fn push_cash_sale(
         // 2. Load merchant outlet products & current stock balances scoped strictly by claims
         let product_rows = db
             .prepare(
-                "SELECT p.id, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
+                "SELECT p.id, p.is_service, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                         p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
                         p.min_stock_milli, p.active, p.version, p.updated_at \
                  FROM products p \
@@ -1606,6 +1620,12 @@ pub async fn push_cash_sale(
         let mut any_reconciliation_required = false;
 
         for item in &quote.items {
+            if product_map
+                .get(&item.product_id)
+                .is_some_and(|p| p.is_service == 1)
+            {
+                continue;
+            }
             let cur = *running_stock.get(&item.product_id).unwrap_or(&0);
             let outcome = match evaluate_stock_deduction(
                 &item.product_id,
@@ -1640,7 +1660,9 @@ pub async fn push_cash_sale(
         }
 
         for (pid, qty) in &running_stock {
-            if quote.items.iter().any(|it| &it.product_id == pid) {
+            if product_map.get(pid).is_some_and(|p| p.is_service == 0)
+                && quote.items.iter().any(|it| &it.product_id == pid)
+            {
                 updated_stock.push(ProductStockSnapshot {
                     product_id: pid.clone(),
                     stock_milli: *qty,
@@ -2177,7 +2199,7 @@ pub async fn refund_sale(
                  FROM sales_transaction_items i \
                  LEFT JOIN inventory_balances b \
                    ON b.merchant_id = i.merchant_id AND b.outlet_id = ?3 AND b.product_id = i.product_id \
-                 WHERE i.transaction_id = ?1 AND i.merchant_id = ?2",
+                 WHERE i.transaction_id = ?1 AND i.merchant_id = ?2 AND EXISTS (SELECT 1 FROM products p WHERE p.id=i.product_id AND p.merchant_id=i.merchant_id AND p.is_service=0)",
             )
             .bind(&[
                 d1_str(sale_id),

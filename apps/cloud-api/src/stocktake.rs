@@ -151,7 +151,7 @@ async fn start(
         statements.push(db.prepare("INSERT INTO stocktake_lines (stocktake_id,product_id,sku,name,unit,book_milli,
             unit_cost_idr,balance_updated_at,movement_id)
             SELECT ?1, ?2, p.sku,p.name,p.unit,b.quantity_milli,p.cost_idr,b.updated_at,?5
-            FROM (SELECT 1) LEFT JOIN products p ON p.id = ?2 AND p.merchant_id = ?3 AND p.outlet_id = ?4 AND p.active = 1
+            FROM (SELECT 1) LEFT JOIN products p ON p.id = ?2 AND p.merchant_id = ?3 AND p.outlet_id = ?4 AND p.active = 1 AND p.is_service=0
             LEFT JOIN inventory_balances b ON b.product_id = p.id AND b.merchant_id = ?3 AND b.outlet_id = ?4")
             .bind(&[d1_str(id),d1_str(product_id),d1_str(&claims.merchant_id),d1_str(&claims.outlet_id),d1_str(&new_uuid_v7())])?);
     }
