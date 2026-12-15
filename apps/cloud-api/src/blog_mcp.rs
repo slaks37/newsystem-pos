@@ -90,7 +90,12 @@ fn redirect_config(env: &Env) -> Result<url::Url, ApiFailure> {
     Ok(uri)
 }
 
-async fn authorize(req: &mut Request, env: &Env, db: &D1Database) -> Result<Response, ApiFailure> {
+async fn authorize(
+    req: &mut Request,
+    env: &Env,
+    db: &D1Database,
+    issuer: &str,
+) -> Result<Response, ApiFailure> {
     let pairing = secret(env, "BLOG_MCP_PAIRING_KEY")?;
     let mut redirect = redirect_config(env)?;
     let query: HashMap<_, _> = req.url()?.query_pairs().into_owned().collect();
@@ -138,12 +143,11 @@ async fn authorize(req: &mut Request, env: &Env, db: &D1Database) -> Result<Resp
     db.prepare("DELETE FROM blog_mcp_grants WHERE grant_expires<=?1 OR (access_hash IS NULL AND code_expires<=?1)").bind(&[d1_i64(now)?])?.run().await?;
     db.prepare("INSERT INTO blog_mcp_grants(code_hash,challenge,redirect_uri,code_expires,grant_expires) VALUES(?1,?2,?3,?4,?5)")
         .bind(&[d1_str(&hash_mcp_token(&code)),d1_str(challenge),d1_str(redirect.as_str()),d1_i64(now+300)?,d1_i64(now+90*86400)?])?.run().await?;
-    let issuer = format!("{}/api/blog-mcp/oauth", crate::origin_from_url(&req.url()?));
     redirect
         .query_pairs_mut()
         .append_pair("code", &code)
         .append_pair("state", state)
-        .append_pair("iss", &issuer);
+        .append_pair("iss", issuer);
     Ok(Response::redirect(
         worker::Url::parse(redirect.as_str()).map_err(|_| invalid())?,
     )?)
@@ -328,6 +332,16 @@ pub async fn handle(
     path: &str,
     origin: &str,
 ) -> Result<Response, ApiFailure> {
+    // The production reverse proxy forwards requests using its Worker origin.
+    // OAuth identifiers must match the public URL configured in ChatGPT.
+    let origin = if env
+        .var("APP_ENV")
+        .is_ok_and(|mode| mode.to_string() == "production")
+    {
+        "https://pos.newsystem.space"
+    } else {
+        origin
+    };
     let issuer = format!("{origin}{PATH}/oauth");
     match (req.method(), path) {
         (Method::Get, "/.well-known/oauth-protected-resource/api/blog-mcp") => output(
@@ -346,7 +360,7 @@ pub async fn handle(
             }),
         ),
         (Method::Get | Method::Post, "/api/blog-mcp/oauth/authorize") => {
-            authorize(req, env, &env.d1("DB")?).await
+            authorize(req, env, &env.d1("DB")?, &issuer).await
         }
         (Method::Post, "/api/blog-mcp/oauth/token") => exchange(req, env, &env.d1("DB")?).await,
         (_, PATH) => rpc(req, env, &env.d1("DB")?, origin).await,
