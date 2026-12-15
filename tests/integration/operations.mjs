@@ -78,7 +78,7 @@ const attempts=await Promise.all([api(pub,null,booking),api(pub,null,booking)]);
 assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
 await call({action:'confirm',id:slot.id},200,session);
 await call({action:'confirm',id:slot.id},409,session);
-assert.equal((await call(undefined,200,session)).slots[0].delivery,'off');
+assert.equal((await call(undefined,200,session)).slots[0].delivery,undefined);
 assert.equal((await call(undefined,200,other)).slots.length,0);
 if(base.hostname==='127.0.0.1')await call({action:'coach',question:'Apa latihan hari ini?'},503,session);
 console.log('PASS overlap, concurrent booking, confirmation without consent, outlet isolation and local AI guard');

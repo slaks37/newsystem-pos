@@ -6,10 +6,7 @@ use chrono::Utc;
 use karsa_security::SessionClaims;
 use karsa_shared_types::{now_utc_rfc3339, Role};
 use serde_json::{json, Value as V};
-use worker::{
-    AbortSignal, D1Database, Env, Fetch, Headers, Method, Request, RequestInit, RequestRedirect,
-    Response,
-};
+use worker::{D1Database, Env, Method, Request, Response};
 
 fn invalid() -> ApiFailure {
     ApiFailure::bad_request("Periksa kembali isian")
@@ -38,33 +35,6 @@ fn offline() -> ApiFailure {
         code: "PROVIDER_UNAVAILABLE",
         message: "Layanan belum terhubung atau sedang sibuk. Coba kembali nanti.".into(),
     }
-}
-fn setting(env: &Env, key: &str) -> Result<String, ApiFailure> {
-    env.secret(key)
-        .map(|s| s.to_string())
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .ok_or_else(offline)
-}
-async fn deliver(url: &str, token: String, body: V) -> Result<V, ApiFailure> {
-    let headers = Headers::new();
-    headers.set("Content-Type", "application/json")?;
-    headers.set("Authorization", &format!("Bearer {token}"))?;
-    let mut init = RequestInit::new();
-    init.with_method(Method::Post)
-        .with_body(Some(body.to_string().into()))
-        .with_headers(headers)
-        .with_redirect(RequestRedirect::Manual);
-    let req = Request::new_with_init(url, &init)?;
-    let signal = AbortSignal::from(web_sys::AbortSignal::timeout_with_u32(22000));
-    let mut response = Fetch::Request(req)
-        .send_with_signal(&signal)
-        .await
-        .map_err(|_| offline())?;
-    if !(200..300).contains(&response.status_code()) {
-        return Err(offline());
-    }
-    response.json().await.map_err(|_| offline())
 }
 async fn coach(env: &Env, c: &SessionClaims, v: &V) -> Result<Response, ApiFailure> {
     if !env
@@ -139,26 +109,6 @@ pub async fn public(
     Ok(json_response(200, &json!({"requested":true}))?)
 }
 
-async fn notify(env: &Env, row: &V) -> Result<(), ApiFailure> {
-    let sender = setting(env, "NS_WA_PHONE_ID")?;
-    if !sender.bytes().all(|n| n.is_ascii_digit()) {
-        return Err(offline());
-    }
-    let time =
-        chrono::DateTime::from_timestamp(row["starts"].as_i64().ok_or_else(invalid)? + 25200, 0)
-            .ok_or_else(invalid)?
-            .format("%d/%m/%Y %H:%M WIB")
-            .to_string();
-    let result=deliver(&format!("https://graph.facebook.com/v27.0/{sender}/messages"),setting(env,"NS_WA_TOKEN")?,json!({
- "messaging_product":"whatsapp","to":row["phone"],"type":"template",
- "template":{"name":setting(env,"NS_WA_TEMPLATE")?,"language":{"code":"id"},"components":[{"type":"body","parameters":[{"type":"text","text":row["service"]},{"type":"text","text":time}]}]}
- })).await?;
-    result["messages"][0]["id"]
-        .as_str()
-        .map(|_| ())
-        .ok_or_else(offline)
-}
-
 pub async fn handle(
     req: &mut Request,
     env: &Env,
@@ -189,7 +139,7 @@ pub async fn handle(
  ("catalog","SELECT id,name,unit,is_service FROM products WHERE merchant_id=?1 AND outlet_id=?2 AND active=1 ORDER BY name LIMIT 2000"),
  ("recipes","SELECT menu,ingredient,milli FROM recipes WHERE merchant_id=?1 AND outlet_id=?2"),
  ("staff","SELECT u.id,u.name,COALESCE(r.bps,0) bps,COALESCE(e.total,0) total FROM users u LEFT JOIN staff_rates r ON r.staff=u.id AND r.merchant_id=?1 AND r.outlet_id=?2 LEFT JOIN (SELECT c.staff,SUM(c.amount) total FROM commission_allocations c JOIN sales_transactions s ON s.id=c.sale WHERE s.merchant_id=?1 AND s.outlet_id=?2 AND s.status='COMPLETED' GROUP BY c.staff)e ON e.staff=u.id WHERE u.merchant_id=?1 AND u.outlet_id=?2 AND u.active=1"),
- ("slots","SELECT id,service,stylist,starts,ends,customer,phone,state,delivery,consent FROM salon_slots WHERE merchant_id=?1 AND outlet_id=?2 AND state!='cancelled' AND starts>unixepoch()-604800 ORDER BY starts LIMIT 1000"),
+ ("slots","SELECT id,service,stylist,starts,ends,customer,phone,state,consent FROM salon_slots WHERE merchant_id=?1 AND outlet_id=?2 AND state!='cancelled' AND starts>unixepoch()-604800 ORDER BY starts LIMIT 1000"),
  ("deposits","SELECT d.id,d.target,d.label,COALESCE(SUM(i.amount),0) paid FROM deposits d LEFT JOIN installments i ON i.deposit=d.id WHERE d.merchant_id=?1 AND d.outlet_id=?2 AND d.settled IS NULL GROUP BY d.id ORDER BY d.created DESC"),
  ("commissions","SELECT s.id,s.receipt_number,c.amount,u.name,x.parts FROM earned_commissions c JOIN sales_transactions s ON s.id=c.sale JOIN users u ON u.id=c.staff LEFT JOIN commission_splits x ON x.sale=c.sale WHERE s.merchant_id=?1 AND s.outlet_id=?2 AND s.status='COMPLETED' AND c.amount>0 ORDER BY s.accepted_at DESC LIMIT 100"),
  ("history","SELECT d.label,i.amount,i.ref,i.created,i.method FROM installments i JOIN deposits d ON i.deposit=d.id WHERE i.merchant_id=?1 AND i.outlet_id=?2 ORDER BY i.created DESC LIMIT 20")];
@@ -252,11 +202,9 @@ pub async fn handle(
  "cancel"=>db.prepare("UPDATE salon_slots SET state='cancelled',customer=NULL,phone=NULL,consent=0 WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3 AND state!='cancelled' RETURNING id").bind(&args(&[d1_str(id(&v)?)]))?,
  "confirm"=>{
  let a=args(&[d1_str(id(&v)?)]);
- let row=db.prepare("UPDATE salon_slots SET state='confirmed',delivery=CASE WHEN consent=1 THEN 'processing' ELSE 'off' END WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3 AND state='requested' AND starts>unixepoch() RETURNING phone,service,starts,consent").bind(&a)?.first::<V>(None).await?.ok_or_else(||ApiFailure::conflict("Jadwal telah berubah"))?;
- if row["consent"]==1{
- let state=if notify(env,&row).await.is_ok(){"accepted"}else{"unverified"};
- db.prepare("UPDATE salon_slots SET delivery=?4 WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3").bind(&args(&[d1_str(id(&v)?),d1_str(state)]))?.run().await?;
- }
+ db.prepare("UPDATE salon_slots SET state='confirmed',delivery=NULL
+    WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3 AND state='requested' AND starts>unixepoch() RETURNING id")
+    .bind(&a)?.first::<String>(Some("id")).await?.ok_or_else(||ApiFailure::conflict("Jadwal telah berubah"))?;
  return Ok(json_response(200,&json!({"confirmed":true}))?)
  }
  _=>return Err(invalid())

@@ -186,12 +186,12 @@ async function main() {
       });
       await pageA.waitForFunction(async () => {
         const names = await caches.keys();
-        return names.includes('new-system-pos-shell-v6') && !names.includes('new-system-pos-shell-v3');
+        return names.includes('new-system-pos-shell-v7') && !names.includes('new-system-pos-shell-v3');
       });
       await pageA.reload({ waitUntil: 'domcontentloaded' });
       await pageA.getByTestId('outbox-pending-badge').waitFor();
       assert.match(await pageA.getByTestId('outbox-pending-badge').textContent(), /1 menunggu sync/);
-      console.log('        Service Worker v3-to-v6 update retained the IndexedDB queue.');
+      console.log('        Service Worker v3-to-v7 update retained the IndexedDB queue.');
     }
     await pageA.unroute('**/api/v1/sync/push');
     await pageA.evaluate(() => window.dispatchEvent(new Event("online")));

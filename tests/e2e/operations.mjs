@@ -1,7 +1,8 @@
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 (async()=>{const browser=await chromium.launch({channel:'chrome'});try{
-for(const sector of ['salon']){
+for(const consent of [true,false]){
+const sector='salon';
 const pageA=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});pageA.setDefaultTimeout(6000);
 const BASE_URL='http://127.0.0.1:8797',suffix=Date.now().toString(36),ownerEmail=suffix+'@karsa.test',ownerPassword='Demo'+suffix+'!34';
 const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
@@ -17,6 +18,7 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     await pageA.click('[data-testid="btn-auth-submit"]');
     await pageA.waitForSelector('[data-testid="sync-status-badge"]', { timeout: 15000 });
     const tools=pageA.locator('ns-tools');
+    assert.equal(await pageA.evaluate(()=>typeof window.ReceiptPrinterEncoder),'function');
     await tools.locator('summary').click();
     const next=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
     await tools.getByLabel('Tanggal kalender').fill(next);
@@ -31,7 +33,8 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     await user.goto(url);
     await user.locator('select').selectOption({index:1});
     await user.getByLabel('Nama panggilan').fill('QA');
-    await user.getByLabel('Nomor HP').fill('081234567800');
+    await user.getByLabel('Nomor HP').fill(consent?'+62 812-3456-7800':'081234567800');
+    if(consent)await user.getByLabel(/Saya setuju/).check();
     await user.getByText('Ajukan booking').click();
     await user.getByText('Permintaan diterima').waitFor();
     assert.equal(await user.evaluate(()=>document.documentElement.scrollWidth),360);
@@ -41,6 +44,19 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     pageA.once('dialog',d=>d.accept());
     await tools.getByText('Konfirmasi',{exact:true}).click();
     await tools.getByText('Dikonfirmasi').waitFor();
+    const link=tools.locator('a[href^="https://wa.me/"]');
+    assert.equal(await link.count(),consent?1:0);
+    if(consent){
+      const getURL=async()=>new URL(await link.getAttribute('href'));
+      const wa=await getURL();
+      assert.equal(wa.pathname,'/6281234567800');
+      assert.match(wa.searchParams.get('text'),/Halo QA, booking Potong dengan Sari .*10:00 WIB/);
+      await tools.getByText('Pesan WhatsApp',{exact:true}).click();
+      await tools.getByLabel('Pesan WhatsApp').fill('Halo & sampai jumpa #1! 👋');
+      assert.equal((await getURL()).searchParams.get('text'),'Halo & sampai jumpa #1! 👋');
+      await tools.getByText('Atur ulang pesan').click();
+      assert.equal((await getURL()).href,wa.href);
+    }
     await tools.getByText('DP & cicilan').click();
     await tools.getByLabel('Kode pesanan').fill('S-12');
     await tools.getByLabel('Total tagihan').fill('35000');
@@ -53,6 +69,6 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     await tools.getByText(/5.000 dari/).waitFor();
     assert.equal(await pageA.evaluate(()=>document.documentElement.scrollWidth),390);
     assert.deepEqual(errors,[]);
-    console.log('PASS mobile public booking, approval without WhatsApp, partial payment');
+    console.log('PASS mobile booking, WhatsApp link consent =',consent,'and partial payment');
   }catch(e){console.error(String(e).slice(0,450),errors,(await pageA.locator('ns-tools').allInnerTexts()).join('').slice(0,450));process.exitCode=1;}
 }}finally{await browser.close()}})();

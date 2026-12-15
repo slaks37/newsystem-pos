@@ -47,14 +47,14 @@
     root.append(form);
     const slot=pick(form,'Jadwal',slots.map(s=>[s.id,when(s)+' · '+s.stylist+' · '+s.service]));
     const name=field(form,'Nama panggilan','text',{maxLength:50});
-    const phone=field(form,'Nomor HP untuk booking','tel',{placeholder:'08…',maxLength:16});
+    const phone=field(form,'Nomor HP untuk booking','tel',{placeholder:'08…',maxLength:24});
     const consent=field(form,'Saya setuju menerima konfirmasi melalui WhatsApp','checkbox',{required:false});
     const submit=el('button','Ajukan booking'),status=el('output');
     form.append(submit,status);
     form.onsubmit=async e=>{
       e.preventDefault();
       submit.disabled=true;
-      const num=phone.value.trim().replace(/^\+/,'').replace(/^0/,'62');
+      const num=phone.value.replace(/[\s()-]/g,'').replace(/^\+/,'').replace(/^0/,'62');
       try{
         if(!/^628\d{7,12}$/.test(num))throw Error('Periksa nomor HP Indonesia.');
         await request(publicPath,null,{id:slot.value,customer:name.value,phone:num,consent:consent.checked});
@@ -137,8 +137,25 @@
             const row=line(list,hour(s.starts)+'–'+hour(s.ends)+' · '+s.stylist+' · '+s.service);
             row.append(p(({open:'Tersedia',requested:'Menunggu persetujuan',confirmed:'Dikonfirmasi'})[s.state]));
             if(s.customer)row.append(p(s.customer+' · '+s.phone));
-            if(s.delivery)row.append(p('WhatsApp · '+({off:'tanpa izin kirim',accepted:'diterima penyedia',processing:'diproses',unverified:'belum terverifikasi, cek manual'})[s.delivery]));
-            if(s.state==='requested')row.append(btn('Konfirmasi',()=>{if(confirm(s.consent?'Konfirmasi dan kirim WhatsApp otomatis?':'Konfirmasi tanpa WhatsApp?'))run({action:'confirm',id:s.id});}));
+            if(s.state==='requested')row.append(btn('Konfirmasi',()=>{
+              if(confirm('Konfirmasi booking ini? Pesan WhatsApp dapat dibuka terpisah.'))run({action:'confirm',id:s.id});
+            }));
+            if(s.state==='confirmed' && s.consent && /^628\d{7,12}$/.test(s.phone)){
+              const dateText=day(s.starts).split('-').reverse().join('/');
+              const draft='Halo '+s.customer+', booking '+s.service+' dengan '+s.stylist+' sudah dikonfirmasi untuk '+dateText+' pukul '+hour(s.starts)+' WIB. Silakan balas pesan ini jika ingin mengubah jadwal. Terima kasih!';
+              const details=el('details'), message=el('textarea',null,{value:draft,rows:5,maxLength:1000,className:'w-full border rounded-xl p-2'});
+              message.setAttribute('aria-label','Pesan WhatsApp');
+              const link=el('a','Buka WhatsApp ↗',{target:'_blank',rel:'noopener noreferrer',referrerPolicy:'no-referrer'});
+              const sync=()=>{
+                const text=message.value.trim();
+                if(text)link.href='https://wa.me/'+s.phone+'?text='+encodeURIComponent(text);
+                else link.removeAttribute('href');
+              };
+              message.oninput=sync;
+              sync();
+              details.append(el('summary','Pesan WhatsApp'),message,btn('Atur ulang pesan',()=>{message.value=draft;sync();}));
+              row.append(details,link,p('Periksa pesan lalu tekan Kirim di WhatsApp.'));
+            }
             row.append(btn('Batalkan',()=>{if(confirm('Batalkan jadwal? Beri tahu pelanggan secara manual.'))run({action:'cancel',id:s.id});}));
           }
         };
@@ -261,7 +278,14 @@
     if(!/Android/i.test(navigator.userAgent)){alert('Gunakan Android dengan aplikasi RawBT atau pilih Cetak.');return;}
     if(!confirm('Kirim struk ke aplikasi RawBT di Android? Pastikan printer thermal sudah dipasangkan.'))return;
     const text=receipt.innerText.normalize('NFKD').replace(/×/g,'x').replace(/[^\x20-\x7e\n]/g,' ').split('\n').flatMap(l=>l.match(/.{1,32}/g)||['']).join('\n');
-    const data=btoa('\x1b@'+text+'\n\n\n\n');
+    if(!globalThis.ReceiptPrinterEncoder){alert('SDK printer belum dimuat. Pilih Cetak atau muat ulang saat online.');return;}
+    const printer=new ReceiptPrinterEncoder({language:'esc-pos',columns:32});
+    printer.initialize();
+    for(const line of text.split('\n'))printer.line(line);
+    const bytes=printer.newline(3).encode();
+    let binary='';
+    for(const byte of bytes)binary+=String.fromCharCode(byte);
+    const data=btoa(binary);
     location.href='intent:base64,'+data+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
   });
 })();

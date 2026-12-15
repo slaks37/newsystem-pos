@@ -38,13 +38,13 @@ Jalankan migrasi 0029 dan 0030 berurutan sebelum mengaktifkan Worker baru. Uji p
 ### Dari Kasir
 
 - **Titip lintas HP** memindahkan keranjang tersimpan lewat outlet. HP kedua memilih **Ambil titipan**, **Simpan di HP ini**, lalu **Pindah ke kasir**. Satu perangkat dapat mengambilnya. Gunakan satu tab. Jika koneksi putus, ulangi pada perangkat yang sama. Jika perangkat hilang setelah klaim, belum ada pemulihan otomatis. Harga diperbarui dari katalog saat dibuka. Diskon, pajak dan pembayaran diisi kemudian.
-- **Thermal Android** memerlukan aplikasi RawBT yang sudah dipasangkan ke printer. Struk dikirim dalam format ESC/POS 32 kolom dengan penyaringan karakter kontrol. Periksa hasil di perangkat asli. Gunakan Cetak untuk dialog sistem di perangkat lain.
+- **Thermal Android** memerlukan aplikasi RawBT yang sudah dipasangkan ke printer. SDK @point-of-sale/receipt-printer-encoder 4.0.1 tersedia di cache aplikasi dan mengubah struk ke ESC/POS 32 kolom dengan penyaringan karakter kontrol. Periksa hasil di perangkat asli. Gunakan Cetak untuk dialog sistem di perangkat lain.
 
 ### Dari Beranda pemilik
 
 - **AI Coach** menyediakan model lokal dan pilihan online terpisah. Mode online menggunakan binding AI Cloudflare dengan batas empat permintaan per menit per usaha. Pertanyaan dan ringkasan opsional dikirim atas tindakan pemilik. Periksa kuota, biaya dan hasil jawaban nyata di lingkungan terhubung. Pengujian lokal tidak memanggil model.
 - **Kalender** khusus salon memakai waktu WIB dan slot per stylist. Bagikan tautan publik. Setiap slot hanya menerima satu permintaan. Pembatalan menghapus kontak dari slot. Belum ada verifikasi nomor pelanggan atau aturan otomatis untuk menghapus kontak lama. Batasi akses dan tetapkan masa simpan sebelum peluncuran.
-- **WhatsApp** hanya untuk konfirmasi booking yang diizinkan pelanggan. Konfigurasikan rahasia Worker `NS_WA_PHONE_ID`, `NS_WA_TOKEN` dan `NS_WA_TEMPLATE` untuk satu pengirim terpusat. Template bahasa Indonesia yang disetujui harus memiliki dua parameter isi berurutan, layanan dan waktu. Status diterima penyedia belum membuktikan pesan sampai. Jika tidak pasti, periksa manual agar tidak mengirim ganda. Belum ada pengingat berkala, webhook status terkirim atau percobaan ulang otomatis.
+- **WhatsApp** memakai tautan wa.me ke nomor pelanggan. Setelah booking dikonfirmasi dan pelanggan menyetujui kontak WhatsApp, buka Pesan WhatsApp untuk meninjau atau mengubah teks. Nama pelanggan, layanan, stylist, tanggal dan jam WIB terisi otomatis. Perubahan hanya berlaku untuk draf saat ini. Pilih Buka WhatsApp lalu tekan Kirim di WhatsApp. Tidak diperlukan kredensial Meta atau pengiriman otomatis.
 - **Resep** menghubungkan menu bertipe jasa dengan stok barang. Gunakan unit yang menghasilkan jumlah bahan dalam kelipatan 0,001. Server menghitung pengurangan dan HPP saat sinkronisasi memakai resep yang berlaku saat itu. Refund memakai mutasi asli. Estimasi saat offline belum menyertakan bahan. Barang jadi tetap memakai stok sendiri.
 - **Komisi** memakai akun kasir transaksi, tarif ketika server menerima penjualan dan nilai setelah diskon sebelum pajak. Total mengecualikan transaksi yang direfund. Pembayaran gaji dan pembagian antarpetugas terpisah.
 - **DP & cicilan** menerima transfer yang sudah diperiksa pemilik. Setiap transfer mendebit bank 1100 dan mengkredit uang muka 2200. Ketika saldo penuh, salin kode NS dari tagihan dan masukkan pada referensi Transfer penuh untuk satu transaksi senilai tagihan. Server mendebit 2200 dan mengkredit 1100 untuk mengimbangi debit bank di jurnal penjualan. Tunggu struk server. Jika respons terputus, cek riwayat sebelum mencoba lagi. Belum ada pembatalan DP sebelum penjualan atau kredit setelah penjualan. Perubahan cicilan tunai dijelaskan di bagian 0031.
@@ -53,7 +53,7 @@ Jalankan migrasi 0029 dan 0030 berurutan sebelum mengaktifkan Worker baru. Uji p
 
 - `node tests/integration/operations.mjs` memeriksa mutasi, refund, tarif, jurnal bank, pembayaran ganda, klaim antarperangkat, isolasi dan benturan booking.
 - `node tests/e2e/operations.mjs`, `node tests/e2e/handoff.mjs` dan `node tests/e2e/owner_sectors.mjs` memakai Chrome dengan data buatan di port 8797.
-- Uji perangkat masih memerlukan HP Android, printer yang dipasangkan dan akun WhatsApp Business dengan template.
+- Uji cetak fisik ditunda.
 
 ## Kandidat 0031 · 15 Desember 2026
 
@@ -70,4 +70,4 @@ Terapkan berurutan setelah 0029 dan 0030. Belum diterapkan ke produksi.
 - Uji Chrome 360 piksel dengan Worker QA dan D1 lokal serta binding AI jarak jauh mengembalikan HTTP 200 dua kali. Model lama mengembalikan kesalahan 5028. Pengganti memakai Llama 3.2 3B dan mendukung respons choices maupun response. Gunakan `node tests/e2e/coach_online.mjs` hanya saat QA terisolasi dengan APP_ENV=qa dan AI remote aktif di 127.0.0.1 port 8806. Pengujian mengirim pertanyaan contoh tanpa ringkasan.
 - Jalankan `node tests/integration/cash_commission.mjs` dan `node tests/e2e/cash_commission.mjs` pada server lokal 8797. Uji mencakup penolakan shift tidak valid, pembayaran campuran, pembagian senilai rupiah utuh, isolasi outlet dan refund.
 - `node tests/integration/thermal_payload.mjs` mensimulasikan perintah RawBT 32 kolom dan pembatalan. Belum ada bukti kertas tercetak. Uji fisik dengan struk contoh dan periksa nomor, jumlah, total, karakter dan panjang cetakan.
-- Draf WhatsApp di `infrastructure/whatsapp-booking.id.json` belum diajukan. Setelah akun tersedia, periksa status template dan pengirim dengan `node scripts/check-whatsapp.mjs` memakai empat variabel dari penyimpanan rahasia. NS_WA_WABA_ID hanya untuk pemeriksaan. Worker memakai NS_WA_PHONE_ID, NS_WA_TOKEN dan NS_WA_TEMPLATE. Jangan simpan token di Git. Opsi `--offline` hanya menguji urutan parameter. Skrip tidak mengirim pesan dan tidak memasang rahasia.
+- Uji Chrome di tests/e2e/operations.mjs memeriksa format nomor, tautan saat ada izin, ketiadaan tautan tanpa izin, penyuntingan draf dan pengembalian isi awal. Pengujian tidak mengirim pesan.
