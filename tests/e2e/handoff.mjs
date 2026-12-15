@@ -43,11 +43,12 @@ try{
  await to.getByText('Simpan di HP ini',{exact:true}).click();
  await to.getByText('Pindah ke kasir',{exact:true}).click();
  await to.getByTestId('pos-bank-enabled').check();
- await to.getByTestId('manual-method').selectOption('bank');
- await to.getByLabel('Referensi pembayaran masuk').fill('NS:'+deposit);
+ await to.getByTestId('manual-method').selectOption('deposit');
+ await to.getByLabel('Kode pelunasan DP').fill('NS:'+deposit);
  await to.getByTestId('pos-bank-confirmed').check();
  await to.getByTestId('btn-checkout-cash').click();
  await to.getByTestId('receipt-number').filter({hasText:/NSP-/}).waitFor();
+ await to.getByText('Pelunasan DP',{exact:true}).filter({visible:true}).first().waitFor();
  await to.getByText('Thermal Android',{exact:true}).waitFor();
  assert.equal((await ops()).data.deposits.length,0);
  await from.locator('.outlet-board').getByRole('button',{name:'Muat ulang'}).click();

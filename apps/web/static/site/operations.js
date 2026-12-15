@@ -154,6 +154,48 @@
         staff.onchange=()=>rate.value=(data.staff.find(s=>s.id===staff.value)?.bps||0)/100;
         save('Simpan komisi',()=>({action:'rate',id:staff.value,bps:Math.round(rate.value*100)}));
         for(const s of data.staff)line(root,s.name+' · '+s.bps/100+'% · '+money(s.total)+' sejak diaktifkan');
+        root.append(el('h2','Bagi komisi per struk'),p('Pilih struk dari 100 transaksi berkomisi terakhir. Pembagian bersifat final.'));
+        if(!data.commissions.length)root.append(p('Belum ada transaksi dengan komisi.'));
+        else{
+          const select=pick(root,'Struk',data.commissions.map(c=>[c.id,c.receipt_number+' · '+money(c.amount)+' · '+c.name]));
+          const group=el('form');
+          root.append(group);
+          select.onchange=()=>{
+            group.replaceChildren();
+            const sale=data.commissions.find(c=>c.id===select.value);
+            if(!sale)return;
+            if(sale.parts){
+              for(const part of JSON.parse(sale.parts)){
+                const name=data.staff.find(s=>s.id===part.staff)?.name||'Pegawai nonaktif';
+                line(group,name+' · '+part.bps/100+'%');
+              }
+              return;
+            }
+            const inputs=data.staff.map(s=>[s,field(group,s.name+' (%)','number',{min:0,max:100,step:0.01,value:0})]);
+            const preview=el('output'),submit=el('button','Tetapkan pembagian');
+            const parts=()=>inputs.map(([s,n])=>({staff:s.id,bps:Math.round(n.value*100)})).filter(p=>p.bps>0);
+            const validate=()=>{
+              const rows=parts(),total=rows.reduce((a,b)=>a+b.bps,0);
+              submit.disabled=total!==10000||rows.length<2||rows.length>20;
+              preview.textContent='Total '+total/100+'% · Pilih 2–20 pegawai dengan total 100%.';
+              if(submit.disabled)return;
+              let sum=0,previous=0;
+              preview.textContent=rows.map(row=>{
+                sum+=row.bps;
+                const next=Number((BigInt(sale.amount)*BigInt(sum)+5000n)/10000n);
+                const amount=next-previous;previous=next;
+                return data.staff.find(s=>s.id===row.staff).name+' · '+money(amount);
+              }).join('\n');
+            };
+            group.oninput=validate;
+            group.append(preview,submit);
+            validate();
+            group.onsubmit=e=>{
+              e.preventDefault();
+              if(!submit.disabled&&confirm('Tetapkan pembagian satu kali untuk '+sale.receipt_number+'?\n'+preview.textContent))run({action:'split',id:sale.id,parts:parts()});
+            };
+          };
+        }
       }
       if(active==='Resep'){
         form.append(p('Buat menu racikan sebagai jasa dan bahan sebagai barang. Stok dan HPP dihitung saat transaksi tersinkron. Gunakan satuan bahan terkecil.'));
@@ -168,7 +210,7 @@
         }
       }
       if(active==='DP & cicilan'){
-        form.append(p('Catat transfer yang sudah diterima. Setelah lunas, gunakan kode pelunasan di Kasir sebagai referensi Transfer penuh dengan total yang sama. Jangan tagih lagi.'));
+        form.append(p('Catat cicilan tunai atau transfer. Setelah lunas, pilih Pelunasan DP di Kasir dengan total yang sama. Jangan tagih lagi.'));
         const label=field(form,'Kode pesanan','text',{maxLength:100}),target=field(form,'Total tagihan (Rp)','number',{min:1,max:1e12});
         save('Buat tagihan',()=>({action:'deposit',id:uid(),label:label.value,target:+target.value}));
         for(const d of data.deposits){
@@ -179,15 +221,35 @@
           }else{
             const pay=el('form');
             row.append(pay);
+            const method=field(pay,'Cara bayar','select');
+            method.add(new Option('Transfer','BANK'));
+            method.add(new Option('Tunai','CASH'));
             const amount=field(pay,'Transfer masuk (Rp)','number',{min:1,max:d.target-d.paid});
             const ref=field(pay,'Referensi bank unik','text',{maxLength:90});
             const checked=field(pay,'Dana sudah masuk ke rekening','checkbox');
-            pay.append(el('button','Catat transfer'));
-            pay.onsubmit=e=>{e.preventDefault();if(confirm('Catat '+money(+amount.value)+' untuk '+d.label+' ke jurnal?'))run({action:'pay',id:uid(),deposit:d.id,ref:ref.value,amount:+amount.value,verified:checked.checked});};
+            const submit=el('button','Catat transfer');
+            const hint=p('');
+            pay.append(hint,submit);
+            const key=uid();
+            method.onchange=()=>{
+              const cash=method.value==='CASH';
+              amount.parentNode.firstChild.nodeValue=cash?'Tunai diterima (Rp)':'Transfer masuk (Rp)';
+              ref.parentNode.hidden=ref.disabled=cash;
+              checked.checked=false;
+              checked.parentNode.firstChild.nodeValue=cash?'Uang sudah masuk ke laci':'Dana sudah masuk ke rekening';
+              submit.textContent=cash?'Catat tunai':'Catat transfer';
+              submit.disabled=cash&&!data.shift;
+              hint.textContent=cash?(data.shift?'Masuk ke shift aktif Anda.':'Buka shift kasir Anda, lalu muat ulang.'):'';
+            };
+            pay.onsubmit=e=>{
+              e.preventDefault();
+              if(submit.disabled||!confirm('Catat '+money(+amount.value)+' untuk '+d.label+' ke jurnal?'))return;
+              run({action:'pay',id:key,deposit:d.id,ref:ref.value,amount:+amount.value,method:method.value,shift:data.shift,verified:checked.checked});
+            };
           }
         }
-        if(data.history.length)root.append(el('h2','Transfer terakhir'));
-        for(const h of data.history)line(root,h.label+' · '+money(h.amount)+' · '+h.ref);
+        if(data.history.length)root.append(el('h2','Riwayat cicilan'));
+        for(const h of data.history)line(root,h.label+' · '+money(h.amount)+' · '+(h.method==='CASH'?'Tunai':'Transfer')+' · '+h.ref);
       }
     }
   }

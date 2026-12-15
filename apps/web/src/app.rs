@@ -2990,7 +2990,7 @@ fn ReceiptModal() -> impl IntoView {
                                 </div>
                                 {tx.bank_tender.clone().map(|tender| view! {
                                     <div class="space-y-1">
-                                        <div class="flex justify-between"><span>{match tender.full_method{Some(PaymentMethod::QrisStaticManual)=>"QRIS (manual)",Some(PaymentMethod::Card)=>"Kartu (manual)",Some(PaymentMethod::EWallet)=>"Dompet digital (manual)",_=>"Transfer bank (manual)"}}</span>
+                                        <div class="flex justify-between"><span>{match tender.full_method{_ if tender.reference.starts_with("NS:")=>"Pelunasan DP",Some(PaymentMethod::QrisStaticManual)=>"QRIS (manual)",Some(PaymentMethod::Card)=>"Kartu (manual)",Some(PaymentMethod::EWallet)=>"Dompet digital (manual)",_=>"Transfer bank (manual)"}}</span>
                                             <span>{MoneyIdr(tender.amount_idr).format_idr()}</span></div>
                                         <div class="text-[11px] text-slate-600 break-words">{tender.reference}</div>
                                     </div>

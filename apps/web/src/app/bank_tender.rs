@@ -66,7 +66,7 @@ impl BankCheckout {
             return Err("Konfirmasikan penerimaan pembayaran sebelum menyimpan.");
         }
         let full_method = match self.method.get_untracked().as_str() {
-            "bank" => Some(PaymentMethod::BankTransfer),
+            "bank" | "deposit" => Some(PaymentMethod::BankTransfer),
             "qris" => Some(PaymentMethod::QrisStaticManual),
             "card" => Some(PaymentMethod::Card),
             "wallet" => Some(PaymentMethod::EWallet),
@@ -85,6 +85,9 @@ impl BankCheckout {
             amount_idr
         };
         let reference = self.reference.get_untracked().trim().to_owned();
+        if self.method.get_untracked() == "deposit" && !reference.starts_with("NS:") {
+            return Err("Tempel kode pelunasan DP dari Beranda.");
+        }
         if reference.is_empty() || reference.len() > 100 || reference.chars().any(char::is_control)
         {
             return Err("Isi referensi transfer bank yang valid.");
@@ -114,7 +117,7 @@ pub(super) fn BankTenderFields(
                     on:change=move |event| {
                         if event_target_checked(&event) { bank.enabled.set(true); } else { bank.clear(); }
                     } />
-                "Pembayaran nontunai atau campuran"
+                "Pembayaran nontunai, campuran atau DP"
             </label>
             {move || bank.enabled.get().then(|| view! {
                 <label class="grid gap-1 text-xs">"Metode pembayaran"
@@ -122,11 +125,12 @@ pub(super) fn BankTenderFields(
                         <option value="">"Tunai + transfer"</option>
                         <option value="qris">"QRIS statis"</option>
                         <option value="bank">"Transfer penuh"</option>
+                        <option value="deposit">"Pelunasan DP"</option>
                         <option value="card">"Kartu"</option>
                         <option value="wallet">"Dompet digital"</option>
                     </select>
                 </label>
-                <p class="text-xs">"Pencatatan manual. Periksa dana masuk di aplikasi penerima atau mesin EDC."</p>
+                <p class="text-xs">{move ||if bank.method.get()=="deposit"{"Gunakan kode dari tagihan lunas. Jangan minta pembayaran baru."}else{"Pencatatan manual. Periksa dana masuk di aplikasi penerima atau mesin EDC."}}</p>
                 <div class="grid gap-2 sm:grid-cols-2">
                     <label class:hidden=move ||bank.full() class="grid gap-1 text-xs">"Nominal transfer (Rp)"
                         <input class=FIELD inputmode="numeric" maxlength="16" prop:value=move || bank.amount.get() on:input=move |event| {
@@ -134,7 +138,7 @@ pub(super) fn BankTenderFields(
                             bank.confirmed.set(false);
                         } />
                     </label>
-                    <label class="grid gap-1 text-xs">"Referensi pembayaran masuk"
+                    <label class="grid gap-1 text-xs">{move ||if bank.method.get()=="deposit"{"Kode pelunasan DP"}else{"Referensi pembayaran masuk"}}
                         <input class=FIELD maxlength="100" prop:value=move || bank.reference.get() on:input=move |event| {
                             bank.reference.set(event_target_value(&event));
                             bank.confirmed.set(false);

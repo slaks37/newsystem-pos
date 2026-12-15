@@ -47,10 +47,27 @@ Jalankan migrasi 0029 dan 0030 berurutan sebelum mengaktifkan Worker baru. Uji p
 - **WhatsApp** hanya untuk konfirmasi booking yang diizinkan pelanggan. Konfigurasikan rahasia Worker `NS_WA_PHONE_ID`, `NS_WA_TOKEN` dan `NS_WA_TEMPLATE` untuk satu pengirim terpusat. Template bahasa Indonesia yang disetujui harus memiliki dua parameter isi berurutan, layanan dan waktu. Status diterima penyedia belum membuktikan pesan sampai. Jika tidak pasti, periksa manual agar tidak mengirim ganda. Belum ada pengingat berkala, webhook status terkirim atau percobaan ulang otomatis.
 - **Resep** menghubungkan menu bertipe jasa dengan stok barang. Gunakan unit yang menghasilkan jumlah bahan dalam kelipatan 0,001. Server menghitung pengurangan dan HPP saat sinkronisasi memakai resep yang berlaku saat itu. Refund memakai mutasi asli. Estimasi saat offline belum menyertakan bahan. Barang jadi tetap memakai stok sendiri.
 - **Komisi** memakai akun kasir transaksi, tarif ketika server menerima penjualan dan nilai setelah diskon sebelum pajak. Total mengecualikan transaksi yang direfund. Pembayaran gaji dan pembagian antarpetugas terpisah.
-- **DP & cicilan** menerima transfer yang sudah diperiksa pemilik. Setiap transfer mendebit bank 1100 dan mengkredit uang muka 2200. Ketika saldo penuh, salin kode NS dari tagihan dan masukkan pada referensi Transfer penuh untuk satu transaksi senilai tagihan. Server mendebit 2200 dan mengkredit 1100 untuk mengimbangi debit bank di jurnal penjualan. Tunggu struk server. Jika respons terputus, cek riwayat sebelum mencoba lagi. Belum ada pembatalan DP sebelum penjualan, cicilan tunai atau kredit setelah penjualan.
+- **DP & cicilan** menerima transfer yang sudah diperiksa pemilik. Setiap transfer mendebit bank 1100 dan mengkredit uang muka 2200. Ketika saldo penuh, salin kode NS dari tagihan dan masukkan pada referensi Transfer penuh untuk satu transaksi senilai tagihan. Server mendebit 2200 dan mengkredit 1100 untuk mengimbangi debit bank di jurnal penjualan. Tunggu struk server. Jika respons terputus, cek riwayat sebelum mencoba lagi. Belum ada pembatalan DP sebelum penjualan atau kredit setelah penjualan. Perubahan cicilan tunai dijelaskan di bagian 0031.
 
 ### Verifikasi
 
 - `node tests/integration/operations.mjs` memeriksa mutasi, refund, tarif, jurnal bank, pembayaran ganda, klaim antarperangkat, isolasi dan benturan booking.
 - `node tests/e2e/operations.mjs`, `node tests/e2e/handoff.mjs` dan `node tests/e2e/owner_sectors.mjs` memakai Chrome dengan data buatan di port 8797.
-- Uji pengguna berikutnya memerlukan HP Android, printer yang dipasangkan, akun WhatsApp Business dengan template dan lingkungan Workers AI terhubung.
+- Uji perangkat masih memerlukan HP Android, printer yang dipasangkan dan akun WhatsApp Business dengan template.
+
+## Kandidat 0031 · 15 Desember 2026
+
+Terapkan berurutan setelah 0029 dan 0030. Belum diterapkan ke produksi.
+
+### Cicilan dan komisi
+
+- **Beranda → Operasional usaha → DP & cicilan**. Pemilik yang sudah membuka shift memilih Tunai atau Transfer per pembayaran. Uang tunai menambah setoran laci dan mendebit akun 1000. Transfer mendebit akun 1100. Keduanya mengkredit 2200. Tutup shift setelah memeriksa uang aktual. Jika respons jaringan terputus, muat ulang dan periksa riwayat sebelum mencatat lagi.
+- **Kasir → Pelunasan DP**. Gunakan kode tagihan lunas untuk total yang sesuai. Satu kode berlaku satu kali. Implementasi memakai jalur transfer dengan jurnal pengimbang yang sudah ada. Laporan berbasis metode pembayaran masih dapat menampilkan pelunasan sebagai transfer meskipun saldo bank bersih benar. Refund setelah pelunasan mengikuti pengembalian nontunai dengan bukti bank. Belum ada refund tunai DP.
+- **Beranda → Komisi → Bagi komisi per struk**. Tarif akun kasir menentukan nilai awal. Pilih dari 100 struk berkomisi terakhir lalu tetapkan porsi 2–20 pegawai aktif di outlet. Persentase harus berjumlah 100. Pembulatan kumulatif sesuai urutan tampilan menjaga jumlah rupiah. Periksa pratinjau sebelum konfirmasi final. Refund mengeluarkan seluruh porsi struk dari total aktif. Pembayaran upah tetap terpisah.
+
+### Verifikasi
+
+- Uji Chrome 360 piksel dengan Worker QA dan D1 lokal serta binding AI jarak jauh mengembalikan HTTP 200 dua kali. Model lama mengembalikan kesalahan 5028. Pengganti memakai Llama 3.2 3B dan mendukung respons choices maupun response. Gunakan `node tests/e2e/coach_online.mjs` hanya saat QA terisolasi dengan APP_ENV=qa dan AI remote aktif di 127.0.0.1 port 8806. Pengujian mengirim pertanyaan contoh tanpa ringkasan.
+- Jalankan `node tests/integration/cash_commission.mjs` dan `node tests/e2e/cash_commission.mjs` pada server lokal 8797. Uji mencakup penolakan shift tidak valid, pembayaran campuran, pembagian senilai rupiah utuh, isolasi outlet dan refund.
+- `node tests/integration/thermal_payload.mjs` mensimulasikan perintah RawBT 32 kolom dan pembatalan. Belum ada bukti kertas tercetak. Uji fisik dengan struk contoh dan periksa nomor, jumlah, total, karakter dan panjang cetakan.
+- Draf WhatsApp di `infrastructure/whatsapp-booking.id.json` belum diajukan. Setelah akun tersedia, periksa status template dan pengirim dengan `node scripts/check-whatsapp.mjs` memakai empat variabel dari penyimpanan rahasia. NS_WA_WABA_ID hanya untuk pemeriksaan. Worker memakai NS_WA_PHONE_ID, NS_WA_TOKEN dan NS_WA_TEMPLATE. Jangan simpan token di Git. Opsi `--offline` hanya menguji urutan parameter. Skrip tidak mengirim pesan dan tidak memasang rahasia.

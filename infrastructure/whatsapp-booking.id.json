@@ -1,0 +1,12 @@
+{
+  "name": "ns_konfirmasi_booking_id",
+  "language": "id",
+  "category": "UTILITY",
+  "components": [
+    {
+      "type": "BODY",
+      "text": "Booking Anda untuk layanan {{1}} sudah dikonfirmasi pada {{2}}. Hubungi salon jika jadwal perlu diubah.",
+      "example": {"body_text": [["Potong rambut", "20/12/2026 10:00 WIB"]]}
+    }
+  ]
+}
