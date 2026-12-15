@@ -1,5 +1,53 @@
 # Bukti penerimaan New System POS
 
+## Rilis produksi Growth 3D pada 11 Desember 2026 WIB
+
+Versi gratis 0.12.0 di `pos.newsystem.space` melayani 100% trafik melalui Worker `80073e2a-5f8b-4f97-b473-c1fca0fa3cb9` sejak pukul 21.32 WIB. Endpoint health produksi mengonfirmasi commit kandidat yang lulus staging, `796e5800dddd70f399508d59b39786e20b5aa58d`, dan D1 terhubung. Paket Cloudflare Free dan redirect `/pricing` ke `/why-free` terverifikasi.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Cadangan dan migrasi D1 | PASS · Bookmark Time Travel dan ekspor privat dibuat sebelum migrasi. Checksum, uji pulih, integritas, dan saldo jurnal lulus. Simulasi mempertahankan isi 79 tabel lama dan menambahkan satu tabel serta dua indeks. Produksi melaporkan skema `0024_cinematic_journey.sql`. |
+| Beranda dan simulator | PASS produksi · Chrome menjalankan 10 bab dalam satu dunia 3D dengan perubahan outlet 1 → 4 → 1, merender 14 outlet pada simulator, serta membuka mode ringan ponsel dan meneruskan skenario minimarket sampai layar pendaftaran. Simpan target setelah pendaftaran diuji di staging. |
+| Content Studio, 12 Desember pukul 06.17 WIB | PASS produksi · Akun pemilik berhasil login dengan MFA dan membuka editor 10 bab. Judul uji tampil hanya di pratinjau privat. Pemeriksaan beranda publik mengonfirmasi judul rilis tetap tampil. API CMS menolak permintaan tanpa login. |
+| Draf, publikasi, dan rollback CMS, 12 Desember pukul 08.46 WIB | PASS produksi · Draf revisi 2 tersimpan dan hanya muncul pada pratinjau privat. Publikasi menampilkan perubahan satu tanda titik di bab Kenapa gratis. Riwayat memulihkan isi awal sebagai revisi 3 dan publikasi uji ditarik. Hash HTML beranda sebelum dan sesudah uji identik. D1 menunjukkan beranda standar aktif dan tiga revisi tersimpan. Paket Cloudflare Free dan pengalihan ke halaman gratis terverifikasi setelah rollback. |
+| HTTPS publik, 12 Desember pukul 06.06 WIB | Probe BrainStorm Network di Jakarta dan xTom di Singapura menjawab HTTP 200 dengan Worker rilis yang tepat dan D1 terhubung. Wow Internet Indonesia dan Netciti Persada di Jakarta, serta Jaringanku Sarana Nusantara di Pati, mengalami timeout sebelum HTTP. [Hasil pengukuran regional](https://api.globalping.io/v1/measurements/2s7ThLz0wSY1dk6oK00021fUg) |
+
+## Uji ulang akses Jakarta dan Pati pada 12 Desember 2026 WIB
+
+Pengukuran pukul 08.53–08.56 WIB menguji langsung beranda produksi di `pos.newsystem.space` dari jaringan yang sebelumnya gagal. [Uji beranda](https://api.globalping.io/v1/measurements/2rWsbsbdUUmgM161c00021fXN) · [Uji jaringan tambahan](https://api.globalping.io/v1/measurements/2n5TQuTGpVamF7Pv200021fXP)
+
+| Lokasi | Hasil |
+| --- | --- |
+| Jakarta | Tiga probe Wow Internet Indonesia dan dua probe Netciti Persada timeout sebelum TLS. Deneva juga timeout, BrainStorm Network melaporkan `EHOSTUNREACH`, dan dua probe XL Axiata tetap timeout setelah memakai resolver publik. Telekomunikasi Indonesia membuka beranda dengan HTTP 200 pada satu pengukuran, lalu koneksinya terputus pada pemeriksaan lanjutan. Telkomsel membuka beranda dan `/why-free` dengan HTTP 200. |
+| Pati | Dua probe Jaringanku Sarana Nusantara dan satu probe Star Nusantara Network timeout sebelum TLS. |
+| Singapura | Beranda dan health menjawab HTTP 200. Service melaporkan rilis 0.12.0, Worker produksi `80073e2a-5f8b-4f97-b473-c1fca0fa3cb9`, dan D1 terhubung. [Hasil health](https://api.globalping.io/v1/measurements/2pMufVntLRH6ziekA00021fXN) |
+
+Semua probe pembanding HTTPS berhasil mencapai Cloudflare. Resolver bawaan Wow, Netciti, dan Jaringanku mengembalikan dua alamat IPv4 Cloudflare yang sah. Koneksi langsung ke masing-masing alamat pada port 443 tetap timeout. Hostname staging yang berbagi alamat publik itu mengalami timeout yang sama. Salah satu probe XL mendapat `0.0.0.0` dari resolver bawaan. Resolver `1.1.1.1` mengembalikan alamat yang sah, tetapi TCP masih timeout. Probe IPv6 untuk tiga jaringan utama sedang tidak tersedia. [Pembanding Cloudflare](https://api.globalping.io/v1/measurements/2SYmQses9WUv88rcO00021fXN) · [Uji staging](https://api.globalping.io/v1/measurements/21WXeExVVBkhxpUHD00021fXP) · [Uji XL dengan resolver publik](https://api.globalping.io/v1/measurements/20Rt6KQARcCGRzZt600021fXQ)
+
+Traceroute TCP dari Wow, Netciti, dan Jaringanku mencapai alamat pembanding. Kedua alamat POS tidak tercapai pada pengukuran yang sama. Hasil menunjukkan gangguan pada jalur ke alamat edge Cloudflare. Lokasi pasti gangguan memerlukan pemeriksaan operator jaringan atau Cloudflare. Cloudflare mengonfirmasi domain terikat pada Worker produksi dengan paket Free Website seharga USD 0. Telkomsel dan xTom mengonfirmasi `/pricing` mengarah ke `/why-free`. [Traceroute IPv4 pertama](https://api.globalping.io/v1/measurements/2Iy8k8jrDDMShwNPb00021fXO) · [Traceroute IPv4 kedua](https://api.globalping.io/v1/measurements/2JPRfd1nsDf9MbOea00021fXO) · [Traceroute pembanding](https://api.globalping.io/v1/measurements/2WGBDG8N77SqUwg7900021fXO) · [Uji paket gratis](https://api.globalping.io/v1/measurements/2jDnXuVfkbWDuf9bT00021fXQ)
+
+### Eskalasi dan pemeriksaan lanjutan pada 12 Desember 2026 WIB
+
+Uji pukul 09.42 WIB menemukan kegagalan di delapan jaringan Indonesia. Seluruh sembilan probe pembanding Cloudflare menjawab HTTP 200. Beranda dan health produksi menjawab HTTP 200 di 11 kota luar Indonesia, dengan D1 terhubung di semua probe health. [Uji Jakarta dan Pati](https://api.globalping.io/v1/measurements/2Vpuujt6hs7WBX7NM00021fYA) · [Uji health lintas wilayah](https://api.globalping.io/v1/measurements/2I8ZHesSPOcyfHowV00021fYA)
+
+Laporan terkirim ke Wowrack, Netciti, Jaringanku, Star Nusantara, XLSMART, Deneva, OneProvider, Telin, dan Cloudflare NOC. Wowrack memberikan referensi `WOWSUP-75049`, dan XLSMART mengonfirmasi penerimaan. Email Cloudflare dengan referensi awal `3608175` mengarahkan laporan ke formulir NOC. Formulir menerima laporan P2 untuk gangguan akses regional. Akun Cloudflare terverifikasi memakai Free Plan. [Formulir Cloudflare NOC](https://www.cloudflare.com/noc/)
+
+Uji ulang pukul 09.48 WIB membuka beranda melalui BrainStorm dan Telkomsel. Tujuh jaringan Indonesia lainnya masih gagal dan 11 probe luar Indonesia tetap menjawab HTTP 200. Pada pukul 09.55 WIB, BrainStorm dan Telkom masing-masing berhasil melalui satu IPv4. Probe XL berhasil melalui IPv6 dan mengalami timeout pada kedua IPv4. Kedua ISP di Pati tetap timeout pada kedua IPv4. [Uji ulang Jakarta dan Pati](https://api.globalping.io/v1/measurements/2f1wbSr8sQfR4Njdq00021fYG) · [Uji ulang lintas wilayah](https://api.globalping.io/v1/measurements/2bLQXigo0UIBShhZT00021fYG) · [Uji IPv6 Jakarta](https://api.globalping.io/v1/measurements/2S6MIhKfxWjbe4QzK00021fYN)
+
+Uji pukul 09.59 WIB kembali menemukan delapan jaringan yang gagal di Jakarta dan Pati. Beranda tetap menjawab HTTP 200 di 11 titik luar Indonesia pada uji IPv4 dan IPv6 terpisah. Hasil terbaru dikirim ke Cloudflare lewat balasan pada referensi `3608175` dengan permintaan untuk mengaitkannya dengan laporan formulir NOC. XL dikirimi temuan tambahan bahwa satu probe IPv6 berhasil saat kedua IPv4 masih timeout. [Uji ulang regional](https://api.globalping.io/v1/measurements/2np2ksXKIVtLHb5nM00021fYR) · [Uji IPv4 lintas wilayah](https://api.globalping.io/v1/measurements/2bVwFO7Fsn5j5UTYg00021fYR) · [Uji IPv6 lintas wilayah](https://api.globalping.io/v1/measurements/2PEM2VLqIUiAmFkok00021fYP)
+
+Uji lintas kota pukul 10.11 WIB menemukan Wowrack AS58381 timeout di Surabaya serta berhasil di Medan dan Denpasar. Jaringanku AS64300 juga timeout di Semarang. Pembanding Cloudflare berhasil di kelima probe. Temuan dikirim ke tiket Wowrack dan ke NOC Jaringanku. Pukul 10.16 WIB, enam jaringan masih gagal pada uji beranda di Jakarta dan Pati. BrainStorm, Telkom, dan Telkomsel berhasil pada pengukuran itu. [Perbandingan ISP antarkota](https://api.globalping.io/v1/measurements/2zldP57y37YW92JD900021fYd) · [Kontrol antarkota](https://api.globalping.io/v1/measurements/2OWyhMWnle3MYsyZ900021fYf) · [Uji regional pukul 10.16 WIB](https://api.globalping.io/v1/measurements/2qx36A6BHzGDrVtjD00021fYi)
+
+Pukul 10.33 WIB, petugas Wowrack mengonfirmasi bahwa laporan dan hasil pengujian pada `WOWSUP-75049` diteruskan ke tim pemeriksa. Wowrack menyampaikan pembaruan dapat lebih lambat saat akhir pekan. Uji pukul 10.34 WIB masih menemukan kegagalan di delapan jaringan Jakarta dan Pati, sementara 11 probe luar Indonesia menjawab HTTP 200. [Uji regional](https://api.globalping.io/v1/measurements/2ZBQC8hWHoIzHZL1600021fZ0) · [Uji lintas wilayah](https://api.globalping.io/v1/measurements/2aSBJ22TB9ONdYU2D00021fZ0)
+
+XLSMART meneruskan laporan kepada tim terkait dan meminta ID sambungan. Balasan memberikan ASN, alamat tujuan, hasil DNS, dan waktu kejadian yang tersedia dari pengukuran probe publik. Uji pukul 12.08 WIB masih menemukan enam jaringan gagal di Jakarta dan Pati. Satu probe Dubai timeout saat TLS pukul 12.09 WIB, lalu lima probe Dubai membuka beranda dan kedua IPv4 lulus TLS pada dua probe AS9009. [Uji Indonesia](https://api.globalping.io/v1/measurements/2RyLNfAVUMTZj65kh00021faW) · [Uji ulang Dubai](https://api.globalping.io/v1/measurements/2VluiH21wqM5G9Z8e00021faY) · [Pemeriksaan IP pertama](https://api.globalping.io/v1/measurements/2vbcOq8E5ZJCshJEl00021faZ) · [Pemeriksaan IP kedua](https://api.globalping.io/v1/measurements/2Dcs5ZbgpcytTfhrk00021faZ)
+
+Pukul 12.13 WIB, sembilan probe yang sama menjalankan ulang permintaan beranda dan pembanding. Tujuh probe gagal membuka POS dan semua probe mencapai host pembanding. [Uji POS](https://api.globalping.io/v1/measurements/2DPIILUiIpGQ5J05300021fab) · [Uji pembanding dengan probe yang sama](https://api.globalping.io/v1/measurements/2OZAtDmZiq7ydCdB400021fab)
+
+Pukul 12.27 WIB, tujuh dari sembilan probe Jakarta dan Pati masih gagal membuka beranda. Sembilan probe yang sama mencapai host pembanding dan 11 probe luar Indonesia membuka beranda dengan HTTP 200. XLSMART meminta data traceroute. Balasan menyertakan traceroute TCP port 443 dari kedua probe XL ke masing-masing IPv4 POS serta traceroute pembanding yang mencapai tujuan. [Uji regional](https://api.globalping.io/v1/measurements/2chB0qmirrAQppHWt00021fap) · [Uji lintas wilayah](https://api.globalping.io/v1/measurements/2CcvlCHxrH9zbvsHD00021fap) · [Traceroute pembanding XL](https://api.globalping.io/v1/measurements/23suU4xaWm3CweCCO00021fap)
+
+Pukul 13.02 WIB, tujuh dari sembilan probe Jakarta dan Pati masih gagal dan 11 probe luar Indonesia membuka beranda. Sekitar pukul 13.06 WIB, Looking Glass resmi Jaringanku melaporkan `i/o timeout` pada TCP 443 ke kedua IPv4 POS. Alamat pembanding `104.16.123.96` berhasil. Hasil dikirim dalam rangkaian laporan Pati dan Semarang ke NOC Jaringanku. Akun Cloudflare terverifikasi kembali memakai Free Plan. [Uji regional](https://api.globalping.io/v1/measurements/29fURRxlDQGCVv5fr00021fbO) · [Uji lintas wilayah](https://api.globalping.io/v1/measurements/2SxJnYvg9c0eo12K500021fbO) · [Looking Glass Jaringanku](https://lg.jsn.net.id/)
+
 ## Beranda Growth sinematik
 
 | Pemeriksaan | Bukti |
@@ -11,7 +59,7 @@
 | Regresi dan performa | 51 tes unit Rust dan 25 grup P0 lulus. Regresi mencakup CMS, perangkat ganda, kasir offline, stok, pembelian, biaya, webhook dan pemulihan D1. [Anggaran performa](PERFORMANCE_BUDGET.md) |
 | Staging privat | Cloudflare Browser Run mengonfirmasi akses anonim ditutup, adegan WebGL yang sama berpindah 1 → 4 → 1 outlet, dan browser 390 piksel memakai mode ringan. Pendaftaran minimarket dan simpan target dari simulator lulus setelah konfirmasi eksplisit. |
 
-Staging privat menguji commit `796e5800dddd70f399508d59b39786e20b5aa58d`, Worker `998ebbdc-478d-4751-939f-fc8a8035cd73` dan skema `0024_cinematic_journey.sql` dengan akun sintetis pada 11 Desember 2026 WIB. Penerapan ke produksi menunggu persetujuan rilis.
+Staging privat menguji commit `796e5800dddd70f399508d59b39786e20b5aa58d`, Worker `998ebbdc-478d-4751-939f-fc8a8035cd73` dan skema `0024_cinematic_journey.sql` dengan akun sintetis pada 11 Desember 2026 WIB. Commit yang sama diterapkan ke produksi pada 11 Desember 2026 WIB.
 
 Artefak visual disimpan secara lokal karena merekam viewport aktual. Uji lengkap dijalankan melalui `npm run test:p0`. `tests/e2e/cinematic_journey.mjs` menghasilkan bukti bila `KARSA_CINEMATIC_EVIDENCE` diatur. Set `KARSA_SCREENSHOTS` untuk menghasilkan gambar mode tanpa JavaScript dari uji situs publik.
 
