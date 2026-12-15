@@ -98,6 +98,36 @@ await pageA.getByTestId('input-pos-search').fill('KOPI-E2E');
     await pageA.locator('.ticket').waitFor();
     if(process.env.NS_CAPTURE && sector==="laundry") await pageA.screenshot({path:"/tmp/ns-queue.png"});
     console.log(sector,unit,await pageA.locator('.ticket b').innerText());
+    await pageA.getByText('Bagikan ke tim',{exact:true}).click();
+    const board = pageA.locator('.outlet-board');
+    await board.locator('article').getByText('Order 03').waitFor();
+    assert.equal(await pageA.evaluate(()=>document.documentElement.scrollWidth),390);
+    if (sector==='food_beverage') {
+        const kitchen = await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+        kitchen.setDefaultTimeout(8000);
+        kitchen.on('pageerror',e=>errors.push(String(e)));
+        try {
+            await kitchen.goto(BASE_URL+'/app');
+            await kitchen.getByTestId('auth-tab-login').click();
+            await kitchen.getByTestId('input-email').fill(ownerEmail);
+            await kitchen.getByTestId('input-password').fill(ownerPassword);
+            await kitchen.getByTestId('input-device-name').fill('HP dapur');
+            await kitchen.getByTestId('btn-auth-submit').click();
+            await kitchen.locator('.phone-dock').getByText('Kasir').click();
+            await kitchen.locator('.orders summary').click();
+            const remote = kitchen.locator('.outlet-board');
+            await remote.getByText('Muat ulang',{exact:true}).click();
+            await remote.getByText('→ Siap disajikan').click();
+            await remote.getByText('Siap disajikan',{exact:true}).waitFor();
+            assert.equal(await kitchen.locator('.ticket').count(),0);
+            assert.equal(await kitchen.evaluate(()=>document.documentElement.scrollWidth),360);
+            await board.getByText('Muat ulang',{exact:true}).click();
+            await board.getByText('Siap disajikan',{exact:true}).waitFor();
+        } finally {await kitchen.close()}
+    }
+    pageA.once('dialog',d=>d.accept());
+    await board.getByText('Arsipkan').click();
+    await board.locator('article').waitFor({state:'detached'});
     await pageA.getByText('Pindah ke kasir',{exact:true}).click();
     assert.equal(await pageA.locator('.qty-field').inputValue(),'3.7');
     await pageA.getByLabel('Diskon (Rp)').fill('2500');

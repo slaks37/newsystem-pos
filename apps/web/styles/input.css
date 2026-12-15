@@ -220,3 +220,8 @@
 [data-testid=receipt-modal]>div>div:last-child {position:sticky;bottom:0;flex-wrap:wrap}
 [data-testid=receipt-modal] button {min-height:44px}
 @media print {[data-testid=receipt-modal]>div {max-height:none;overflow:visible}}
+.outlet-board {margin:10px -6px 8px;padding:10px;background:#f4f6ed;border-radius:12px}
+.outlet-board strong {color:#28513c;margin-right:10px}
+.outlet-board article {padding:12px;margin-top:8px;border-radius:10px;background:white;border-left:4px solid #b3ce82}
+.outlet-board article strong {display:block}
+.outlet-board button:first-of-type {background:#205338;color:white;padding-inline:12px}

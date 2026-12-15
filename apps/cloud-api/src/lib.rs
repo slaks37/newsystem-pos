@@ -19,6 +19,7 @@ mod growth_score;
 mod integrations;
 mod journey_metrics;
 mod mcp_api;
+mod order_board;
 mod partnership;
 mod platform_api;
 mod platform_auth;
@@ -829,6 +830,13 @@ async fn handle_api_request(
             ));
         }
         return growth::handle(req, &db, &claims, path, method).await;
+    }
+
+    if path == "/api/v1/order-board" {
+        if integration_token.is_some() {
+            return Err(ApiFailure::forbidden("Gunakan sesi staf untuk antrean tim"));
+        }
+        return order_board::handle(req, &db, &claims, method).await;
     }
 
     if crm::is_route(path) {
