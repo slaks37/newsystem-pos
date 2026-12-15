@@ -6,6 +6,7 @@
 //! - Remote Personal Merchant MCP Server (`/mcp` + OAuth 2.1 PKCE `/.well-known/*`)
 //! - Authoritative Multi-Tenant REST API (`/api/v1/*`) + Durable Object WebSocket Hibernation
 
+mod blog_mcp;
 mod cashier_shifts;
 mod consoles;
 mod coordinator;
@@ -292,6 +293,19 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
     let path = url.path().to_string();
     let origin = origin_from_url(&url);
     let method = req.method();
+
+    if blog_mcp::handles(&path) {
+        return match blog_mcp::handle(&mut req, &env, &path, &origin).await {
+            Ok(response) => Ok(response),
+            Err(error) => json_response(
+                error.status,
+                &serde_json::json!({
+                    "code": error.code,
+                    "message": if error.status >= 500 { "Layanan editorial belum siap".to_owned() } else { error.message }
+                }),
+            ),
+        };
+    }
 
     // 1. Static asset bypass for WASM/CSS/SW/Manifest
     if path.starts_with("/pkg/")
