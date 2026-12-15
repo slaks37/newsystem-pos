@@ -27,6 +27,30 @@ AI Coach menyediakan pertanyaan sesuai sektor, pilihan menyertakan ringkasan keu
 
 Migrasi 0029 menambah papan kerja untuk staf berakses kasir di outlet yang sama. Di Kasir, buka bagian pesanan sesuai sektor, simpan keranjang dan pilih **Bagikan ke tim**. HP kedua membuka bagian yang sama dan mengetuk **Muat ulang**. Tekan panah untuk melanjutkan satu tahap. Jika dua pengguna menekan bersamaan, muat ulang untuk mendapatkan tahap terkini.
 
-Hanya label pesanan, ringkasan barang, tahap dan waktu berbagi yang ditampilkan di papan. Jangan sertakan informasi pribadi pada label. Papan memerlukan koneksi dan penyegaran manual, maksimal 100 tugas aktif per outlet. Keranjang tetap lokal. Kasir dapat menagih sebelum atau setelah pengerjaan. Pembayaran tidak menutup pekerjaan dan pengarsipan tidak menagih pelanggan. Pembuat bisa mengarsipkan lebih awal. Staf lain bisa mengarsipkan pada tahap terakhir. Arsip menghapus catatan dan rincian item dari papan serta menyimpan penanda untuk mencegah pengiriman ulang. Tidak ada pemulihan keranjang lintas HP atau riwayat lengkap perubahan.
+Hanya label pesanan, ringkasan barang, tahap dan waktu berbagi yang ditampilkan di papan. Jangan sertakan informasi pribadi pada label. Papan memerlukan koneksi dan diperbarui setiap 15 detik saat dibuka di tab aktif, maksimal 100 tugas aktif per outlet. Keranjang tetap lokal. Kasir dapat menagih sebelum atau setelah pengerjaan. Pembayaran tidak menutup pekerjaan dan pengarsipan tidak menagih pelanggan. Pembuat bisa mengarsipkan lebih awal. Staf lain bisa mengarsipkan pada tahap terakhir. Arsip menghapus catatan dan rincian item dari papan serta menyimpan penanda untuk mencegah pengiriman ulang. Gunakan Titip lintas HP untuk menyerahkan keranjang. Papan belum menyediakan riwayat lengkap perubahan.
 
 Uji lokal dengan `node tests/integration/order_board.mjs` dan `node tests/e2e/owner_sectors.mjs` pada server pengembangan port 8797.
+
+## Kandidat lokal 0030
+
+Jalankan migrasi 0029 dan 0030 berurutan sebelum mengaktifkan Worker baru. Uji pemulihan cadangan dan kompatibilitas klien lama lebih dahulu. Jalankan build web sebelum menyalakan server lokal agar Wrangler tidak memantau WASM sementara. Konfigurasi lokal dibuat ulang oleh `npm run dev` tanpa koneksi AI jarak jauh.
+
+### Dari Kasir
+
+- **Titip lintas HP** memindahkan keranjang tersimpan lewat outlet. HP kedua memilih **Ambil titipan**, **Simpan di HP ini**, lalu **Pindah ke kasir**. Satu perangkat dapat mengambilnya. Gunakan satu tab. Jika koneksi putus, ulangi pada perangkat yang sama. Jika perangkat hilang setelah klaim, belum ada pemulihan otomatis. Harga diperbarui dari katalog saat dibuka. Diskon, pajak dan pembayaran diisi kemudian.
+- **Thermal Android** memerlukan aplikasi RawBT yang sudah dipasangkan ke printer. Struk dikirim dalam format ESC/POS 32 kolom dengan penyaringan karakter kontrol. Periksa hasil di perangkat asli. Gunakan Cetak untuk dialog sistem di perangkat lain.
+
+### Dari Beranda pemilik
+
+- **AI Coach** menyediakan model lokal dan pilihan online terpisah. Mode online menggunakan binding AI Cloudflare dengan batas empat permintaan per menit per usaha. Pertanyaan dan ringkasan opsional dikirim atas tindakan pemilik. Periksa kuota, biaya dan hasil jawaban nyata di lingkungan terhubung. Pengujian lokal tidak memanggil model.
+- **Kalender** khusus salon memakai waktu WIB dan slot per stylist. Bagikan tautan publik. Setiap slot hanya menerima satu permintaan. Pembatalan menghapus kontak dari slot. Belum ada verifikasi nomor pelanggan atau aturan otomatis untuk menghapus kontak lama. Batasi akses dan tetapkan masa simpan sebelum peluncuran.
+- **WhatsApp** hanya untuk konfirmasi booking yang diizinkan pelanggan. Konfigurasikan rahasia Worker `NS_WA_PHONE_ID`, `NS_WA_TOKEN` dan `NS_WA_TEMPLATE` untuk satu pengirim terpusat. Template bahasa Indonesia yang disetujui harus memiliki dua parameter isi berurutan, layanan dan waktu. Status diterima penyedia belum membuktikan pesan sampai. Jika tidak pasti, periksa manual agar tidak mengirim ganda. Belum ada pengingat berkala, webhook status terkirim atau percobaan ulang otomatis.
+- **Resep** menghubungkan menu bertipe jasa dengan stok barang. Gunakan unit yang menghasilkan jumlah bahan dalam kelipatan 0,001. Server menghitung pengurangan dan HPP saat sinkronisasi memakai resep yang berlaku saat itu. Refund memakai mutasi asli. Estimasi saat offline belum menyertakan bahan. Barang jadi tetap memakai stok sendiri.
+- **Komisi** memakai akun kasir transaksi, tarif ketika server menerima penjualan dan nilai setelah diskon sebelum pajak. Total mengecualikan transaksi yang direfund. Pembayaran gaji dan pembagian antarpetugas terpisah.
+- **DP & cicilan** menerima transfer yang sudah diperiksa pemilik. Setiap transfer mendebit bank 1100 dan mengkredit uang muka 2200. Ketika saldo penuh, salin kode NS dari tagihan dan masukkan pada referensi Transfer penuh untuk satu transaksi senilai tagihan. Server mendebit 2200 dan mengkredit 1100 untuk mengimbangi debit bank di jurnal penjualan. Tunggu struk server. Jika respons terputus, cek riwayat sebelum mencoba lagi. Belum ada pembatalan DP sebelum penjualan, cicilan tunai atau kredit setelah penjualan.
+
+### Verifikasi
+
+- `node tests/integration/operations.mjs` memeriksa mutasi, refund, tarif, jurnal bank, pembayaran ganda, klaim antarperangkat, isolasi dan benturan booking.
+- `node tests/e2e/operations.mjs`, `node tests/e2e/handoff.mjs` dan `node tests/e2e/owner_sectors.mjs` memakai Chrome dengan data buatan di port 8797.
+- Uji pengguna berikutnya memerlukan HP Android, printer yang dipasangkan, akun WhatsApp Business dengan template dan lingkungan Workers AI terhubung.

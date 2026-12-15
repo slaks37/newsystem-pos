@@ -1585,7 +1585,7 @@ pub async fn push_cash_sale(
                  LEFT JOIN inventory_balances b \
                    ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \
                  WHERE p.merchant_id = ?1 AND p.outlet_id = ?2 \
-                   AND p.id IN (SELECT value FROM json_each(?3))",
+                   AND p.id IN (SELECT value FROM json_each(?3) UNION SELECT ingredient FROM recipes WHERE merchant_id=?1 AND outlet_id=?2 AND menu IN (SELECT value FROM json_each(?3)))",
             )
             .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id), d1_str(&product_ids)])?
             .all()
@@ -1598,7 +1598,7 @@ pub async fn push_cash_sale(
             .collect();
 
         // 3. Server-side authoritative pricing, HPP snapshot, tax & RBAC validation
-        let quote = price_cash_sale(&cmd, claims.role, |pid| {
+        let mut quote = price_cash_sale(&cmd, claims.role, |pid| {
             product_map.get(pid).map(|p| CatalogItemSnapshot {
                 id: p.id.clone(),
                 sku: p.sku.clone(),
@@ -1619,18 +1619,71 @@ pub async fn push_cash_sale(
         let mut updated_stock = Vec::with_capacity(quote.items.len());
         let mut any_reconciliation_required = false;
 
-        for item in &quote.items {
-            if product_map
-                .get(&item.product_id)
-                .is_some_and(|p| p.is_service == 1)
-            {
+        #[derive(Deserialize)]
+        struct Recipe {
+            menu: String,
+            ingredient: String,
+            milli: i64,
+        }
+        let recipes = db.prepare("SELECT menu,ingredient,milli FROM recipes WHERE merchant_id=?1 AND outlet_id=?2 AND menu IN (SELECT value FROM json_each(?3)) ORDER BY menu,ingredient")
+            .bind(&[d1_str(&claims.merchant_id),d1_str(&claims.outlet_id),d1_str(&product_ids)])?
+            .all().await?.results::<Recipe>()?;
+        let mut deductions = vec![];
+        for item in &mut quote.items {
+            if product_map[&item.product_id].is_service == 0 {
+                deductions.push((
+                    item.product_id.clone(),
+                    item.quantity_milli,
+                    item.unit_cost_idr,
+                ));
                 continue;
             }
-            let cur = *running_stock.get(&item.product_id).unwrap_or(&0);
+            for recipe in recipes.iter().filter(|r| r.menu == item.product_id) {
+                let p = product_map
+                    .get(&recipe.ingredient)
+                    .filter(|p| p.active == 1 && p.is_service == 0)
+                    .ok_or_else(|| ApiFailure::conflict("Periksa bahan dalam resep"))?;
+                let qty = item
+                    .quantity_milli
+                    .checked_mul(recipe.milli)
+                    .filter(|n| n % 1000 == 0)
+                    .ok_or_else(|| {
+                        ApiFailure::bad_request("Jumlah bahan perlu satuan yang lebih kecil")
+                    })?
+                    / 1000;
+                let cost = QuantityMilli(qty)
+                    .line_total(MoneyIdr(p.cost_idr))
+                    .map_err(|_| ApiFailure::bad_request("Biaya bahan terlalu besar"))?;
+                let overflow = |_| ApiFailure::bad_request("HPP di luar batas");
+                item.line_cogs_idr = MoneyIdr(item.line_cogs_idr)
+                    .checked_add(cost)
+                    .map_err(overflow)?
+                    .0;
+                item.unit_cost_idr = MoneyIdr(item.unit_cost_idr)
+                    .checked_add(
+                        QuantityMilli(recipe.milli)
+                            .line_total(MoneyIdr(p.cost_idr))
+                            .map_err(overflow)?,
+                    )
+                    .map_err(overflow)?
+                    .0;
+                quote.total_cogs_idr = quote.total_cogs_idr.checked_add(cost).map_err(overflow)?;
+                quote.gross_profit_idr =
+                    quote.gross_profit_idr.checked_sub(cost).map_err(overflow)?;
+                deductions.push((p.id.clone(), qty, p.cost_idr));
+            }
+        }
+        if deductions.len() > 100 {
+            return Err(ApiFailure::bad_request(
+                "Terlalu banyak bahan, bagi transaksi",
+            ));
+        }
+        for (product_id, qty, cost) in deductions {
+            let cur = *running_stock.get(&product_id).unwrap_or(&0);
             let outcome = match evaluate_stock_deduction(
-                &item.product_id,
+                &product_id,
                 cur,
-                item.quantity_milli,
+                qty,
                 cmd.was_offline,
                 stock_policy,
             ) {
@@ -1643,15 +1696,15 @@ pub async fn push_cash_sale(
                 }
             };
 
-            running_stock.insert(item.product_id.clone(), outcome.new_balance_milli.0);
+            running_stock.insert(product_id.clone(), outcome.new_balance_milli.0);
             if outcome.reconciliation_required {
                 any_reconciliation_required = true;
             }
             let mov = ValidatedMovement::new(
-                &item.product_id,
+                &product_id,
                 MovementType::SaleOut,
-                -item.quantity_milli,
-                MoneyIdr(item.unit_cost_idr),
+                -qty,
+                MoneyIdr(cost),
                 &cmd.transaction_id,
                 None,
             )
@@ -1661,7 +1714,7 @@ pub async fn push_cash_sale(
 
         for (pid, qty) in &running_stock {
             if product_map.get(pid).is_some_and(|p| p.is_service == 0)
-                && quote.items.iter().any(|it| &it.product_id == pid)
+                && movements.iter().any(|it| &it.product_id == pid)
             {
                 updated_stock.push(ProductStockSnapshot {
                     product_id: pid.clone(),
@@ -2029,6 +2082,11 @@ pub async fn push_cash_sale(
             Ok(_) => return Ok((response, Some(envelope))),
             Err(err) => {
                 let msg = err.to_string();
+                if msg.contains("invalid_deposit") || msg.contains("duplicate_transfer") {
+                    return Err(ApiFailure::conflict(
+                        "Periksa saldo DP, total tagihan dan referensi transfer",
+                    ));
+                }
                 if msg.contains("sale_bank_tender_ineligible") {
                     return Err(ApiFailure::forbidden(
                         "Pencatatan transfer memerlukan kasir berwenang",
@@ -2195,11 +2253,11 @@ pub async fn refund_sale(
         }
         let items = db
             .prepare(
-                "SELECT i.product_id, i.quantity_milli, i.unit_cost_idr, COALESCE(b.quantity_milli, 0) AS current_stock_milli \
-                 FROM sales_transaction_items i \
-                 LEFT JOIN inventory_balances b \
-                   ON b.merchant_id = i.merchant_id AND b.outlet_id = ?3 AND b.product_id = i.product_id \
-                 WHERE i.transaction_id = ?1 AND i.merchant_id = ?2 AND EXISTS (SELECT 1 FROM products p WHERE p.id=i.product_id AND p.merchant_id=i.merchant_id AND p.is_service=0)",
+                "SELECT i.product_id, -i.quantity_delta_milli AS quantity_milli, i.unit_cost_idr,
+                    COALESCE(b.quantity_milli,0) AS current_stock_milli
+                 FROM inventory_movements i LEFT JOIN inventory_balances b
+                 ON b.merchant_id=i.merchant_id AND b.outlet_id=i.outlet_id AND b.product_id=i.product_id
+                 WHERE i.reference_id=?1 AND i.merchant_id=?2 AND i.outlet_id=?3 AND i.movement_type='SALE_OUT'",
             )
             .bind(&[
                 d1_str(sale_id),

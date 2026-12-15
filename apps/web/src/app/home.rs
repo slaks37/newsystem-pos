@@ -20,7 +20,7 @@ pub(super) fn OwnerHome() -> impl IntoView {
     let lessons = RwSignal::new("Buka kelas dan kuis".to_string());
     let partner = RwSignal::new("Lihat pengajuan".to_string());
     let status = RwSignal::new("Progres perlu koneksi internet");
-    let token = auth.token;
+    let token = auth.token.clone();
     if browser_is_online() {
         status.set("Memeriksa progres…");
         let t = token.clone();
@@ -145,14 +145,17 @@ pub(super) fn OwnerHome() -> impl IntoView {
                     })}
                 </button>
                 <Practice sector=auth.sector />
-                <details><summary>"Tanya AI di perangkat"</summary>
+                <details><summary>"Tanya AI Coach"</summary>
                     <textarea class="w-full border rounded-xl p-2" aria-label="Pertanyaan untuk AI" maxlength="600" prop:value=question></textarea>
                     <label><input type="checkbox"/>" Sertakan ringkasan laporan di bawah"</label>
                     <button type="button" data-coach="local">"Minta saran"</button>
+                    <button type="button" data-cloud="true">"Tanya AI online"</button>
+                    <p>"Mode online mengirim pertanyaan dan ringkasan yang dipilih ke Cloudflare. Hindari data pribadi."</p>
                     <button data-copy="prompt">"Salin pertanyaan"</button>
-                    <output aria-live="polite">"Memerlukan model AI yang sudah tersedia di browser."</output>
+                    <output aria-live="polite">"Minta saran memakai model lokal. Gunakan AI online jika HP belum mendukung."</output>
                 </details>
             </div>
+            <ns-tools prop:session=auth.token data-outlet=auth.outlet_id data-salon=(auth.sector==SectorCode::Salon).to_string()></ns-tools>
             <button class="report-tile" on:click=move |_|go(ActiveTab::Reports)>
                 <b>"Laporan outlet · seluruh periode →"</b><span data-summary="true">{snapshot}</span>
             </button>

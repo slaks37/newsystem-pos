@@ -1458,6 +1458,51 @@ fn CashierView() -> impl IntoView {
                 state.notify("Gagal membuka penyimpanan lokal IndexedDB", true);
                 return;
             };
+            // A prepaid balance is single-use. Do not display a paid local preview
+            // or enqueue another redemption until the server confirms it.
+            if cmd
+                .bank_tender
+                .as_ref()
+                .is_some_and(|b| b.reference.to_ascii_uppercase().starts_with("NS:"))
+            {
+                let result = api::push_cash_sale(&auth.token, &cmd).await;
+                if !state
+                    .auth
+                    .try_get_untracked()
+                    .flatten()
+                    .is_some_and(|a| a.token == auth.token)
+                {
+                    return;
+                }
+                let _ = checkout_busy.try_set(false);
+                match result {
+                    Ok(saved) => {
+                        if store.acknowledge_sale(&saved.transaction).await.is_err() {
+                            state.notify(
+                                "Pelunasan tercatat di server. Sinkronkan ulang perangkat.",
+                                true,
+                            );
+                        }
+                        state.cart.set(Vec::new());
+                        let _ = discount.try_set(0);
+                        let _ = order_note.try_set(String::new());
+                        let _ = cash_input.try_set(String::new());
+                        let _ = sale_member.try_set(None);
+                        let _ = member_code.try_set(String::new());
+                        let _ = member_status.try_set(String::new());
+                        state.receipt_modal.set(Some(saved.transaction));
+                        refresh_cloud_views(state, auth);
+                    }
+                    Err(error) => state.notify(
+                        format!(
+                            "{} Periksa riwayat transaksi dan saldo DP sebelum mencoba lagi.",
+                            error.display_message()
+                        ),
+                        true,
+                    ),
+                }
+                return;
+            }
             let local_seq = store.next_local_seq().await.unwrap_or(1);
             let local_receipt = SaleTransactionDto {
                 id: tx_id.clone(),
@@ -2976,7 +3021,8 @@ fn ReceiptModal() -> impl IntoView {
                             </div>
                         </div>
 
-                        <div class="bg-slate-50 px-4 py-3 flex items-center justify-end gap-2 border-t border-slate-200">
+                        <div class="bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200">
+                            <button type="button" class="text-xs font-semibold" data-thermal="true">"Thermal Android"</button>
                             <button
                                 type="button"
                                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-white"

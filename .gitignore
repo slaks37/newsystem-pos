@@ -18,3 +18,4 @@
 *.sqlite-wal
 /sdk/typescript/dist
 .dev.vars.*
+/infrastructure/cloudflare/wrangler.local.json

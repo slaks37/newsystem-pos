@@ -225,3 +225,19 @@
 .outlet-board article {padding:12px;margin-top:8px;border-radius:10px;background:white;border-left:4px solid #b3ce82}
 .outlet-board article strong {display:block}
 .outlet-board button:first-of-type {background:#205338;color:white;padding-inline:12px}
+.ops {grid-column:1/-1;min-width:0;color:#153727;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.ops summary,.ops h2 {font-weight:750;font-size:17px;cursor:pointer;padding:10px 0}
+.ops label,.ops p,.ops a,.ops output {display:block;margin:10px 0}
+.ops input:not([type=checkbox]),.ops select {width:100%;min-width:0;max-width:100%;display:block;min-height:46px;margin-top:4px;padding:9px;border-radius:10px;border:1px solid #d0dcd3;font:inherit;font-size:16px;color:#192d24;background:white}
+.ops input[type=checkbox]{width:20px;height:20px;margin-left:8px;vertical-align:middle}
+.ops article {background:#f6f7ef;border-radius:12px;margin-top:12px;padding:8px 12px}
+.ops button,.ops a {padding:10px;margin:4px 4px 4px 0;border-radius:10px;min-height:44px;font-weight:700;background:#e6f1e3}
+.ops-tabs {display:flex;flex-wrap:wrap}
+.ops button[aria-pressed=true],.ops form button:not([type=button]),.coach-tile button[data-cloud] {background:#1c5238;color:white;border-radius:10px;padding-inline:12px}
+.ops a {text-align:center}
+.booking-page {background:#f5f3ec;padding:14px}
+.booking-page main {max-width:520px;margin:5vh auto;background:white;padding:22px;border-radius:20px;border-top:6px solid #286543}
+.booking-page h1 {font:bold 28px Georgia,serif;margin-block:12px}
+.booking-page small {font-weight:800;letter-spacing:.08em;color:#386e46}
+[data-testid="receipt-modal"]>div {max-height:92dvh;overflow-y:auto}
+@media print {[data-testid="receipt-modal"]>div {max-height:none;overflow:visible}}

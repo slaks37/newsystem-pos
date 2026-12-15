@@ -19,6 +19,7 @@ mod growth_score;
 mod integrations;
 mod journey_metrics;
 mod mcp_api;
+mod operations;
 mod order_board;
 mod partnership;
 mod platform_api;
@@ -479,6 +480,10 @@ async fn handle_api_request(
         .d1("DB")
         .map_err(|e| ApiFailure::internal(format!("D1 binding error: {e}")))?;
 
+    if path == "/api/v1/public/booking" {
+        platform_auth::limit_auth_source(env, req).await?;
+        return operations::public(req, &db, method).await;
+    }
     // ---- Public Unauthenticated APIs ----
     if method == &Method::Get && path == "/api/v1/health" {
         let version = env
@@ -832,6 +837,12 @@ async fn handle_api_request(
         return growth::handle(req, &db, &claims, path, method).await;
     }
 
+    if path == "/api/v1/operations" {
+        if integration_token.is_some() {
+            return Err(ApiFailure::forbidden("Gunakan sesi pemilik"));
+        }
+        return operations::handle(req, env, &db, &claims, method).await;
+    }
     if path == "/api/v1/order-board" {
         if integration_token.is_some() {
             return Err(ApiFailure::forbidden("Gunakan sesi staf untuk antrean tim"));

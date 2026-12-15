@@ -17,6 +17,10 @@ struct Ticket {
     created: String,
     #[serde(default)]
     shared: bool,
+    #[serde(default)]
+    parking: bool,
+    #[serde(default)]
+    receiving: bool,
 }
 #[derive(Clone, serde::Deserialize)]
 struct Task {
@@ -27,6 +31,13 @@ struct Task {
     last_step: usize,
     created: String,
     mine: u8,
+    cart: Option<String>,
+    taken: u8,
+}
+#[derive(serde::Deserialize)]
+struct Line {
+    product_id: String,
+    quantity_milli: i64,
 }
 fn stages(code: SectorCode) -> (&'static str, &'static str, &'static [&'static str]) {
     match code {
@@ -125,6 +136,35 @@ pub(super) fn Orders(
             .as_ref()
             .filter(|v| v["action"] == "share")
             .map(|v| v["id"].clone());
+        let action = command
+            .as_ref()
+            .and_then(|v| v["action"].as_str())
+            .unwrap_or("")
+            .to_owned();
+        let target = command
+            .as_ref()
+            .and_then(|v| v["id"].as_str())
+            .unwrap_or("")
+            .to_owned();
+        if action == "park"
+            && (!browser_is_online()
+                || command.as_ref().is_some_and(|v| {
+                    v["items"].as_str().is_some_and(|s| s.len() > 4096)
+                        || v["cart"].as_array().is_some_and(|a| a.len() > 100)
+                }))
+        {
+            status.set("Titipan perlu koneksi. Maksimal 100 item dan 4 KB rincian.".into());
+            return;
+        }
+        if action == "park"
+            && !update(&|rows| {
+                if let Some(t) = rows.iter_mut().find(|t| t.id == target) {
+                    t.parking = true;
+                }
+            })
+        {
+            return;
+        }
         loading.set(true);
         status.set("Memuat antrean…".into());
         spawn_local(async move {
@@ -140,6 +180,17 @@ pub(super) fn Orders(
             }
             match result {
                 Ok(rows) => {
+                    if action == "park" {
+                        update(&|tickets| tickets.retain(|t| t.id != target));
+                    }
+                    if action == "received" {
+                        update(&|tickets| {
+                            if let Some(t) = tickets.iter_mut().find(|t| t.id == target) {
+                                t.receiving = false;
+                                t.id = new_uuid_v7();
+                            }
+                        });
+                    }
                     if let Some(id) = share {
                         update(&|tickets| {
                             if let Some(t) = tickets.iter_mut().find(|t| id == t.id) {
@@ -154,41 +205,118 @@ pub(super) fn Orders(
                     ));
                     tasks.set(rows);
                 }
-                Err(error) => status.set(format!(
-                    "{} Muat ulang untuk memastikan status.",
-                    error.display_message()
-                )),
+                Err(error) => {
+                    if action == "park"
+                        && matches!(error, api::ApiError::Server { status: 400, .. })
+                    {
+                        update(&|rows| {
+                            if let Some(t) = rows.iter_mut().find(|t| t.id == target) {
+                                t.parking = false;
+                            }
+                        });
+                    }
+                    status.set(format!(
+                        "{} Muat ulang untuk memastikan status.",
+                        error.display_message()
+                    ))
+                }
             }
         });
     };
+    let receive = move |row: &Task| {
+        let Some(cart) = row
+            .cart
+            .as_ref()
+            .and_then(|c| serde_json::from_str::<Vec<Line>>(c).ok())
+        else {
+            return;
+        };
+        let products = app.products.get_untracked();
+        let mut lines = vec![];
+        for l in cart {
+            let Some(p) = products.iter().find(|p| p.id == l.product_id && p.active) else {
+                app.notify("Sinkronkan katalog di HP ini dulu", true);
+                return;
+            };
+            lines.push(CartItem {
+                product_id: p.id.clone(),
+                sku: p.sku.clone(),
+                unit: p.unit.clone(),
+                name: p.name.clone(),
+                unit_price_idr: p.price_idr,
+                unit_cost_idr: p.cost_idr,
+                quantity_milli: l.quantity_milli,
+            });
+        }
+        if update(&|tickets| {
+            tickets.retain(|t| t.id != row.id);
+            tickets.push(Ticket {
+                id: row.id.clone(),
+                note: row.note.clone(),
+                lines: lines.clone(),
+                step: row.step,
+                created: row.created.clone(),
+                shared: false,
+                parking: false,
+                receiving: true,
+            });
+        }) {
+            board(Some(
+                serde_json::json!({"action":"received","step":row.step,"id":row.id}),
+            ));
+        }
+    };
+    let opened = RwSignal::new(false);
+    wasm_bindgen_futures::spawn_local(async move {
+        loop {
+            gloo_timers::future::TimeoutFuture::new(15000).await;
+            if opened.try_get_untracked().is_none() {
+                break;
+            }
+            if opened.get_untracked()
+                && browser_is_online()
+                && web_sys::window()
+                    .and_then(|w| w.document())
+                    .is_some_and(|d| !d.hidden())
+            {
+                board(None);
+            }
+        }
+    });
     view! {
-        <details class="orders">
+        <details class="orders" on:toggle=move |e|{let open=event_target::<web_sys::Element>(&e).has_attribute("open");opened.set(open);if open && browser_is_online(){board(None);}}>
             <summary>{title}{move || format!(" ({})", list.with(|v|v.len()))}</summary>
-            <p>"Keranjang tetap di HP ini. Bagikan catatan dan daftar item ke staf outlet bila perlu. Hindari data pribadi. Stok berkurang saat bayar."</p>
+            <p>"Bagikan ke tim untuk pengerjaan saja. Pilih Titip lintas HP untuk memindahkan keranjang ke satu kasir lain. Hindari data pribadi. Stok berkurang saat bayar."</p>
             <input class="border rounded-lg w-full p-2" aria-label=hint placeholder=hint maxlength="120" prop:value=move ||note.get() on:input=move |e|note.set(event_target_value(&e)) />
             <button disabled=move ||busy.get() || app.cart.with(|v|v.is_empty()) || note.with(|n|n.trim().is_empty()) on:click=move |_|{
                 if discount.get_untracked()!=0 || taxed.get_untracked() || member.get_untracked().is_some() || !cash.get_untracked().is_empty(){
                     app.notify("Simpan sebelum mengisi diskon, pajak, anggota atau pembayaran.",true);return;
                 }
-                let ticket=Ticket{shared:false,id:new_uuid_v7(),note:note.get_untracked(),lines:app.cart.get_untracked(),step:0,created:now_utc_rfc3339()};
+                let ticket=Ticket{shared:false,parking:false,receiving:false,id:new_uuid_v7(),note:note.get_untracked(),lines:app.cart.get_untracked(),step:0,created:now_utc_rfc3339()};
                 if update(&|rows|rows.push(ticket.clone())){app.cart.set(vec![]);note.set(String::new());}
             }>"Simpan keranjang"</button>
             {move ||list.get().into_iter().map(|t|{
                 let step=t.step.min(steps.len()-1);
                 let next_id=t.id.clone();
                 let shared=t.shared;
+                let locked=t.parking||t.receiving;
+                let receipt=serde_json::json!({"action":"received","id":t.id,"step":step});
+                let park=serde_json::json!({"action":"park","id":t.id,"note":t.note,"step":step,"last_step":steps.len()-1,"cart":t.lines.iter().map(|l|serde_json::json!({"product_id":l.product_id,"quantity_milli":l.quantity_milli})).collect::<Vec<_>>()});
                 let id=t.id.clone();
                 let text=t.lines.iter().map(|l|format!("{} {} {}",QuantityMilli(l.quantity_milli).format_display(),l.unit,l.name)).collect::<Vec<_>>().join(" · ");
                 let payload=serde_json::json!({"action":"share","id":t.id,"note":t.note,"items":text,"step":step,"last_step":steps.len()-1});
+                let mut park=park;park["items"]=serde_json::json!(text);
                 view!{
                     <div class="ticket">
                         <b>{t.note.clone()}" · "{if shared {"Dibagikan ke tim"}else{steps[step]}}</b>
                         <p>{format_wib_timestamp(&t.created)}</p><p>{text}</p>
-                        {steps.get(step+1).filter(|_|!shared).map(|name|view!{
+                        {steps.get(step+1).filter(|_|!shared&&!locked).map(|name|view!{
                             <button disabled=move ||loading.get() on:click=move |_|{update(&|v|if let Some(r)=v.iter_mut().find(|r|r.id==next_id){r.step=step+1;});}>{format!("→ {name}")}</button>
                         })}
-                        {(!shared).then(||view!{<button disabled=move ||loading.get() on:click=move |_|board(Some(payload.clone()))>"Bagikan ke tim"</button>})}
-                        <button disabled=move ||busy.get()||loading.get() on:click=move |_|{
+                        {(!shared&&!locked).then(||view!{<button disabled=move ||loading.get() on:click=move |_|board(Some(payload.clone()))>"Bagikan ke tim"</button>})}
+                        {(!shared&&!t.receiving).then(||view!{<button disabled=move ||loading.get() on:click=move |_|board(Some(park.clone()))>{if t.parking{"Ulangi kirim ke outlet"}else{"Titip lintas HP"}}</button>})}
+                        {t.receiving.then(||view!{<button disabled=move ||loading.get() on:click=move |_|board(Some(receipt.clone()))>"Selesaikan penerimaan"</button>})}
+                        <button disabled=move ||locked||busy.get()||loading.get() on:click=move |_|{
                             if !app.cart.get_untracked().is_empty()|| !note.get_untracked().is_empty()||discount.get_untracked()!=0||taxed.get_untracked()||member.get_untracked().is_some()||!cash.get_untracked().is_empty(){app.notify("Kosongkan keranjang aktif beserta catatan dan pembayaran dulu.",true);return;}
                             let mut lines=t.lines.clone();
                             let products=app.products.get_untracked();
@@ -209,20 +337,25 @@ pub(super) fn Orders(
                 <strong>"Antrean tim"</strong>
                 <button disabled=move ||loading.get() on:click=move |_|board(None)>"Muat ulang"</button>
                 <p role="status">{move ||status.get()}</p>
-                <p>"Muat ulang untuk melihat perubahan dari HP lain. Arsip hanya menutup tugas tim. Pembayaran tetap di kasir asal."</p>
+                <p>"Diperbarui setiap 15 detik saat terbuka. Ambil titipan, lalu simpan di HP ini sebelum membuka kasir."</p>
                 {move ||tasks.get().into_iter().map(|row|{
                     let advance=serde_json::json!({"action":"advance","id":row.id,"step":row.step});
                     let archive=serde_json::json!({"action":"archive","id":row.id,"step":row.step});
+                    let parked=row.cart.is_some();
+                    let claimed=row.taken==1;
+                    let take=serde_json::json!({"action":"take","id":row.id,"step":row.step});
+                    let copy=row.clone();
                     let current=steps.get(row.step).copied().unwrap_or("Periksa tahap");
                     view!{
                         <article>
                             <b>{row.note}</b><p>{format_wib_timestamp(&row.created)}</p>
                             <p>{row.items}</p>
                             <strong>{current}</strong>
-                            {steps.get(row.step+1).filter(|_|row.step<row.last_step).map(|next| view!{
+                            {parked.then(||view!{<button disabled=move ||loading.get() on:click=move |_|if claimed{receive(&copy)}else{board(Some(take.clone()))}>{if claimed{"Simpan di HP ini"}else{"Ambil titipan"}}</button>})}
+                            {steps.get(row.step+1).filter(|_|!parked&&row.step<row.last_step).map(|next| view!{
                                 <button disabled=move ||loading.get() on:click=move |_|board(Some(advance.clone()))>{format!("→ {next}")}</button>
                             })}
-                            {(row.step==row.last_step || row.mine==1).then(||view!{
+                            {(!parked&&(row.step==row.last_step || row.mine==1)).then(||view!{
                                 <button disabled=move ||loading.get() on:click=move |_|{
                                     if web_sys::window().is_some_and(|w|w.confirm_with_message("Arsipkan tugas untuk seluruh tim? Keranjang dan pembayaran tidak berubah.").unwrap_or(false)){board(Some(archive.clone()));}
                                 }>"Arsipkan"</button>

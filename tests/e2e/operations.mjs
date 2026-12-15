@@ -1,0 +1,58 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+(async()=>{const browser=await chromium.launch({channel:'chrome'});try{
+for(const sector of ['salon']){
+const pageA=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});pageA.setDefaultTimeout(6000);
+const BASE_URL='http://127.0.0.1:8797',suffix=Date.now().toString(36),ownerEmail=suffix+'@karsa.test',ownerPassword='Demo'+suffix+'!34';
+const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
+    await pageA.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
+    await pageA.waitForSelector('[data-testid="input-merchant-name"]', { timeout: 15000 });
+    await pageA.fill('[data-testid="input-merchant-name"]', `Kedai E2E ${suffix}`);
+    await pageA.fill('[data-testid="input-outlet-name"]', "Outlet Kemang");
+    await pageA.selectOption('[data-testid="select-sector"]', sector);
+    await pageA.fill('[data-testid="input-owner-name"]', "Dina Owner");
+    await pageA.fill('[data-testid="input-email"]', ownerEmail);
+    await pageA.fill('[data-testid="input-password"]', ownerPassword);
+    await pageA.fill('[data-testid="input-device-name"]', "Device A (Owner)");
+    await pageA.click('[data-testid="btn-auth-submit"]');
+    await pageA.waitForSelector('[data-testid="sync-status-badge"]', { timeout: 15000 });
+    const tools=pageA.locator('ns-tools');
+    await tools.locator('summary').click();
+    const next=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+    await tools.getByLabel('Tanggal kalender').fill(next);
+    await tools.getByLabel('Mulai').fill('10:00');
+    await tools.getByLabel('Stylist').fill('Sari');
+    await tools.getByLabel('Layanan').fill('Potong');
+    await tools.getByText('Buka slot booking').click();
+    await tools.getByText('Tersedia',{exact:true}).waitFor();
+    const url=await tools.locator('a').getAttribute('href');
+    const user=await browser.newPage({viewport:{width:360,height:800},isMobile:true});
+    user.setDefaultTimeout(5000);
+    await user.goto(url);
+    await user.locator('select').selectOption({index:1});
+    await user.getByLabel('Nama panggilan').fill('QA');
+    await user.getByLabel('Nomor HP').fill('081234567800');
+    await user.getByText('Ajukan booking').click();
+    await user.getByText('Permintaan diterima').waitFor();
+    assert.equal(await user.evaluate(()=>document.documentElement.scrollWidth),360);
+    await user.close();
+    await tools.getByText('Muat ulang').click();
+    await tools.getByText('Menunggu persetujuan').waitFor();
+    pageA.once('dialog',d=>d.accept());
+    await tools.getByText('Konfirmasi',{exact:true}).click();
+    await tools.getByText('Dikonfirmasi').waitFor();
+    await tools.getByText('DP & cicilan').click();
+    await tools.getByLabel('Kode pesanan').fill('S-12');
+    await tools.getByLabel('Total tagihan').fill('35000');
+    await tools.getByText('Buat tagihan').click();
+    await tools.getByLabel('Transfer masuk').fill('5000');
+    await tools.getByLabel('Referensi bank').fill('S-TEST');
+    await tools.getByLabel('Dana sudah').check();
+    pageA.once('dialog',d=>d.accept());
+    await tools.getByText('Catat transfer',{exact:true}).click();
+    await tools.getByText(/5.000 dari/).waitFor();
+    assert.equal(await pageA.evaluate(()=>document.documentElement.scrollWidth),390);
+    assert.deepEqual(errors,[]);
+    console.log('PASS mobile public booking, approval without WhatsApp, partial payment');
+  }catch(e){console.error(String(e).slice(0,450),errors,(await pageA.locator('ns-tools').allInnerTexts()).join('').slice(0,450));process.exitCode=1;}
+}}finally{await browser.close()}})();

@@ -38,7 +38,8 @@ fi
 
 CI=true ./node_modules/.bin/wrangler d1 migrations apply karsa-os-db --local \
   --config infrastructure/cloudflare/wrangler.jsonc --persist-to "$KARSA_LOCAL_D1"
-CI=true ./node_modules/.bin/wrangler dev --local --test-scheduled --config infrastructure/cloudflare/wrangler.jsonc \
+node scripts/local-worker-config.mjs
+CI=true ./node_modules/.bin/wrangler dev --local --test-scheduled --config infrastructure/cloudflare/wrangler.local.json \
   --port "$PORT" --var APP_ENV:development --persist-to "$KARSA_LOCAL_D1" \
   --env-file "$TEST_DIR/worker.env" > "$TEST_DIR/wrangler.log" 2>&1 &
 WORKER_PID=$!
@@ -85,7 +86,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const directory = 'infrastructure/cloudflare';
-const config = JSON.parse(readFileSync(resolve(directory, 'wrangler.jsonc'), 'utf8'));
+const config = JSON.parse(readFileSync(resolve(directory, 'wrangler.local.json'), 'utf8'));
 config.main = resolve(directory, config.main);
 config.assets.directory = resolve(directory, config.assets.directory);
 for (const database of config.d1_databases) {

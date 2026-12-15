@@ -11,7 +11,7 @@
     "db:migrate:local": "CI=true wrangler d1 migrations apply karsa-os-db --local --config infrastructure/cloudflare/wrangler.jsonc",
     "db:migrate:remote": "wrangler d1 migrations apply karsa-os-db --remote --config infrastructure/cloudflare/wrangler.jsonc",
     "deploy": "wrangler deploy --config infrastructure/cloudflare/wrangler.jsonc",
-    "dev": "wrangler dev --config infrastructure/cloudflare/wrangler.jsonc --port 8797 --local --var APP_ENV:development",
+    "dev": "node scripts/local-worker-config.mjs && wrangler dev --config infrastructure/cloudflare/wrangler.local.json --port 8797 --local --var APP_ENV:development",
     "test:rust": "cargo test --locked --workspace --exclude karsa-web --exclude karsa-cloud-api --exclude karsa-storage-indexeddb",
     "test:integration": "node tests/integration/phase1_multidevice.mjs",
     "test:extended": "node tests/integration/extended_ecosystem.mjs",

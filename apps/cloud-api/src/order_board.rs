@@ -15,10 +15,24 @@ enum Action {
         items: String,
         last_step: i64,
     },
+    Park {
+        note: String,
+        items: String,
+        last_step: i64,
+        cart: Vec<Line>,
+    },
+    Take,
+    Received,
     Advance,
     Archive,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Line {
+    product_id: String,
+    quantity_milli: i64,
+}
 #[derive(Deserialize)]
 struct Command {
     id: String,
@@ -50,6 +64,21 @@ pub async fn handle(
         }
         let args = [m.clone(), o.clone(), d1_str(&id), d1_i64(step)?];
         let stmt = match action {
+            Action::Take=>db.prepare("UPDATE outlet_board SET claimed_by=?5 WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3 AND step=?4 AND closed=0 AND cart IS NOT NULL AND (claimed_by IS NULL OR claimed_by=?5) RETURNING id").bind(&[args.as_slice(),&[d1_str(&c.device_id)]].concat())?,
+            Action::Received=>db.prepare("UPDATE outlet_board SET closed=1,note='',items='',cart=NULL WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3 AND step=?4 AND claimed_by=?5 RETURNING id").bind(&[args.as_slice(),&[d1_str(&c.device_id)]].concat())?,
+            Action::Park{note,items,last_step,cart}=>{
+                if !(1..=100).contains(&cart.len())||note.trim().is_empty()||note.chars().count()>120||items.len()>4096||step>last_step||!matches!(last_step,1|3|5){return Err(ApiFailure::bad_request("Periksa keranjang"))}
+                let mut lines=Vec::new();
+                for l in cart{
+                    if uuid::Uuid::parse_str(&l.product_id).is_err()||!(1..=999999999).contains(&l.quantity_milli){return Err(ApiFailure::bad_request("Periksa item"))}
+                    lines.push(serde_json::json!({"product_id":l.product_id,"quantity_milli":l.quantity_milli}));
+                }
+                db.prepare("INSERT INTO outlet_board(merchant_id,outlet_id,id,step,creator,note,items,last_step,created,cart)
+                 SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10 WHERE (SELECT count(*) FROM outlet_board WHERE merchant_id=?1 AND outlet_id=?2 AND closed=0)<100
+                 AND NOT EXISTS (SELECT 1 FROM json_each(?10) j WHERE NOT EXISTS (SELECT 1 FROM products WHERE merchant_id=?1 AND outlet_id=?2 AND id=json_extract(j.value,'$.product_id') AND active=1))
+                 ON CONFLICT(merchant_id,outlet_id,id) DO UPDATE SET step=outlet_board.step WHERE cart=?10 AND creator=?5 AND closed=0 RETURNING id")
+                 .bind(&[args.as_slice(),&[d1_str(&c.user_id),d1_str(&note),d1_str(&items),d1_i64(last_step)?,d1_str(&now_utc_rfc3339()),d1_str(&serde_json::Value::Array(lines).to_string())]].concat())?
+            }
             Action::Share { note, items, last_step } => {
                 if !matches!(last_step, 1 | 3 | 5)
                     || step > last_step
@@ -76,11 +105,11 @@ pub async fn handle(
             }
             Action::Advance => db.prepare(
                 "UPDATE outlet_board SET step=step+1 WHERE merchant_id=?1 AND outlet_id=?2
-                 AND id=?3 AND step=?4 AND closed=0 AND step<last_step RETURNING id"
+                 AND id=?3 AND step=?4 AND closed=0 AND cart IS NULL AND step<last_step RETURNING id"
             ).bind(&args)?,
             Action::Archive => db.prepare(
                 "UPDATE outlet_board SET closed=1,items='',note='' WHERE merchant_id=?1 AND outlet_id=?2
-                 AND id=?3 AND step=?4 AND closed=0 AND (step=last_step OR creator=?5) RETURNING id"
+                 AND id=?3 AND step=?4 AND closed=0 AND cart IS NULL AND (step=last_step OR creator=?5) RETURNING id"
             ).bind(&[args.as_slice(), &[d1_str(&c.user_id)]].concat())?,
         };
         if stmt.first::<String>(Some("id")).await?.is_none() {
@@ -93,10 +122,10 @@ pub async fn handle(
     }
     let rows = db
         .prepare(
-            "SELECT id,note,items,step,last_step,created,creator=?3 AS mine FROM outlet_board
-         WHERE merchant_id=?1 AND outlet_id=?2 AND closed=0 ORDER BY created,id LIMIT 100",
+            "SELECT id,note,items,step,last_step,created,creator=?3 AS mine,cart,COALESCE(claimed_by=?4,0) AS taken FROM outlet_board
+         WHERE merchant_id=?1 AND outlet_id=?2 AND closed=0 AND (claimed_by IS NULL OR claimed_by=?4) ORDER BY created,id LIMIT 100",
         )
-        .bind(&[m, o, d1_str(&c.user_id)])?
+        .bind(&[m, o, d1_str(&c.user_id),d1_str(&c.device_id)])?
         .all()
         .await?
         .results::<serde_json::Value>()?;
