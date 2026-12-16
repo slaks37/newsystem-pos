@@ -468,5 +468,6 @@ pub async fn authenticate(
         iat: now,
         exp: grant.access_expires,
         offline_valid_until: 0,
+        shard: None,
     })
 }

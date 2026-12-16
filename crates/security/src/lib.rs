@@ -50,6 +50,9 @@ pub struct SessionClaims {
     pub exp: i64,
     /// Bounded offline authorization expiry (Unix epoch seconds).
     pub offline_valid_until: i64,
+    /// D1 shard binding hosting this merchant (None = legacy primary "DB").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shard: Option<String>,
 }
 
 /// Generate `N` cryptographically secure random bytes.
@@ -236,6 +239,7 @@ mod tests {
             iat: 1_000,
             exp: 2_000,
             offline_valid_until: 1_800,
+            shard: None,
         };
         let token = sign_session_token(&claims, secret).unwrap();
 
@@ -276,6 +280,7 @@ mod tests {
             iat: 1,
             exp: 9999,
             offline_valid_until: 9999,
+            shard: None,
         };
         assert!(enforce_tenant_scope(&claims, "merchant-a", Some("outlet-a1")).is_ok());
         assert_eq!(

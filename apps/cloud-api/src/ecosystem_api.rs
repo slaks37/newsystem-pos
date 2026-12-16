@@ -1830,7 +1830,8 @@ pub async fn serve_public_website(
                 match found {
                     Some(page) if page.lesson.access_level != "PUBLIC" => {
                         let access = async {
-                            let claims = crate::authenticate_merchant(req, env, db, false).await?;
+                            let (claims, _shard_db) =
+                                crate::authenticate_merchant(req, env, false).await?;
                             verify_course_entitlement(db, &page.course_id, &claims.merchant_id)
                                 .await
                         }

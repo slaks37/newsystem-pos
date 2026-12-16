@@ -60,7 +60,13 @@ function run() {
     }],
     durable_objects: source.durable_objects,
     migrations: source.migrations,
-    vars: { APP_ENV: environment, APP_VERSION: source.vars.APP_VERSION, QA_HOST: target.host },
+    vars: {
+      APP_ENV: environment,
+      APP_VERSION: source.vars.APP_VERSION,
+      QA_HOST: target.host,
+      SHARD_BINDINGS: 'DB',
+      SHARD_MAX_TENANTS: '50',
+    },
   };
   if (environment === 'staging') {
     config.vars.WEBHOOK_ALLOWED_ORIGINS = 'https://' + targets.sandbox.host;

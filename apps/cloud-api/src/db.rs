@@ -303,6 +303,7 @@ pub async fn register_merchant(
     db: &D1Database,
     req: RegisterMerchantRequest,
     token_secret: &[u8],
+    shard_binding: &str,
 ) -> Result<AuthContextDto, ApiFailure> {
     let email = req.email.trim().to_lowercase();
     if req.merchant_name.trim().is_empty()
@@ -473,6 +474,7 @@ pub async fn register_merchant(
         iat: now_dt.timestamp(),
         exp: expires_dt.timestamp(),
         offline_valid_until: offline_dt.timestamp(),
+        shard: (shard_binding != "DB").then(|| shard_binding.to_string()),
     };
     let token = sign_session_token(&claims, token_secret)
         .map_err(|e| ApiFailure::internal(e.to_string()))?;
@@ -501,6 +503,7 @@ pub async fn login_user(
     db: &D1Database,
     req: LoginRequest,
     token_secret: &[u8],
+    shard_binding: &str,
 ) -> Result<AuthContextDto, ApiFailure> {
     let email = req.email.trim().to_lowercase();
     let row = db
@@ -587,6 +590,7 @@ pub async fn login_user(
         iat: now_dt.timestamp(),
         exp: expires_dt.timestamp(),
         offline_valid_until: offline_dt.timestamp(),
+        shard: (shard_binding != "DB").then(|| shard_binding.to_string()),
     };
     let token = sign_session_token(&claims, token_secret)
         .map_err(|e| ApiFailure::internal(e.to_string()))?;
@@ -740,6 +744,7 @@ pub async fn create_staff_device(
         iat: now_dt.timestamp(),
         exp: expires_dt.timestamp(),
         offline_valid_until: offline_dt.timestamp(),
+        shard: claims.shard.clone(),
     };
     let token = sign_session_token(&new_claims, token_secret)
         .map_err(|e| ApiFailure::internal(e.to_string()))?;

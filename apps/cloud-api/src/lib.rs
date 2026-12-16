@@ -30,6 +30,7 @@ mod platform_auth;
 mod purchases;
 mod qa_webhooks;
 mod rotating_keys;
+mod sharding;
 mod stocktake;
 mod suppliers;
 mod webhooks;
@@ -44,8 +45,8 @@ use karsa_security::{
 };
 use karsa_shared_types::{
     new_uuid_v7, now_utc_rfc3339, ApiErrorBody, CreateProductRequest, CreateStaffDeviceRequest,
-    LoginRequest, Permission, PushCashSaleCommand, RefundSaleRequest, RegisterMerchantRequest,
-    StockAdjustmentRequest, SyncEventEnvelope,
+    ForgotPasswordRequest, LoginRequest, Permission, PushCashSaleCommand, RefundSaleRequest,
+    RegisterMerchantRequest, ResetPasswordRequest, StockAdjustmentRequest, SyncEventEnvelope,
 };
 use serde::Deserialize;
 use worker::*;
@@ -124,9 +125,8 @@ fn token_secret(env: &Env) -> std::result::Result<Vec<u8>, ApiFailure> {
 async fn authenticate_merchant(
     req: &Request,
     env: &Env,
-    db: &D1Database,
     allow_query_token: bool,
-) -> std::result::Result<SessionClaims, ApiFailure> {
+) -> std::result::Result<(SessionClaims, D1Database), ApiFailure> {
     let raw_token = if let Ok(Some(auth_hdr)) = req.headers().get("Authorization") {
         auth_hdr
             .strip_prefix("Bearer ")
@@ -150,8 +150,10 @@ async fn authenticate_merchant(
     let claims = verify_session_token(&raw_token, &secret, Utc::now().timestamp())
         .map_err(|e| ApiFailure::unauthorized(e.to_string()))?;
 
-    db::verify_active_session(db, &claims).await?;
-    Ok(claims)
+    let shard_name = claims.shard.as_deref().unwrap_or(sharding::PRIMARY_SHARD);
+    let shard_db = sharding::open_shard(env, shard_name)?;
+    db::verify_active_session(&shard_db, &claims).await?;
+    Ok((claims, shard_db))
 }
 
 async fn broadcast_outlet_event(env: &Env, event: &SyncEventEnvelope) {
@@ -196,14 +198,28 @@ fn origin_from_url(url: &Url) -> String {
 
 #[event(scheduled)]
 async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
-    if let Ok(db) = env.d1("DB") {
-        if let Err(error) = ecosystem_api::publish_due_homepage(&db).await {
+    if let Ok(primary_db) = env.d1(sharding::PRIMARY_SHARD) {
+        if let Err(error) = ecosystem_api::publish_due_homepage(&primary_db).await {
             console_error!("homepage publication cycle failed: {}", error.code);
         }
-        if let Err(error) = webhooks::tick(&db, &env).await {
-            console_error!("webhook delivery cycle failed: {}", error.code);
+    }
+    for (shard_name, shard_db) in sharding::all_shard_dbs(&env) {
+        if let Err(error) = webhooks::tick(&shard_db, &env).await {
+            console_error!(
+                "webhook delivery cycle failed on shard {}: {}",
+                shard_name,
+                error.code
+            );
         }
     }
+    let summaries = sharding::prune_all_shards(&env).await;
+    console_log!(
+        "{}",
+        serde_json::json!({
+            "event": "scheduled_ttl_prune_completed",
+            "shards": summaries
+        })
+    );
 }
 
 fn private_qa_response(response: Response) -> Result<Response> {
@@ -408,10 +424,6 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
                 "MCP Streamable HTTP endpoint accepts POST JSON-RPC 2.0",
             ));
         }
-        let db = match env.d1("DB") {
-            Ok(d) => d,
-            Err(e) => return failure_response(ApiFailure::internal(e.to_string())),
-        };
         let auth_hdr = req.headers().get("Authorization").ok().flatten();
         let Some(raw_token) = auth_hdr
             .as_deref()
@@ -428,8 +440,8 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
             return Ok(resp);
         };
 
-        let rpc: JsonRpcRequest = match req.json().await {
-            Ok(r) => r,
+        let body_text = match req.text().await {
+            Ok(text) => text,
             Err(e) => {
                 return json_response(
                     400,
@@ -441,10 +453,28 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
                 );
             }
         };
-        return match mcp_api::handle_mcp_jsonrpc(&db, raw_token, rpc).await {
-            Ok(rpc_resp) => json_response(200, &rpc_resp),
-            Err(err) => failure_response(err),
-        };
+        if let Err(e) = serde_json::from_str::<JsonRpcRequest>(&body_text) {
+            return json_response(
+                400,
+                &karsa_mcp_tools::JsonRpcResponse::err(
+                    serde_json::Value::Null,
+                    -32700,
+                    format!("Parse error: {e}"),
+                ),
+            );
+        }
+        let mut last_err = ApiFailure::unauthorized("Invalid MCP Bearer token");
+        for (_shard_name, shard_db) in sharding::all_shard_dbs(&env) {
+            let rpc: JsonRpcRequest = serde_json::from_str(&body_text).unwrap();
+            match mcp_api::handle_mcp_jsonrpc(&shard_db, raw_token, rpc).await {
+                Ok(rpc_resp) => return json_response(200, &rpc_resp),
+                Err(err) if err.status == 401 => {
+                    last_err = err;
+                }
+                Err(err) => return failure_response(err),
+            }
+        }
+        return failure_response(last_err);
     }
 
     // 6. Pure-Rust SSR Public Marketing Website, Blog, News, Academy, Calculators, Sitemap, Robots, RSS
@@ -580,6 +610,8 @@ async fn handle_api_request(
                 "git_commit": option_env!("NEWSYSTEM_POS_BUILD_COMMIT"),
                 "worker_version": worker_version,
                 "schema_migration": schema_migration,
+                "active_shards": sharding::configured_shards(env),
+                "shard_max_tenants": sharding::max_tenants_per_shard(env),
                 "server_time": now_utc_rfc3339(),
                 "d1_connected": true
             }),
@@ -656,12 +688,25 @@ async fn handle_api_request(
 
     // ---- OAuth 2.1 PKCE Token Exchange (Public endpoint secured by PKCE code_verifier) ----
     if method == &Method::Post && path == "/api/v1/mcp/oauth/token" {
-        let body: mcp_api::ExchangeTokenRequest = req
-            .json()
+        let body_text = req
+            .text()
             .await
             .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
-        let resp = mcp_api::exchange_oauth_code_for_mcp_token(&db, origin, body).await?;
-        return json_response(200, &resp).map_err(ApiFailure::from);
+        let _: mcp_api::ExchangeTokenRequest = serde_json::from_str(&body_text)
+            .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
+        let mut last_err = ApiFailure::bad_request("Invalid authorization code");
+        for (_shard_name, shard_db) in sharding::all_shard_dbs(env) {
+            let body: mcp_api::ExchangeTokenRequest = serde_json::from_str(&body_text)
+                .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
+            match mcp_api::exchange_oauth_code_for_mcp_token(&shard_db, origin, body).await {
+                Ok(resp) => return json_response(200, &resp).map_err(ApiFailure::from),
+                Err(err) if err.status == 400 || err.status == 401 || err.status == 404 => {
+                    last_err = err;
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        return Err(last_err);
     }
 
     if method == &Method::Post && path == "/api/v1/integrations/oauth/token" {
@@ -696,23 +741,27 @@ async fn handle_api_request(
                     .map_err(ApiFailure::from);
             }
         }
-        let Ok(body) = serde_json::from_value(serde_json::Value::Object(fields)) else {
-            return json_response(400, &serde_json::json!({"error": "invalid_request"}))
-                .map_err(ApiFailure::from);
-        };
-        let token = match integrations::exchange(&db, body).await {
-            Ok(token) => token,
-            Err(error) if error.status == 400 => {
-                return json_response(
-                    400,
-                    &serde_json::json!({"error": "invalid_grant",
-                    "error_description": error.message}),
-                )
-                .map_err(ApiFailure::from);
+        let mut last_err: Option<ApiFailure> = None;
+        for (_shard_name, shard_db) in sharding::all_shard_dbs(env) {
+            let Ok(body) = serde_json::from_value(serde_json::Value::Object(fields.clone())) else {
+                return json_response(400, &serde_json::json!({"error": "invalid_request"}))
+                    .map_err(ApiFailure::from);
+            };
+            match integrations::exchange(&shard_db, body).await {
+                Ok(token) => return json_response(200, &token).map_err(ApiFailure::from),
+                Err(error) if error.status == 400 => {
+                    last_err = Some(error);
+                }
+                Err(error) => return Err(error),
             }
-            Err(error) => return Err(error),
-        };
-        return json_response(200, &token).map_err(ApiFailure::from);
+        }
+        let error = last_err.unwrap_or_else(|| ApiFailure::bad_request("invalid_grant"));
+        return json_response(
+            400,
+            &serde_json::json!({"error": "invalid_grant",
+            "error_description": error.message}),
+        )
+        .map_err(ApiFailure::from);
     }
 
     // ---- Merchant Authentication ----
@@ -722,8 +771,15 @@ async fn handle_api_request(
             .json()
             .await
             .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
+        if sharding::email_exists_globally(&db, &body.email).await? {
+            return Err(ApiFailure::conflict("Email sudah terdaftar"));
+        }
+        let shard_binding = sharding::pick_shard_for_new_tenant(&db, env).await?;
+        let shard_db = sharding::open_shard(env, &shard_binding)?;
+        let owner_email = body.email.clone();
         let secret = token_secret(env)?;
-        let auth = db::register_merchant(&db, body, &secret).await?;
+        let auth = db::register_merchant(&shard_db, body, &secret, &shard_binding).await?;
+        sharding::record_tenant_shard(&db, &auth.merchant_id, &owner_email, &shard_binding).await?;
         return json_response(201, &auth).map_err(ApiFailure::from);
     }
 
@@ -734,26 +790,32 @@ async fn handle_api_request(
             .await
             .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
         platform_auth::limit_merchant_login_account(env, &body.email).await?;
+        let shard_binding = sharding::resolve_user_shard(&db, &body.email).await?;
+        let shard_db = sharding::open_shard(env, &shard_binding)?;
         let secret = token_secret(env)?;
-        let auth = db::login_user(&db, body, &secret).await?;
+        let auth = db::login_user(&shard_db, body, &secret, &shard_binding).await?;
         return json_response(200, &auth).map_err(ApiFailure::from);
     }
 
     if method == &Method::Post && path == "/api/v1/auth/forgot-password" {
-        let body = req
+        let body: ForgotPasswordRequest = req
             .json()
             .await
             .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
-        let result = password_reset::handle_forgot_password(&db, env, req, body).await?;
+        let shard_binding = sharding::resolve_user_shard(&db, &body.email).await?;
+        let shard_db = sharding::open_shard(env, &shard_binding)?;
+        let result = password_reset::handle_forgot_password(&shard_db, env, req, body).await?;
         return json_response(200, &result).map_err(ApiFailure::from);
     }
 
     if method == &Method::Post && path == "/api/v1/auth/reset-password" {
-        let body = req
+        let body: ResetPasswordRequest = req
             .json()
             .await
             .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
-        let result = password_reset::handle_reset_password(&db, env, req, body).await?;
+        let shard_binding = sharding::resolve_user_shard(&db, &body.email).await?;
+        let shard_db = sharding::open_shard(env, &shard_binding)?;
+        let result = password_reset::handle_reset_password(&shard_db, env, req, body).await?;
         return json_response(200, &result).map_err(ApiFailure::from);
     }
 
@@ -852,7 +914,7 @@ async fn handle_api_request(
                 message: "Koneksi WebSocket memerlukan header Upgrade: websocket".into(),
             });
         }
-        let claims = authenticate_merchant(req, env, &db, true).await?;
+        let (claims, _shard_db) = authenticate_merchant(req, env, true).await?;
         if let Ok(url) = req.url() {
             for (k, v) in url.query_pairs() {
                 if k == "merchant_id" && v != claims.merchant_id {
@@ -894,6 +956,7 @@ async fn handle_api_request(
     }
 
     // ---- Authenticated Merchant Business OS APIs ----
+    let primary_db = db;
     let auth = req
         .headers()
         .get("Authorization")
@@ -902,10 +965,27 @@ async fn handle_api_request(
         .as_deref()
         .and_then(|header| header.strip_prefix("Bearer "))
         .filter(|token| token.starts_with(integrations::ACCESS_PREFIX));
-    let claims = if let Some(token) = integration_token {
-        integrations::authenticate(&db, token, method, path, request_id).await?
+    let (claims, db) = if let Some(token) = integration_token {
+        let mut matched = None;
+        let mut last_err = ApiFailure::unauthorized("Token integrasi tidak valid");
+        for (_shard_name, shard_db) in sharding::all_shard_dbs(env) {
+            match integrations::authenticate(&shard_db, token, method, path, request_id).await {
+                Ok(claims) => {
+                    matched = Some((claims, shard_db));
+                    break;
+                }
+                Err(err) if err.status == 401 => {
+                    last_err = err;
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        match matched {
+            Some(pair) => pair,
+            None => return Err(last_err),
+        }
     } else {
-        authenticate_merchant(req, env, &db, false).await?
+        authenticate_merchant(req, env, false).await?
     };
 
     if partnership::is_route(path) {
@@ -990,6 +1070,7 @@ async fn handle_api_request(
                 "user_id": claims.user_id,
                 "device_id": claims.device_id,
                 "role": claims.role,
+                "shard": claims.shard.as_deref().unwrap_or(sharding::PRIMARY_SHARD),
                 "server_time": now_utc_rfc3339()
             }),
         )
@@ -1002,8 +1083,20 @@ async fn handle_api_request(
                 .json()
                 .await
                 .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
+            if sharding::email_exists_globally(&primary_db, &body.email).await? {
+                return Err(ApiFailure::conflict("Email staf sudah terdaftar"));
+            }
+            let staff_email = body.email.clone();
+            let shard_binding = claims.shard.as_deref().unwrap_or(sharding::PRIMARY_SHARD);
             let secret = token_secret(env)?;
             let auth = db::create_staff_device(&db, &claims, body, &secret).await?;
+            sharding::record_user_shard(
+                &primary_db,
+                &staff_email,
+                &claims.merchant_id,
+                shard_binding,
+            )
+            .await?;
             json_response(201, &auth).map_err(ApiFailure::from)
         }
 

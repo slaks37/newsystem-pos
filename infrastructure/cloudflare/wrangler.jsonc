@@ -62,6 +62,30 @@
       "database_name": "karsa-os-db",
       "database_id": "91708990-3dec-43bd-85f4-b841c7d27211",
       "migrations_dir": "../migrations"
+    },
+    {
+      "binding": "DB_SHARD_1",
+      "database_name": "karsa-os-shard-1",
+      "database_id": "abbf9359-ec95-47b8-ac25-900f09a11994",
+      "migrations_dir": "../migrations"
+    },
+    {
+      "binding": "DB_SHARD_2",
+      "database_name": "karsa-os-shard-2",
+      "database_id": "5324f409-f9d8-4321-9db3-fd9b03aa08f1",
+      "migrations_dir": "../migrations"
+    },
+    {
+      "binding": "DB_SHARD_3",
+      "database_name": "karsa-os-shard-3",
+      "database_id": "3c2df19f-a9ba-417e-bbac-07d4e1f08130",
+      "migrations_dir": "../migrations"
+    },
+    {
+      "binding": "DB_SHARD_4",
+      "database_name": "karsa-os-shard-4",
+      "database_id": "1ace4e1a-0688-440b-aef9-113be899fe00",
+      "migrations_dir": "../migrations"
     }
   ],
   "durable_objects": {
@@ -78,10 +102,15 @@
       "new_sqlite_classes": ["OutletCoordinator"]
     }
   ],
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  },
   "vars": {
     "APP_ENV": "production",
     "APP_VERSION": "0.12.0",
     "PLATFORM_ADMIN_DOMAIN_ENABLED": "false",
-    "PARTNERSHIP_INTAKE_ENABLED": "true"
+    "PARTNERSHIP_INTAKE_ENABLED": "true",
+    "SHARD_BINDINGS": "DB,DB_SHARD_1,DB_SHARD_2,DB_SHARD_3,DB_SHARD_4",
+    "SHARD_MAX_TENANTS": "50"
   }
 }

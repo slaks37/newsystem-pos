@@ -495,6 +495,7 @@ pub async fn handle_mcp_jsonrpc(
                 iat: 0,
                 exp: i64::MAX,
                 offline_valid_until: 0,
+                shard: None,
             };
 
             let exec_res = execute_merchant_tool(db, &scoped_claims, tool_name, &args).await;
