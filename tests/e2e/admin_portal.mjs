@@ -136,6 +136,9 @@ try {
   await page.locator('#homepage-editor-title').waitFor();
   await page.getByRole('button',{name:'Panduan skor',exact:true}).click();
   await page.locator('#growth-guide-heading').waitFor();
+  const publicGuide = page.getByRole('link',{name:'Buka halaman publik'});
+  assert.equal(await publicGuide.getAttribute('href'),'https://pos.newsystem.space/growth/score');
+  assert.equal(await publicGuide.getAttribute('target'),'_blank');
   await page.getByRole('link', {name: 'Kemitraan', exact: true}).click();
   await page.locator('#portal-kemitraan').waitFor({state: 'visible'});
   await page.getByRole('link', {name: 'Ringkasan', exact: true}).click();
