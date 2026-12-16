@@ -801,6 +801,7 @@ async function main() {
         assert.equal(await page.locator('#content-list strong').count(), 0);
         assert.equal(await page.evaluate(() => sessionStorage.getItem('karsa_studio_token')), null);
         if (!hosted) {
+          await page.getByRole('button',{name:'Beranda',exact:true}).click();
           await page.getByLabel('Judul bab',{exact:true}).fill('Draf untuk uji ponsel.');
           await page.getByRole('button', { name: 'Simpan draf beranda' }).click();
           await page.getByRole('status').getByText('Draf tersimpan.').waitFor();

@@ -113,6 +113,8 @@ jobs:
         run: node scripts/run-check.mjs wasm-worker-build npm run build
       - name: Verify isolated D1 and browser workflows
         run: node scripts/run-check.mjs p0-acceptance npm run test:p0
+      - name: Verify portal roles and cross-shard receipts
+        run: npm run test:p0 -- --admin
       - name: Check deployment package without uploading
         run: |
           node scripts/run-check.mjs deployment-dry-run ./node_modules/.bin/wrangler deploy --dry-run \

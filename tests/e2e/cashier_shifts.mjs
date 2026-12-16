@@ -46,6 +46,7 @@ async function login(context, email) {
 try {
   const register = await browser.newContext({ viewport: { width: 900, height: 820 } });
   const cashier = await login(register, cashierEmail);
+  await cashier.locator('.desk-toggle').click();
   await cashier.getByTestId('tab-shifts').click();
   await cashier.getByTestId('shift-opening-cash').fill('20000');
   await cashier.getByTestId('shift-open').click();
@@ -60,6 +61,7 @@ try {
   await cashier.getByTestId('drawer-submit').click();
   await cashier.locator('[data-testid="shift-expected"]:text-is("Rp24.000")').waitFor();
 
+  await cashier.locator('.desk-toggle').click();
   await cashier.getByTestId('tab-sell').click();
   await cashier.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await register.setOffline(true);
@@ -74,6 +76,7 @@ try {
   await register.setOffline(false);
   await cashier.evaluate(() => window.dispatchEvent(new Event('online')));
   await cashier.getByTestId('outbox-pending-badge').waitFor({ state: 'hidden' });
+  await cashier.locator('.desk-toggle').click();
   await cashier.getByTestId('tab-shifts').click();
   await cashier.locator('[data-testid="shift-expected"]:text-is("Rp30.000")').waitFor();
   await cashier.getByLabel('Kas fisik saat tutup (Rp)').fill('29000');
@@ -82,6 +85,7 @@ try {
   assert.match(await cashier.getByTestId('shift-discrepancy').textContent(), /1\.000/);
 
   const supervisor = await login(await browser.newContext({ viewport: { width: 390, height: 844 } }), ownerEmail);
+  await supervisor.locator('.desk-toggle').click();
   await supervisor.getByTestId('tab-shifts').click();
   await supervisor.getByRole('button', { name: /Kasir Shift Browser.*Menunggu persetujuan/ }).click();
   await supervisor.getByLabel('Alasan persetujuan selisih').fill('Kas fisik diverifikasi ulang.');

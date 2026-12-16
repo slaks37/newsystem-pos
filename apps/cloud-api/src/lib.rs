@@ -84,15 +84,17 @@ fn console_response(html: String) -> Result<Response> {
     let nonce = URL_SAFE_NO_PAD.encode(
         karsa_security::random_bytes::<18>().map_err(|err| Error::RustError(err.to_string()))?,
     );
-    let mut response =
-        Response::from_html(html.replace("<script>", &format!("<script nonce=\"{nonce}\">")))?;
+    let mut response = Response::from_html(
+        html.replace("<style>", &format!("<style nonce=\"{nonce}\">"))
+            .replace("<script>", &format!("<script nonce=\"{nonce}\">")),
+    )?;
     let headers = response.headers_mut();
     headers.set("Cache-Control", "private, no-store")?;
     headers.set("X-Content-Type-Options", "nosniff")?;
     headers.set("Referrer-Policy", "no-referrer")?;
     headers.set("X-Robots-Tag", "noindex, nofollow")?;
     headers.set("Content-Security-Policy", &format!(
-        "default-src 'none'; script-src 'nonce-{nonce}'; style-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        "default-src 'none'; script-src 'nonce-{nonce}'; style-src 'self' 'nonce-{nonce}'; img-src 'self'; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     ))?;
     Ok(response)
 }
@@ -888,6 +890,14 @@ async fn handle_api_request(
             return json_response(200, &consoles::portal_access(actor.claims.role))
                 .map_err(ApiFailure::from);
         }
+        if method == &Method::Get && path == "/api/v1/platform/overview" {
+            let res = platform_api::get_platform_overview(env, &actor.claims).await?;
+            return json_response(200, &res).map_err(ApiFailure::from);
+        }
+        if method == &Method::Get && path == "/api/v1/platform/clients" {
+            let res = platform_api::clients(env, &actor.claims).await?;
+            return json_response(200, &res).map_err(ApiFailure::from);
+        }
         if partnership::review::is_route(path) {
             return partnership::review::handle(req, &db, env, &actor.claims, path, method).await;
         }
@@ -895,8 +905,16 @@ async fn handle_api_request(
             return growth_score::rules::handle(req, &db, &actor.claims, path, method).await;
         }
         let audit_keys = platform_api::AuditKeys::from_env(env, &secret)?;
-        return handle_platform_and_studio_api(req, &db, &actor.claims, &audit_keys, path, method)
-            .await;
+        return handle_platform_and_studio_api(
+            req,
+            env,
+            &db,
+            &actor.claims,
+            &audit_keys,
+            path,
+            method,
+        )
+        .await;
     }
 
     // ---- Authenticated WebSocket Upgrade (OutletCoordinator Durable Object) ----
@@ -1456,6 +1474,7 @@ async fn handle_api_request(
 
 async fn handle_platform_and_studio_api(
     req: &mut Request,
+    env: &Env,
     db: &D1Database,
     actor: &karsa_platform_intelligence::PlatformSessionClaims,
     audit_key: &platform_api::AuditKeys<'_>,
@@ -1471,10 +1490,6 @@ async fn handle_platform_and_studio_api(
                 .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
             let res = platform_auth::create_platform_user(db, actor, body).await?;
             json_response(201, &res).map_err(ApiFailure::from)
-        }
-        (&Method::Get, "/api/v1/platform/overview") => {
-            let res = platform_api::get_platform_overview(db, actor).await?;
-            json_response(200, &res).map_err(ApiFailure::from)
         }
         (&Method::Post, "/api/v1/platform/support/grants") => {
             let body: platform_api::CreateSupportGrantRequest = req
@@ -1528,10 +1543,21 @@ async fn handle_platform_and_studio_api(
                 }
             }
             let sale_id = p.strip_prefix("/api/v1/platform/transactions/");
-            let res =
-                platform_api::explore_merchant_transactions(db, actor, audit_key, filters, sale_id)
-                    .await?;
+            let res = platform_api::explore_merchant_transactions(
+                env, db, actor, audit_key, filters, sale_id,
+            )
+            .await?;
             json_response(200, &res).map_err(ApiFailure::from)
+        }
+        (&Method::Get, "/api/v1/platform/staff") => {
+            if actor.role != karsa_platform_intelligence::PlatformRole::PlatformOwner {
+                return Err(ApiFailure::forbidden(
+                    "Daftar staf hanya untuk pemilik platform",
+                ));
+            }
+            let staff = db.prepare("SELECT name, email, role, active, mfa_enrolled FROM platform_users ORDER BY name")
+                .all().await?.results::<serde_json::Value>()?;
+            json_response(200, &serde_json::json!({"staff":staff})).map_err(ApiFailure::from)
         }
         (&Method::Get, "/api/v1/platform/audit-logs") => {
             let res = platform_api::list_privileged_audit_logs(db, actor, audit_key).await?;
@@ -1542,7 +1568,7 @@ async fn handle_platform_and_studio_api(
             json_response(200, &res).map_err(ApiFailure::from)
         }
         (&Method::Get, "/api/v1/platform/intelligence/trends") => {
-            let res = platform_api::get_market_trends(db, actor).await?;
+            let res = platform_api::get_market_trends(env, actor).await?;
             json_response(200, &res).map_err(ApiFailure::from)
         }
 

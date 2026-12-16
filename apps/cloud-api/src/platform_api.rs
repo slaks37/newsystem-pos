@@ -179,7 +179,7 @@ async fn record_admin_data_access(
 // ============================================================================
 
 pub async fn get_platform_overview(
-    db: &D1Database,
+    env: &Env,
     actor: &PlatformSessionClaims,
 ) -> Result<serde_json::Value, ApiFailure> {
     if !actor.role.can_view_platform_overview() {
@@ -188,7 +188,7 @@ pub async fn get_platform_overview(
         ));
     }
 
-    #[derive(Deserialize)]
+    #[derive(Deserialize, Default)]
     struct Counts {
         total_merchants: i64,
         total_outlets: i64,
@@ -199,7 +199,10 @@ pub async fn get_platform_overview(
         active_mcp_connections: i64,
         published_content_items: i64,
     }
-    let c = db
+    let mut c = Counts::default();
+    for binding in crate::sharding::configured_shards(env) {
+        let db = crate::sharding::open_shard(env, &binding)?;
+        let part = db
         .prepare(
             "SELECT \
                 (SELECT COUNT(*) FROM merchants) AS total_merchants, \
@@ -215,6 +218,17 @@ pub async fn get_platform_overview(
         .await?
         .ok_or_else(|| ApiFailure::internal("Failed to compute platform overview"))?;
 
+        c.total_merchants += part.total_merchants;
+        c.total_outlets += part.total_outlets;
+        c.total_devices += part.total_devices;
+        c.accepted_transactions += part.accepted_transactions;
+        c.refunded_transactions += part.refunded_transactions;
+        c.merchant_gmv_idr += part.merchant_gmv_idr;
+        c.active_mcp_connections += part.active_mcp_connections;
+        if binding == crate::sharding::PRIMARY_SHARD {
+            c.published_content_items = part.published_content_items;
+        }
+    }
     Ok(serde_json::json!({
         "generated_at": now_utc_rfc3339(),
         "total_merchants": c.total_merchants,
@@ -440,6 +454,7 @@ fn normalize_timestamp(value: &str) -> Result<String, ApiFailure> {
 }
 
 pub async fn explore_merchant_transactions(
+    env: &Env,
     db: &D1Database,
     actor: &PlatformSessionClaims,
     audit_key: &AuditKeys<'_>,
@@ -485,7 +500,15 @@ pub async fn explore_merchant_transactions(
     } else {
         filters.limit.unwrap_or(25).clamp(1, 50)
     };
-    let mut rows = db.prepare("SELECT t.id, t.receipt_number, t.outlet_id, t.device_id, t.status,
+    // Authorization and signed audit logs stay on the control plane.
+    let binding = db
+        .prepare("SELECT shard_binding FROM tenant_shard_registry WHERE merchant_id = ?1")
+        .bind(&[d1_str(merchant_id)])?
+        .first::<String>(Some("shard_binding"))
+        .await?
+        .unwrap_or_else(|| crate::sharding::PRIMARY_SHARD.to_owned());
+    let sales_db = crate::sharding::open_shard(env, &binding)?;
+    let mut rows = sales_db.prepare("SELECT t.id, t.receipt_number, t.outlet_id, t.device_id, t.status,
         t.payment_method, t.payment_verification, t.grand_total_idr, t.subtotal_idr, t.discount_idr,
         t.tax_idr, t.was_offline, t.reconciliation_required, t.note, t.client_created_at, t.accepted_at,
         t.outlet_seq, u.email AS cashier_email,
@@ -519,21 +542,21 @@ pub async fn explore_merchant_transactions(
         let sale = rows.first().ok_or_else(|| {
             ApiFailure::not_found("Transaksi tidak ditemukan untuk lingkup akses ini")
         })?;
-        let detail = db.batch(vec![
-            db.prepare("SELECT product_id, sku, product_name, unit, quantity_milli, unit_price_idr,
+        let detail = sales_db.batch(vec![
+            sales_db.prepare("SELECT product_id, sku, product_name, unit, quantity_milli, unit_price_idr,
                 discount_idr, line_total_idr FROM sales_transaction_items
                 WHERE merchant_id = ?1 AND transaction_id = ?2 ORDER BY id")
                 .bind(&[d1_str(merchant_id), d1_str(sale_id)])?,
-            db.prepare("SELECT id, method, verification_state, amount_idr, created_at FROM payments
+            sales_db.prepare("SELECT id, method, verification_state, amount_idr, created_at FROM payments
                 WHERE merchant_id = ?1 AND outlet_id = ?2 AND transaction_id = ?3 ORDER BY created_at, id")
                 .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
-            db.prepare("SELECT id, movement_type, product_id, quantity_delta_milli, created_at
+            sales_db.prepare("SELECT id, movement_type, product_id, quantity_delta_milli, created_at
                 FROM inventory_movements WHERE merchant_id = ?1 AND outlet_id = ?2 AND reference_id = ?3 ORDER BY created_at, id")
                 .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
-            db.prepare("SELECT id, entry_type, reference_id, created_at FROM journal_entries
+            sales_db.prepare("SELECT id, entry_type, reference_id, created_at FROM journal_entries
                 WHERE merchant_id = ?1 AND outlet_id = ?2 AND reference_id = ?3 ORDER BY created_at, id")
                 .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
-            db.prepare("SELECT id, severity, category, status, created_at FROM risk_incidents
+            sales_db.prepare("SELECT id, severity, category, status, created_at FROM risk_incidents
                 WHERE merchant_id = ?1 AND outlet_id = ?2 AND reference_id = ?3 ORDER BY created_at, id")
                 .bind(&[d1_str(merchant_id), d1_str(&sale.outlet_id), d1_str(sale_id)])?,
         ]).await?;
@@ -795,7 +818,7 @@ async fn load_eligible_samples(db: &D1Database) -> Result<Vec<EligibleSaleSample
 }
 
 pub async fn get_market_trends(
-    db: &D1Database,
+    env: &Env,
     actor: &PlatformSessionClaims,
 ) -> Result<MarketIntelligenceSummary, ApiFailure> {
     if !actor.role.can_view_market_intelligence() {
@@ -803,7 +826,11 @@ pub async fn get_market_trends(
             "Peran Anda tidak memiliki akses ke Market Intelligence",
         ));
     }
-    let samples = load_eligible_samples(db).await?;
+    let mut samples = Vec::new();
+    for binding in crate::sharding::configured_shards(env) {
+        let shard = crate::sharding::open_shard(env, &binding)?;
+        samples.extend(load_eligible_samples(&shard).await?);
+    }
     Ok(aggregate_market_sales(
         &samples,
         DEFAULT_MIN_COHORT_MERCHANTS,
@@ -831,4 +858,45 @@ pub async fn get_sector_benchmark_for_merchant(
         &samples,
         DEFAULT_MIN_COHORT_MERCHANTS,
     ))
+}
+
+pub fn can_list_clients(role: PlatformRole) -> bool {
+    matches!(
+        role,
+        PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin
+    )
+}
+
+pub async fn clients(
+    env: &Env,
+    actor: &PlatformSessionClaims,
+) -> Result<serde_json::Value, ApiFailure> {
+    if !can_list_clients(actor.role) {
+        return Err(ApiFailure::forbidden(
+            "Direktori klien hanya untuk pemilik dan admin platform",
+        ));
+    }
+    #[derive(Serialize, Deserialize)]
+    struct Client {
+        id: String,
+        name: String,
+        sector: String,
+        created_at: String,
+        outlets: i64,
+        devices: i64,
+        primary: i64,
+    }
+    let mut rows = Vec::new();
+    for binding in crate::sharding::configured_shards(env) {
+        let db = crate::sharding::open_shard(env, &binding)?;
+        let result = db.prepare("SELECT m.id, m.name, m.sector, m.created_at,
+            (SELECT COUNT(*) FROM outlets o WHERE o.merchant_id=m.id) AS outlets,
+            (SELECT COUNT(*) FROM devices d WHERE d.merchant_id=m.id AND d.revoked_at IS NULL) AS devices,
+            ?1 AS [primary] FROM merchants m")
+            .bind(&[JsValue::from_f64(if binding == crate::sharding::PRIMARY_SHARD {1.0} else {0.0})])?
+            .all().await?;
+        rows.extend(result.results::<Client>()?);
+    }
+    rows.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    Ok(serde_json::json!({"clients": rows}))
 }

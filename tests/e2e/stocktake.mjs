@@ -37,6 +37,7 @@ try {
   await page.getByTestId('input-device-name').fill('Chrome stok');
   await page.getByTestId('btn-auth-submit').click();
   await page.getByTestId('product-card-OPN-A').waitFor();
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-stocktake').click();
   await page.getByLabel(/OPN-A · Produk/).check();
   await page.getByLabel(/OPN-B · Produk/).check();
@@ -51,6 +52,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-testid="stocktake-apply"]')?.disabled);
   await page.getByTestId('stocktake-apply').click();
   await page.locator('[data-testid="stocktake-status"]:text-is("Diterapkan")').waitFor();
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-sell').click();
   await page.waitForFunction(() => document.querySelector('[data-testid="product-stock-OPN-A"]')?.textContent.includes('Stok: 2,5'));
   assert.match(await page.getByTestId('product-stock-OPN-B').textContent(), /Stok: 7/);

@@ -35,6 +35,28 @@ const merchant = await registerMerchantFixture(apiFixture(request), 'Merchant QA
 assert.equal((await api('GET', '/api/v1/platform/console/access', merchant.token)).status, 401);
 assert.equal((await api('GET', '/api/v1/auth/me', ownerSession.token)).status, 401);
 
+if (process.env.KARSA_TEST_SHARDS === '1') {
+  await registerMerchantFixture(apiFixture(request), 'Kedai Teratai');
+  const other = await registerMerchantFixture(apiFixture(request), 'Toko Nusantara');
+  const product = await api('POST','/api/v1/catalog/products',other.token,{
+    idempotency_key:randomUUID(),sku:'QA',name:'Produk QA',category:'Minuman',unit:'pcs',
+    price_idr:25000,cost_idr:12000,opening_stock_milli:10000,min_stock_milli:0,
+  });
+  assert.equal(product.status,201);
+  const sale = await api('POST','/api/v1/sync/push',other.token,{
+    transaction_id:randomUUID(),idempotency_key:randomUUID(),client_created_at:new Date().toISOString(),
+    was_offline:false,items:[{product_id:product.json.product.id,quantity_milli:2000,discount_idr:0}],
+    tax_bps:0,order_discount_idr:0,cash_tendered_idr:50000,
+  });
+  assert.equal(sale.status,201);
+  const {clients} = (await api('GET','/api/v1/platform/clients',ownerSession.token)).json;
+  assert.ok(clients.some(client => !client.primary && client.name === 'Toko Nusantara'));
+  const overview = (await api('GET','/api/v1/platform/overview',ownerSession.token)).json;
+  assert.equal(overview.total_merchants,clients.length);
+  assert.equal(overview.total_devices,clients.reduce((sum,c) => sum+c.devices,0));
+  assert.equal(overview.total_outlets,clients.reduce((sum,c) => sum+c.outlets,0));
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
@@ -59,11 +81,64 @@ try {
 
   await login(owner, ownerSession.seed, '/admin');
   await page.waitForFunction(() => document.querySelector('#overview-json').textContent.length > 0);
+  await page.locator('#recent .client-row').first().waitFor();
+  assert.equal((await api('GET','/api/v1/platform/clients',writerSession.token)).status,403);
+  assert.equal((await api('GET','/api/v1/platform/clients',merchant.token)).status,401);
+  assert.equal(await page.locator('[data-portal-section]:visible').count(),9);
+  assert.equal((await api('GET','/api/v1/platform/staff',writerSession.token)).status,403);
+  assert.equal((await api('GET','/api/v1/platform/audit-logs',writerSession.token)).status,403);
+  if (process.env.PORTAL_SCREENSHOT) {
+    await page.setViewportSize({width:1366,height:900});
+    await page.screenshot({path:process.env.PORTAL_SCREENSHOT,fullPage:true});
+    await page.setViewportSize({width:390,height:844});
+  }
+  await page.getByRole('link', {name:'Klien',exact:true}).click();
+  await page.locator('#search-client').fill('Tidak ditemukan');
+  assert.equal(await page.locator('#client-list .client-row').count(),0);
+  await page.locator('#search-client').fill('Merchant QA');
+  await page.locator('#client-list button').first().click();
+  await page.locator('#exp-purpose').waitFor();
+  assert.ok(await page.locator('#exp-merchant-id').inputValue());
+  await page.locator('#exp-purpose').fill('Pemeriksaan transaksi lokal');
+  await page.locator('#btn-explore-tx').click();
+  await page.getByText('Belum ada transaksi yang sesuai.').waitFor();
+  if (process.env.KARSA_TEST_SHARDS === '1') {
+    await page.getByRole('link',{name:'Klien',exact:true}).click();
+    await page.locator('#search-client').fill('Toko Nusantara');
+    await page.locator('#client-list button').click();
+    await page.locator('#exp-purpose').fill('Periksa penjualan lintas database');
+    await page.locator('#btn-explore-tx').click();
+    await page.locator('#explorer-results button').click();
+    await page.locator('#explorer-summary').getByText('Total Rp 50.000',{exact:true}).waitFor();
+  }
+  await page.getByRole('link',{name:'Log audit'}).click();
+  await page.locator('#audit-list').getByText('Terverifikasi').first().waitFor();
+  await page.getByRole('link',{name:'Tren pasar'}).click();
+  await page.locator('#btn-load-trends').click();
+  await page.locator('#trends-summary p').waitFor();
+  await page.getByRole('link',{name:'Aturan skor'}).click();
+  await page.locator('#growth-rule-console').waitFor();
+  await page.getByRole('link',{name:'Tim & akses'}).click();
+  await page.locator('#staff-list').getByText(/Penulis QA/).waitFor();
+  await page.locator('#staff-role').selectOption('content_writer');
+  assert.match(await page.locator('#role-description').textContent(),/draf/);
+  const staff = staffCredentials('tester');
+  await page.locator('#staff-form [name=name]').fill('Staf QA');
+  await page.locator('#staff-form [name=email]').fill(staff.email);
+  await page.locator('#staff-form [name=password]').fill(staff.password);
+  await page.getByRole('button',{name:'Buat akun staf'}).click();
+  await page.locator('#clear-code').waitFor();
+  await page.locator('#clear-code').click();
+  assert.equal(await page.locator('#staff-result').textContent(),'');
   await page.getByRole('link', {name: 'CMS & Blog'}).click();
   await page.locator('#portal-cms').waitFor({state: 'visible'});
+  await page.getByRole('button',{name:'Beranda',exact:true}).click();
+  await page.locator('#homepage-editor-title').waitFor();
+  await page.getByRole('button',{name:'Panduan skor',exact:true}).click();
+  await page.locator('#growth-guide-heading').waitFor();
   await page.getByRole('link', {name: 'Kemitraan', exact: true}).click();
   await page.locator('#portal-kemitraan').waitFor({state: 'visible'});
-  await page.getByRole('link', {name: 'Platform', exact: true}).click();
+  await page.getByRole('link', {name: 'Ringkasan', exact: true}).click();
   await page.locator('#portal-platform').waitFor({state: 'visible'});
   assert.equal(logins, 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -74,10 +149,13 @@ try {
   await login(writer, writerSession.seed, '/studio');
   await page.locator('#portal-cms').waitFor({state: 'visible'});
   assert.equal(new URL(page.url()).hash, '#cms');
-  assert.equal(await page.getByRole('link', {name: 'Platform', exact: true}).count(), 0);
+  assert.equal(await page.getByRole('link', {name: 'Ringkasan', exact: true}).count(), 0);
   assert.equal(await page.getByRole('link', {name: 'Kemitraan', exact: true}).count(), 0);
+  await page.evaluate(() => location.hash = 'clients');
+  await page.waitForFunction(() => location.hash === '#cms');
+  assert.equal(await page.locator('#portal-clients').isVisible(),false);
   assert.deepEqual(errors, []);
-  console.log('PASS one MFA login, three modules, CMS-only role, merchant isolation, mobile layout and logout');
+  console.log('PASS MFA, dashboard, client search, transaction lookup, staff provisioning, CMS tabs, role isolation, mobile layout and logout');
 } finally {
   await browser.close();
 }

@@ -52,6 +52,7 @@ pub fn render_platform_console() -> String {
             "/* GROWTH_RULE_EDITOR */",
             include_str!("console/growth-rule-editor.js"),
         )
+        .replace("/* PORTAL_CSS */", include_str!("console/portal.css"))
         .replace("/* PORTAL */", include_str!("console/portal.js"))
 }
 
@@ -114,7 +115,11 @@ pub fn portal_access(role: PlatformRole) -> serde_json::Value {
     let trends = role.can_view_market_intelligence();
     let score_rules = crate::growth_score::rules::can_manage(role);
     serde_json::json!({
-        "platform": overview || transactions || trends || score_rules,
+        "platform": overview,
+        "clients": crate::platform_api::can_list_clients(role),
+        "team": matches!(role, PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin),
+        "staff": role == PlatformRole::PlatformOwner,
+        "audit": matches!(role, PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin | PlatformRole::SecurityAnalyst),
         "cms": role.is_marketing_role(),
         "kemitraan": crate::partnership::review::can_review(role),
         "overview": overview,

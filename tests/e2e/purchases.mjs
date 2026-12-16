@@ -46,6 +46,7 @@ try {
   await page.getByTestId('input-password').fill(password);
   await page.getByTestId('input-device-name').fill('Chrome Pembelian');
   await page.getByTestId('btn-auth-submit').click();
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-purchases').click();
   await page.getByTestId('purchase-supplier').selectOption((await supplier.json()).id);
   await page.getByLabel('Catatan pesanan').fill('Restok kertas');

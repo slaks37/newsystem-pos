@@ -47,6 +47,7 @@ try {
   await page.getByTestId('input-password').fill(password);
   await page.getByTestId('input-device-name').fill('Chrome Toko Bangunan');
   await page.getByTestId('btn-auth-submit').click();
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-catalog').click();
   await page.getByText('Impor katalog, menu, atau layanan', { exact: true }).click();
   const csv = page.getByLabel('Data CSV', { exact: true });
@@ -164,6 +165,7 @@ try {
   assert.equal(importedDriveItems.length, 2);
   assert.ok(importedDriveItems.every(item => item.price_idr === 25000));
 
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-purchases').click();
   await page.getByTestId('purchase-supplier').selectOption(supplier.id);
   await page.getByText('Hubungkan kode barang pemasok', { exact: true }).click();
@@ -187,6 +189,7 @@ try {
   await page.getByRole('checkbox', { name: 'Jatuh tempo pemasok' }).check();
   await page.getByRole('button', { name: /Jatuh tempo 2026-12-29/ }).waitFor();
 
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-customers').click();
   await page.getByLabel('Nama pelanggan', { exact: true }).fill('Pelanggan Toko');
   await page.getByLabel('Telepon', { exact: true }).fill('0812345678');

@@ -38,7 +38,14 @@ fi
 
 CI=true ./node_modules/.bin/wrangler d1 migrations apply karsa-os-db --local \
   --config infrastructure/cloudflare/wrangler.jsonc --persist-to "$KARSA_LOCAL_D1"
+if [[ "${1:-}" == "--admin" ]]; then
+  export KARSA_TEST_SHARDS=1 KARSA_TEST_SHARD_MAX_TENANTS=2
+fi
 node scripts/local-worker-config.mjs
+if [[ "${1:-}" == "--admin" ]]; then
+  CI=true ./node_modules/.bin/wrangler d1 migrations apply DB_SHARD_1 --local \
+    --config infrastructure/cloudflare/wrangler.local.json --persist-to "$KARSA_LOCAL_D1"
+fi
 CI=true ./node_modules/.bin/wrangler dev --local --test-scheduled --config infrastructure/cloudflare/wrangler.local.json \
   --port "$PORT" --var APP_ENV:development --persist-to "$KARSA_LOCAL_D1" \
   --env-file "$TEST_DIR/worker.env" > "$TEST_DIR/wrangler.log" 2>&1 &
@@ -49,6 +56,11 @@ for _ in {1..40}; do
   sleep 0.5
 done
 curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
+
+if [[ "${1:-}" == "--admin" ]]; then
+  node scripts/run-check.mjs admin-portal node tests/e2e/admin_portal.mjs
+  exit 0
+fi
 
 node scripts/run-check.mjs cinematic-journey node tests/e2e/cinematic_journey.mjs
 node scripts/run-check.mjs growth-public-browser node tests/e2e/growth_public.mjs

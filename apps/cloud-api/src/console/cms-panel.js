@@ -16,11 +16,18 @@ async function loadContent() {
       node('div', item.title + ' · ' + item.status, 'font-semibold'),
       node('div', '/' + (item.content_type === 'BUSINESS_NEWS' ? 'news' : 'blog') + '/' + item.slug + ' · v' + item.version + ' · ' + item.author_name, 'text-xs text-slate-500'),
     );
-    const actions = node('div', '', 'flex gap-1.5 text-xs');
+    const actions = node('div', '', 'flex flex-wrap gap-1.5 text-xs');
     for (const [target_status, label] of [
       ['IN_REVIEW', 'Ajukan tinjauan'], ['APPROVED', 'Setujui'],
       ['PUBLISHED', 'Terbitkan'], ['UNPUBLISHED', 'Tarik dari publikasi'],
     ]) {
+      const allowed = {
+        IN_REVIEW: homepageCanEdit() && ['DRAFT','REVISION_REQUIRED'].includes(item.status),
+        APPROVED: homepageCanReview() && item.status === 'IN_REVIEW',
+        PUBLISHED: homepageCanPublish() && ['APPROVED','SCHEDULED'].includes(item.status),
+        UNPUBLISHED: homepageCanPublish() && item.status === 'PUBLISHED',
+      };
+      if (!allowed[target_status]) continue;
       const button = node('button', label, 'rounded border px-2 py-1');
       button.type = 'button';
       button.addEventListener('click', async () => {
@@ -39,6 +46,8 @@ async function loadContent() {
 /* HOMEPAGE_EDITOR */
 /* GROWTH_GUIDE */
 async function loadEditorial(session) {
+  homepageRole = session.role;
+  byId('draft-form').closest('section').hidden = !homepageCanEdit();
   await Promise.all([loadContent(), loadHomepage(session.role), loadGrowthGuide(session.role)]);
 }
 document.getElementById('draft-form').addEventListener('submit', async (e) => {
@@ -57,3 +66,14 @@ document.getElementById('draft-form').addEventListener('submit', async (e) => {
   } catch (err) { alert(err.message); }
 });
 document.getElementById('btn-refresh-content').addEventListener('click', loadContent);
+
+const editors = document.querySelectorAll('#portal-cms > [data-editor]');
+const editorButtons = document.querySelectorAll('#cms-menu button');
+editorButtons.forEach((button,index) => {
+  button.onclick = () => {
+    editors.forEach((editor,i) => {
+      editor.hidden = i !== index;
+      editorButtons[i].setAttribute('aria-pressed',String(i === index));
+    });
+  };
+});
