@@ -137,8 +137,8 @@ try {
   }, {times: 1});
   await dialog.getByText('Verifikasi', {exact:true}).click();
   await dialog.waitFor({state:'hidden'});
-  assert.equal(await page.locator('#step-up-code').inputValue(), '');
   await page.locator('#audit-list').getByText('Terverifikasi').first().waitFor();
+  assert.equal(await page.locator('#step-up-code').inputValue(), '');
   await page.getByRole('link',{name:'Tren pasar'}).click();
   await page.locator('#btn-load-trends').click();
   await page.locator('#trends-summary p').waitFor();
