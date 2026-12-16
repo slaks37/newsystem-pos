@@ -887,6 +887,11 @@ async fn handle_api_request(
             _ => {}
         }
 
+        // Wildcard proxies may append a slash to the collection. Keep RBAC and dispatch aligned.
+        let path = match path {
+            "/api/v1/content/" if matches!(method, &Method::Get | &Method::Post) => "/api/v1/content",
+            _ => path,
+        };
         actor.authorize_route(path, method.clone())?;
         if method == &Method::Get && path == "/api/v1/platform/console/access" {
             return json_response(200, &consoles::portal_access(actor.claims.role))

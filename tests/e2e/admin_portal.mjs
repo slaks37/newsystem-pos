@@ -27,6 +27,11 @@ const owner = staffCredentials('owner');
 const invite = await api('POST', '/api/v1/platform/auth/bootstrap', bootstrapSecret, {...owner, name: 'Platform Owner QA'});
 assert.equal(invite.status, 201);
 const ownerSession = await enrollPlatform(api, owner, invite.json.enrollment_code);
+for (const path of ['/api/v1/content', '/api/v1/content/']) {
+  assert.equal((await api('GET', path, ownerSession.token)).status, 200);
+  assert.equal((await api('GET', path)).status, 401);
+  assert.equal((await api('POST', path, ownerSession.token, {})).status, 400);
+}
 const writer = staffCredentials('writer');
 const writerInvite = await api('POST', '/api/v1/platform/auth/users', ownerSession.token, {...writer, name: 'Penulis QA', role: 'content_writer'});
 assert.equal(writerInvite.status, 201);
