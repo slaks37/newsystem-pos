@@ -10,7 +10,7 @@
     "build": "npm run build:web && npm run build:worker",
     "db:migrate:local": "CI=true wrangler d1 migrations apply DB --local --config infrastructure/cloudflare/wrangler.jsonc",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote --config infrastructure/cloudflare/wrangler.jsonc",
-    "deploy": "node scripts/deploy-production.mjs",
+    "deploy": "wrangler deploy --config infrastructure/cloudflare/wrangler.jsonc",
     "dev": "node scripts/local-worker-config.mjs && wrangler dev --config infrastructure/cloudflare/wrangler.local.json --port 8797 --local --var APP_ENV:development",
     "test:rust": "cargo test --locked --workspace --exclude newsystem-pos-web --exclude newsystem-pos-cloud-api --exclude newsystem-pos-storage-indexeddb",
     "test:integration": "node tests/integration/phase1_multidevice.mjs",
