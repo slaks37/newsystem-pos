@@ -8,7 +8,9 @@
 | Staging | `newsystem-pos-staging` | `newsystem-pos-staging-db` | [Staging](https://staging-pos.newsystem.space) |
 | Integration sandbox | `newsystem-pos-sandbox` | `newsystem-pos-sandbox-db` | [Integration sandbox](https://sandbox-pos.newsystem.space) |
 | Salinan pemulihan QA | Tanpa Worker | `newsystem-pos-qa-restore-db` | Akses operator D1 |
-| Produksi | Lihat `name` di `wrangler.jsonc` | Binding `DB` dan `DB_SHARD_1` sampai `DB_SHARD_4` | [Produksi](https://pos.newsystem.space) |
+| Produksi | Worker yang terhubung ke `origin-pos.newsystem.space` | Binding `DB` dan `DB_SHARD_1` sampai `DB_SHARD_4` | [Produksi](https://pos.newsystem.space) |
+
+Gunakan `npm run deploy -- --dry-run` untuk memeriksa target produksi tanpa mengunggah. Saat merilis, `npm run deploy` mencari Worker aktif melalui domain produksi di akun yang dikunci di konfigurasi. Cara ini mempertahankan rahasia dan Durable Objects pada layanan yang sama. Nama di konfigurasi lokal digunakan untuk build. D1 menggunakan UUID tetap.
 
 Binding, rahasia, lingkungan dan Durable Objects staging dan sandbox dipisahkan. Nama dan UUID D1 QA dikunci di `infrastructure/cloudflare/qa-targets.json`; skrip juga mencocokkan identitas D1 di Cloudflare. Semua permintaan QA menggunakan TLS dan autentikasi header operator atau cookie browser khusus host. Assets ikut melalui gate QA. Sandbox menerima callback hanya untuk fixture yang aktif dan lulus verifikasi tanda tangan. Worker QA menutup crawler dan menggunakan respons tanpa cache HTTP. Staging membatasi webhook outbound ke origin sandbox.
 

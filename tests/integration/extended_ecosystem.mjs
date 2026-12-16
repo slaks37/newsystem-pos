@@ -799,7 +799,7 @@ async function main() {
         await page.getByRole('button', { name: 'Masuk', exact: true }).click();
         await page.locator('#content-list').getByText(title, { exact: false }).waitFor();
         assert.equal(await page.locator('#content-list strong').count(), 0);
-        assert.equal(await page.evaluate(() => sessionStorage.getItem('karsa_studio_token')), null);
+        assert.equal(await page.evaluate(() => sessionStorage.length), 0);
         if (!hosted) {
           await page.getByRole('button',{name:'Beranda',exact:true}).click();
           await page.getByLabel('Judul bab',{exact:true}).fill('Draf untuk uji ponsel.');

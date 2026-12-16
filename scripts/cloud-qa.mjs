@@ -23,7 +23,7 @@ function run() {
   const productionDb = source.d1_databases[0];
   if (new Set(names.map(entry => entry.database_id)).size !== names.length
       || new Set([...names.map(entry => entry.platform_rate_namespace), source.ratelimits[0].namespace_id]).size !== names.length + 1
-      || target.database_id === productionDb.database_id || target.database_name === productionDb.database_name
+      || source.d1_databases.some(db => target.database_id === db.database_id)
       || target.worker !== `newsystem-pos-${environment}` || target.worker === source.name
       || target.host !== `${environment}-pos.newsystem.space`
       || !/^[0-9a-f-]{36}$/.test(target.database_id)) {

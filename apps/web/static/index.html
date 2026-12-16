@@ -26,7 +26,11 @@
   <script defer src="/site/drive-import.js"></script>
   <script type="module">
     import init from '/pkg/newsystem_pos_web.js';
-    init('/pkg/newsystem_pos_web_bg.wasm').catch((err) => {
+    import { selectDatabase } from '/site/pos-storage.js';
+    selectDatabase().then(name => {
+      globalThis.newSystemPosDatabase = () => name;
+      return init('/pkg/newsystem_pos_web_bg.wasm');
+    }).catch((err) => {
       console.error('Failed to initialize New System POS WASM:', err);
       const root = document.getElementById('newsystem-pos-root');
       if (root) {

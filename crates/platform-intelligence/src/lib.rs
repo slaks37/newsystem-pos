@@ -179,27 +179,18 @@ pub fn verify_platform_token(
         .decode(sig_b64)
         .map_err(|_| PlatformError::InvalidToken)?;
     let mut mac = HmacSha256::new_from_slice(secret).map_err(|_| PlatformError::InvalidToken)?;
-    // Accept previously issued sessions until their original expiration.
-    let mut legacy_mac = mac.clone();
     mac.update(b"NEWSYSTEM_POS_PLATFORM_ADMIN_V1:");
     mac.update(payload_b64.as_bytes());
-    let domain = if constant_time_eq(&provided_sig, &mac.finalize().into_bytes()) {
-        "newsystem_pos_platform_admin"
-    } else {
-        legacy_mac.update(b"KARSA_PLATFORM_ADMIN_V1:");
-        legacy_mac.update(payload_b64.as_bytes());
-        if !constant_time_eq(&provided_sig, &legacy_mac.finalize().into_bytes()) {
-            return Err(PlatformError::InvalidToken);
-        }
-        "karsa_platform_admin"
-    };
+    if !constant_time_eq(&provided_sig, &mac.finalize().into_bytes()) {
+        return Err(PlatformError::InvalidToken);
+    }
 
     let bytes = URL_SAFE_NO_PAD
         .decode(payload_b64)
         .map_err(|_| PlatformError::InvalidToken)?;
     let claims: PlatformSessionClaims =
         serde_json::from_slice(&bytes).map_err(|_| PlatformError::InvalidToken)?;
-    if claims.domain != domain {
+    if claims.domain != "newsystem_pos_platform_admin" {
         return Err(PlatformError::InvalidToken);
     }
     if claims.exp <= now_unix_secs {
@@ -608,19 +599,10 @@ mod tests {
             verify_platform_token(&tok, b"platform-secret-32-bytes-key!!", 200).unwrap(),
             claims
         );
-        let mut previous = claims.clone();
-        previous.domain = "karsa_platform_admin".into();
         let secret = b"platform-secret-32-bytes-key!!";
-        let payload = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&previous).unwrap());
-        let mut mac = HmacSha256::new_from_slice(secret).unwrap();
-        mac.update(b"KARSA_PLATFORM_ADMIN_V1:");
-        mac.update(payload.as_bytes());
-        let old = format!(
-            "kpa.{payload}.{}",
-            URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
-        );
-        assert_eq!(verify_platform_token(&old, secret, 200).unwrap(), previous);
-        assert!(verify_platform_token(&old, secret, 500).is_err());
+        assert!(verify_platform_token(&tok, secret, 500).is_err());
+        let mut previous = claims.clone();
+        previous.domain = "merchant".into();
         let mismatched = sign_platform_token(&previous, secret).unwrap();
         assert!(verify_platform_token(&mismatched, secret, 200).is_err());
         assert_eq!(mask_email("budi.santoso@usaha.id"), "bu***@usaha.id");

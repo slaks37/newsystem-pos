@@ -48,7 +48,7 @@ for (const db of dbs) {
   if (persistTo && mode === '--local') {
     cmdArgs.push('--persist-to', persistTo);
   }
-  console.log(`\n==> Applying migrations to ${db.binding} (${db.database_name}) [${mode}]`);
+  console.log(`\n==> Applying migrations to ${db.binding} [${mode}]`);
   execFileSync(wranglerBin, cmdArgs, {
     cwd: root,
     stdio: 'inherit',

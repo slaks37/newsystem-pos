@@ -28,8 +28,12 @@ mod wasm_impl {
     use serde::{de::DeserializeOwned, Serialize};
     use wasm_bindgen::JsValue;
 
-    // Persistent storage identity. Renaming this would disconnect unsynced sales and held carts.
-    const DB_NAME: &str = "karsa_os_local_v1";
+    #[wasm_bindgen::prelude::wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = newSystemPosDatabase, js_namespace = globalThis)]
+        fn database_name() -> String;
+    }
+
     const DB_VERSION: u32 = 1;
     const STORE_META: &str = "kv_meta";
     const STORE_PRODUCTS: &str = "products";
@@ -53,7 +57,7 @@ mod wasm_impl {
             // Best-effort request for persistent browser storage (non-blocking)
             request_persistent_storage_best_effort();
 
-            let db = Rexie::builder(DB_NAME)
+            let db = Rexie::builder(&database_name())
                 .version(DB_VERSION)
                 .add_object_store(ObjectStore::new(STORE_META))
                 .add_object_store(ObjectStore::new(STORE_PRODUCTS))

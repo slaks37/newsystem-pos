@@ -39,6 +39,19 @@ async function main() {
   pageB.on("pageerror", (e) => consoleErrors.push(`B: ${e.message}`));
 
   try {
+    if (proxy) {
+      await pageA.goto(BASE_URL + '/robots.txt');
+      await pageA.evaluate(() => new Promise((resolve, reject) => {
+        const open = indexedDB.open('fixture_os_local_v1', 1);
+        open.onupgradeneeded = () => {
+          for (const store of ['kv_meta','products','tx_outbox','transactions','applied_events']) {
+            open.result.createObjectStore(store);
+          }
+        };
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => { open.result.close(); resolve(); };
+      }));
+    }
     // 1. Device A opens New System POS Leptos WASM app (/app) & registers merchant outlet
     console.log("  [1/7] Device A loads Leptos WASM app and registers merchant...");
     await pageA.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
@@ -104,6 +117,11 @@ async function main() {
     await pageB.waitForSelector('[data-testid="product-stock-KOPI-E2E"]', { timeout: 15000 });
     assert.match(await pageB.textContent('[data-testid="product-stock-KOPI-E2E"]'), /Stok: 10/);
 
+    if (proxy) {
+      const names = () => indexedDB.databases().then(rows => rows.map(row => row.name));
+      assert.deepEqual(await pageA.evaluate(names), ['fixture_os_local_v1']);
+      assert.deepEqual(await pageB.evaluate(names), ['newsystem_pos_local_v1']);
+    }
     // 4. Device A completes an ONLINE cash sale (2 x KOPI-E2E = Rp50.000) -> Device B updates LIVE!
     console.log("  [4/7] Device A completes online cash sale (2x) -> Device B receives live WS update...");
     await pageA.click('[data-testid="product-card-KOPI-E2E"]');
@@ -186,12 +204,12 @@ async function main() {
       });
       await pageA.waitForFunction(async () => {
         const names = await caches.keys();
-        return names.includes('new-system-pos-shell-v9') && !names.includes('new-system-pos-shell-v3');
+        return names.includes('new-system-pos-shell-v10') && !names.includes('new-system-pos-shell-v3');
       });
       await pageA.reload({ waitUntil: 'domcontentloaded' });
       await pageA.getByTestId('outbox-pending-badge').waitFor();
       assert.match(await pageA.getByTestId('outbox-pending-badge').textContent(), /1 menunggu sync/);
-      console.log('        Service Worker v3-to-v9 update retained the IndexedDB queue.');
+      console.log('        Service Worker v3-to-v10 update retained the IndexedDB queue.');
     }
     await pageA.unroute('**/api/v1/sync/push');
     await pageA.evaluate(() => window.dispatchEvent(new Event("online")));
