@@ -820,6 +820,19 @@ async fn handle_api_request(
 
     // ---- Authenticated WebSocket Upgrade (OutletCoordinator Durable Object) ----
     if method == &Method::Get && path == "/api/v1/realtime/ws" {
+        let is_ws_upgrade = req
+            .headers()
+            .get("Upgrade")
+            .ok()
+            .flatten()
+            .is_some_and(|v| v.eq_ignore_ascii_case("websocket"));
+        if !is_ws_upgrade {
+            return Err(ApiFailure {
+                status: 426,
+                code: "WEBSOCKET_UPGRADE_REQUIRED",
+                message: "Koneksi WebSocket memerlukan header Upgrade: websocket".into(),
+            });
+        }
         let claims = authenticate_merchant(req, env, &db, true).await?;
         if let Ok(url) = req.url() {
             for (k, v) in url.query_pairs() {

@@ -55,6 +55,23 @@ thread_local! {
     static ACTIVE_WS: RefCell<Option<web_sys::WebSocket>> = const { RefCell::new(None) };
     static SYNC_IN_FLIGHT: RefCell<bool> = const { RefCell::new(false) };
     static LAST_CLOUD_REFRESH_MS: RefCell<f64> = const { RefCell::new(0.0) };
+    static WS_CONSECUTIVE_FAILS: RefCell<u32> = const { RefCell::new(0) };
+    static WS_NEXT_RETRY_MS: RefCell<f64> = const { RefCell::new(0.0) };
+    static WS_DISABLED_BY_PROXY: RefCell<bool> = const { RefCell::new(false) };
+    static LAST_POLL_MS: RefCell<f64> = const { RefCell::new(0.0) };
+}
+
+fn reset_ws_backoff() {
+    WS_CONSECUTIVE_FAILS.with(|c| *c.borrow_mut() = 0);
+    WS_NEXT_RETRY_MS.with(|c| *c.borrow_mut() = 0.0);
+    WS_DISABLED_BY_PROXY.with(|c| *c.borrow_mut() = false);
+}
+
+fn page_is_visible() -> bool {
+    web_sys::window()
+        .and_then(|w| w.document())
+        .map(|d| !d.hidden())
+        .unwrap_or(true)
 }
 
 impl ActiveTab {
@@ -570,11 +587,18 @@ fn open_realtime_ws(state: AppState, auth: AuthContextDto) {
         state.sync_mode.set(SyncOperatingMode::Offline);
         return;
     }
+    if WS_DISABLED_BY_PROXY.with(|c| *c.borrow()) {
+        return;
+    }
 
     let url = api::ws_url_for_token(&auth.token);
     let Ok(ws) = web_sys::WebSocket::new(&url) else {
         return;
     };
+
+    let opened = std::rc::Rc::new(std::cell::Cell::new(false));
+    let opened_onopen = opened.clone();
+    let opened_onclose = opened;
 
     let auth_msg = auth.clone();
     let onmessage = Closure::<dyn FnMut(web_sys::MessageEvent)>::wrap(Box::new(
@@ -609,6 +633,8 @@ fn open_realtime_ws(state: AppState, auth: AuthContextDto) {
 
     let auth_open = auth.clone();
     let onopen = Closure::<dyn FnMut(web_sys::Event)>::wrap(Box::new(move |_| {
+        opened_onopen.set(true);
+        reset_ws_backoff();
         state.ws_connected.set(true);
         state.sync_mode.set(SyncOperatingMode::CloudConnected);
         flush_outbox(state);
@@ -624,6 +650,30 @@ fn open_realtime_ws(state: AppState, auth: AuthContextDto) {
         state.ws_connected.set(false);
         if !browser_is_online() {
             state.sync_mode.set(SyncOperatingMode::Offline);
+            return;
+        }
+        if !opened_onclose.get() {
+            let fails = WS_CONSECUTIVE_FAILS.with(|c| {
+                let mut v = c.borrow_mut();
+                *v = v.saturating_add(1);
+                *v
+            });
+            // If HTTP API is already connected but WS handshake fails 3x in a row,
+            // an edge reverse proxy (e.g. Vercel HTTP rewrite) does not support WS upgrades.
+            // Stop retrying WS and fall back to lightweight visible-tab cursor polling.
+            if fails >= 3 && state.sync_mode.get_untracked() == SyncOperatingMode::CloudConnected {
+                WS_DISABLED_BY_PROXY.with(|c| *c.borrow_mut() = true);
+            } else {
+                let backoff_ms = match fails {
+                    1 => 10_000.0,
+                    2 => 30_000.0,
+                    3 => 60_000.0,
+                    _ => 300_000.0,
+                };
+                WS_NEXT_RETRY_MS.with(|c| *c.borrow_mut() = js_sys::Date::now() + backoff_ms);
+            }
+        } else {
+            WS_NEXT_RETRY_MS.with(|c| *c.borrow_mut() = js_sys::Date::now() + 5_000.0);
         }
     }));
     ws.set_onclose(Some(onclose.as_ref().unchecked_ref()));
@@ -650,6 +700,7 @@ async fn update_active_shift(state: AppState, auth: &AuthContextDto, id: Option<
 }
 
 fn connect_and_sync(state: AppState, auth: AuthContextDto) {
+    reset_ws_backoff();
     if auth.role.has_permission(Permission::SalesCreate) {
         let session = auth.clone();
         spawn_local(async move {
@@ -703,17 +754,51 @@ pub fn App() -> impl IntoView {
                         if !state.outbox.get_untracked().is_empty() {
                             flush_outbox(state);
                         }
-                        let ws_alive = ACTIVE_WS.with(|cell| {
+                        let ws_state = ACTIVE_WS.with(|cell| {
                             if let Some(ws) = cell.borrow().as_ref() {
-                                if ws.ready_state() == web_sys::WebSocket::OPEN {
+                                let rs = ws.ready_state();
+                                if rs == web_sys::WebSocket::OPEN {
                                     let _ = ws.send_with_str("ping");
-                                    return true;
+                                    return 1; // open
+                                }
+                                if rs == web_sys::WebSocket::CONNECTING {
+                                    return 2; // connecting
                                 }
                             }
-                            false
+                            0 // closed / missing
                         });
-                        if !ws_alive {
-                            open_realtime_ws(state, auth);
+                        if ws_state == 0 {
+                            let now_ms = js_sys::Date::now();
+                            if WS_DISABLED_BY_PROXY.with(|c| *c.borrow()) {
+                                // Lightweight cursor poll only when tab is visible (every 30s)
+                                let poll_due =
+                                    LAST_POLL_MS.with(|c| now_ms - *c.borrow() >= 30_000.0);
+                                if page_is_visible() && poll_due {
+                                    LAST_POLL_MS.with(|c| *c.borrow_mut() = now_ms);
+                                    let cur_seq = state.last_outlet_seq.get_untracked();
+                                    let poll_auth = auth.clone();
+                                    spawn_local(async move {
+                                        if let Ok(feed) =
+                                            api::pull_sync_events(&poll_auth.token, cur_seq).await
+                                        {
+                                            if !feed.events.is_empty() {
+                                                for ev in feed.events {
+                                                    apply_realtime_event(
+                                                        state,
+                                                        poll_auth.clone(),
+                                                        ev,
+                                                    );
+                                                }
+                                            }
+                                        }
+                                    });
+                                }
+                            } else {
+                                let retry_ready = WS_NEXT_RETRY_MS.with(|c| now_ms >= *c.borrow());
+                                if retry_ready {
+                                    open_realtime_ws(state, auth);
+                                }
+                            }
                         }
                     } else {
                         state.ws_connected.set(false);
