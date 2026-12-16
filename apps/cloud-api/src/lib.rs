@@ -716,6 +716,7 @@ async fn handle_api_request(
 
     // ---- Merchant Authentication ----
     if method == &Method::Post && path == "/api/v1/auth/register" {
+        platform_auth::limit_merchant_register(env, req).await?;
         let body: RegisterMerchantRequest = req
             .json()
             .await
@@ -726,10 +727,12 @@ async fn handle_api_request(
     }
 
     if method == &Method::Post && path == "/api/v1/auth/login" {
+        platform_auth::limit_merchant_login_ip(env, req).await?;
         let body: LoginRequest = req
             .json()
             .await
             .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
+        platform_auth::limit_merchant_login_account(env, &body.email).await?;
         let secret = token_secret(env)?;
         let auth = db::login_user(&db, body, &secret).await?;
         return json_response(200, &auth).map_err(ApiFailure::from);

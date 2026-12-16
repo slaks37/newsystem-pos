@@ -179,7 +179,7 @@ fn parse(content: &str, default_unit: &str) -> Result<Vec<CreateProductRequest>,
         }
         let optional = |value: String| (!value.is_empty()).then_some(value);
         rows.push(CreateProductRequest {
-            is_service:false,
+            is_service: false,
             idempotency_key: new_uuid_v7(),
             sku: row.sku,
             name: row.nama,

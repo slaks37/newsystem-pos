@@ -2966,6 +2966,13 @@ pub async fn list_journals(
         .await?
         .results::<JHead>()?;
 
+    if heads.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let head_ids = serde_json::to_string(&heads.iter().map(|h| h.id.as_str()).collect::<Vec<_>>())
+        .map_err(|_| ApiFailure::internal("Tidak dapat memuat baris jurnal"))?;
+
     #[derive(Deserialize)]
     struct JLine {
         journal_entry_id: String,
@@ -2980,9 +2987,14 @@ pub async fn list_journals(
                     l.debit_idr, l.credit_idr \
              FROM journal_lines l \
              LEFT JOIN accounts a ON a.merchant_id = l.merchant_id AND a.code = l.account_code \
-             WHERE l.merchant_id = ?1 AND l.outlet_id = ?2",
+             WHERE l.merchant_id = ?1 AND l.outlet_id = ?2 \
+               AND l.journal_entry_id IN (SELECT value FROM json_each(?3))",
         )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
+        .bind(&[
+            d1_str(&claims.merchant_id),
+            d1_str(&claims.outlet_id),
+            d1_str(&head_ids),
+        ])?
         .all()
         .await?
         .results::<JLine>()?;

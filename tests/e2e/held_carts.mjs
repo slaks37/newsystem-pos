@@ -28,7 +28,7 @@ async function login(page, credentials) {
   await page.getByTestId('input-password').fill(credentials.password);
   await page.getByTestId('input-device-name').fill('Kasir browser hold');
   await page.getByTestId('btn-auth-submit').click();
-  await page.getByTestId('tab-sell').waitFor();
+  await page.getByTestId('btn-logout').waitFor();
 }
 
 async function hold(page, label) {

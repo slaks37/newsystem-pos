@@ -11,14 +11,24 @@
   "ai": {"binding": "AI", "remote": false},
   "ratelimits": [
     {
-      "name":"COACH_LIMIT",
-      "namespace_id":"3944342002",
-      "simple":{"limit":4,"period":60}
-    },
-    {
       "name": "PLATFORM_AUTH_SOURCE",
       "namespace_id": "3944342001",
       "simple": { "limit": 48, "period": 60 }
+    },
+    {
+      "name": "COACH_LIMIT",
+      "namespace_id": "3944342010",
+      "simple": { "limit": 4, "period": 60 }
+    },
+    {
+      "name": "MERCHANT_REGISTER_LIMIT",
+      "namespace_id": "3944342011",
+      "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      "name": "MERCHANT_LOGIN_LIMIT",
+      "namespace_id": "3944342012",
+      "simple": { "limit": 20, "period": 60 }
     }
   ],
   "routes": [

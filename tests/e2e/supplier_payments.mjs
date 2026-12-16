@@ -22,6 +22,7 @@ try {
   await page.getByTestId('input-password').fill(password);
   await page.getByTestId('input-device-name').fill('Chrome Utang Pemasok');
   await page.getByTestId('btn-auth-submit').click();
+  await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-supplier-payables').click();
   await page.getByRole('button', { name: /SJ-UTANG-QA/ }).click();
   const outstanding = page.getByTestId('payable-outstanding');

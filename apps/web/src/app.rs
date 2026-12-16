@@ -36,10 +36,10 @@ use karsa_shared_types::{
     format_wib_timestamp, new_uuid_v7, now_utc_rfc3339, AuthContextDto, CreateProductRequest,
     CreateStaffDeviceRequest, CustomerMembership, FinancialReportSummaryDto, GrowthOutlet,
     HeldCart, InventoryMovementDto, JournalEntryDto, LoginRequest, MoneyIdr, OfflineTxState,
-    PaymentMethod,
-    PaymentVerificationState, Permission, ProductDto, PushCashSaleCommand, QuantityMilli,
-    RealtimeServerMessage, RefundSaleRequest, RegisterMerchantRequest, Role, SaleLineInputDto,
-    SaleTransactionDto, SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
+    PaymentMethod, PaymentVerificationState, Permission, ProductDto, ProductStockSnapshot,
+    PushCashSaleCommand, QuantityMilli, RealtimeServerMessage, RefundSaleRequest,
+    RegisterMerchantRequest, Role, SaleLineInputDto, SaleTransactionDto, SectorCode,
+    StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
 };
 use karsa_storage_indexeddb::LocalStore;
 use karsa_sync_engine::OutboxRecord;
@@ -54,6 +54,21 @@ use crate::i18n::Lang;
 thread_local! {
     static ACTIVE_WS: RefCell<Option<web_sys::WebSocket>> = const { RefCell::new(None) };
     static SYNC_IN_FLIGHT: RefCell<bool> = const { RefCell::new(false) };
+    static LAST_CLOUD_REFRESH_MS: RefCell<f64> = const { RefCell::new(0.0) };
+}
+
+impl ActiveTab {
+    fn uses_cloud_views(self) -> bool {
+        matches!(
+            self,
+            Self::Sell
+                | Self::Catalog
+                | Self::Stocktake
+                | Self::Purchases
+                | Self::Transactions
+                | Self::Reports
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -236,59 +251,94 @@ fn hydrate_from_indexeddb(state: AppState) {
 
 /// Refresh catalog, sales, and owner reports from cloud (best-effort when online).
 fn refresh_cloud_views(state: AppState, auth: AuthContextDto) {
+    LAST_CLOUD_REFRESH_MS.with(|cell| *cell.borrow_mut() = js_sys::Date::now());
+    let tab = state.active_tab.get_untracked();
+    let on_home = tab == ActiveTab::Sell && state.home.get_untracked() && auth.role == Role::Owner;
+    let need_catalog = matches!(
+        tab,
+        ActiveTab::Sell | ActiveTab::Catalog | ActiveTab::Stocktake | ActiveTab::Purchases
+    ) || state.products.with_untracked(Vec::is_empty);
+    let need_sales = tab == ActiveTab::Transactions;
+    let need_report =
+        auth.role.has_permission(Permission::ReportsRead) && (tab == ActiveTab::Reports || on_home);
+    let need_ledger =
+        auth.role.has_permission(Permission::InventoryRead) && tab == ActiveTab::Catalog;
+    let need_journals =
+        auth.role.has_permission(Permission::FinanceRead) && tab == ActiveTab::Reports;
+
+    if !need_catalog && !need_sales && !need_report && !need_ledger && !need_journals {
+        return;
+    }
+
     spawn_local(async move {
         let Ok(store) = LocalStore::open().await else {
             return;
         };
-        match api::fetch_catalog(&auth.token).await {
-            Ok(cat) => {
-                // Re-apply pending offline stock deductions so UI never overstates local available stock
-                let pending = store.list_outbox().await.unwrap_or_default();
-                let mut adjusted = cat.products;
-                for rec in &pending {
-                    for line in &rec.command.items {
-                        if let Some(p) = adjusted.iter_mut().find(|p| p.id == line.product_id) {
-                            if !p.is_service {
-                                p.stock_milli -= line.quantity_milli;
+        if need_catalog {
+            match api::fetch_catalog(&auth.token).await {
+                Ok(cat) => {
+                    // Re-apply pending offline stock deductions so UI never overstates local available stock
+                    let pending = store.list_outbox().await.unwrap_or_default();
+                    let mut adjusted = cat.products;
+                    for rec in &pending {
+                        for line in &rec.command.items {
+                            if let Some(p) = adjusted.iter_mut().find(|p| p.id == line.product_id) {
+                                if !p.is_service {
+                                    p.stock_milli -= line.quantity_milli;
+                                }
                             }
                         }
                     }
+                    let _ = store.replace_catalog(&adjusted).await;
+                    let now = now_utc_rfc3339();
+                    let _ = store.save_cursor(cat.latest_outlet_seq, &now).await;
+                    state.products.set(adjusted);
+                    state.last_outlet_seq.set(cat.latest_outlet_seq);
+                    state.last_sync_at.set(Some(now));
+                    state.sync_mode.set(SyncOperatingMode::CloudConnected);
                 }
-                let _ = store.replace_catalog(&adjusted).await;
-                let now = now_utc_rfc3339();
-                let _ = store.save_cursor(cat.latest_outlet_seq, &now).await;
-                state.products.set(adjusted);
-                state.last_outlet_seq.set(cat.latest_outlet_seq);
-                state.last_sync_at.set(Some(now));
-                state.sync_mode.set(SyncOperatingMode::CloudConnected);
-            }
-            Err(e) if e.is_network() => {
-                state.sync_mode.set(SyncOperatingMode::Offline);
-                return;
-            }
-            Err(_) => {}
-        }
-
-        if let Ok(remote_sales) = api::fetch_sales(&auth.token).await {
-            for tx in &remote_sales {
-                let _ = store.put_transaction(tx).await;
-            }
-            if let Ok(all_txs) = store.list_transactions().await {
-                state.transactions.set(all_txs);
+                Err(e) if e.is_network() => {
+                    state.sync_mode.set(SyncOperatingMode::Offline);
+                    return;
+                }
+                Err(_) => {}
             }
         }
 
-        if auth.role.has_permission(Permission::ReportsRead) {
-            if let Ok(rep) = api::fetch_report_summary(&auth.token).await {
-                state.report.set(Some(rep));
+        if need_sales {
+            match api::fetch_sales(&auth.token).await {
+                Ok(remote_sales) => {
+                    for tx in &remote_sales {
+                        let _ = store.put_transaction(tx).await;
+                    }
+                    if let Ok(all_txs) = store.list_transactions().await {
+                        state.transactions.set(all_txs);
+                    }
+                }
+                Err(e) if e.is_network() => {
+                    state.sync_mode.set(SyncOperatingMode::Offline);
+                    return;
+                }
+                Err(_) => {}
             }
         }
-        if auth.role.has_permission(Permission::InventoryRead) {
+
+        if need_report {
+            match api::fetch_report_summary(&auth.token).await {
+                Ok(rep) => state.report.set(Some(rep)),
+                Err(e) if e.is_network() => {
+                    state.sync_mode.set(SyncOperatingMode::Offline);
+                    return;
+                }
+                Err(_) => {}
+            }
+        }
+        if need_ledger {
             if let Ok(movs) = api::fetch_inventory_ledger(&auth.token).await {
                 state.ledger.set(movs);
             }
         }
-        if auth.role.has_permission(Permission::FinanceRead) {
+        if need_journals {
             if let Ok(js) = api::fetch_journals(&auth.token).await {
                 state.journals.set(js);
             }
@@ -431,8 +481,9 @@ fn apply_realtime_event(state: AppState, auth: AuthContextDto, ev: SyncEventEnve
         let _ = store.mark_event_applied(&ev.event_id).await;
         let now = now_utc_rfc3339();
         let cur_seq = state.last_outlet_seq.get_untracked();
+        let had_gap = ev.outlet_seq > cur_seq + 1;
         // If a sequence gap occurred while disconnected, pull missed events via authoritative cursor
-        if ev.outlet_seq > cur_seq + 1 {
+        if had_gap {
             if let Ok(feed) = api::pull_sync_events(&auth.token, cur_seq).await {
                 for missed in &feed.events {
                     let _ = store.mark_event_applied(&missed.event_id).await;
@@ -457,12 +508,53 @@ fn apply_realtime_event(state: AppState, auth: AuthContextDto, ev: SyncEventEnve
                     }
                 }
             }
-            "SaleCompleted"
-            | "SaleRefunded"
-            | "InventoryAdjusted"
-            | "InventoryCountApplied"
-            | "PurchaseReceived" => {
-                // Immediately refresh authoritative stock, transactions & reports
+            "SaleCompleted" => {
+                #[derive(serde::Deserialize)]
+                struct SaleCompletedPayload {
+                    transaction: SaleTransactionDto,
+                    #[serde(default)]
+                    updated_stock: Vec<ProductStockSnapshot>,
+                }
+                if !had_gap {
+                    if let Ok(payload) =
+                        serde_json::from_value::<SaleCompletedPayload>(ev.payload.clone())
+                    {
+                        let _ = store.put_transaction(&payload.transaction).await;
+                        if let Ok(txs) = store.list_transactions().await {
+                            state.transactions.set(txs);
+                        }
+                        if !payload.updated_stock.is_empty() {
+                            let pending = store.list_outbox().await.unwrap_or_default();
+                            let mut prods = store.list_products().await.unwrap_or_default();
+                            for snap in &payload.updated_stock {
+                                if let Some(p) = prods.iter_mut().find(|p| p.id == snap.product_id)
+                                {
+                                    let pending_deduct: i64 = pending
+                                        .iter()
+                                        .flat_map(|r| r.command.items.iter())
+                                        .filter(|line| line.product_id == snap.product_id)
+                                        .map(|line| line.quantity_milli)
+                                        .sum();
+                                    p.stock_milli = snap.stock_milli - pending_deduct;
+                                    let _ = store.upsert_product(p).await;
+                                }
+                            }
+                            state.products.set(prods);
+                        }
+                        let tab = state.active_tab.get_untracked();
+                        let on_home = tab == ActiveTab::Sell
+                            && state.home.get_untracked()
+                            && auth.role == Role::Owner;
+                        if matches!(tab, ActiveTab::Reports | ActiveTab::Catalog) || on_home {
+                            refresh_cloud_views(state, auth);
+                        }
+                        return;
+                    }
+                }
+                refresh_cloud_views(state, auth);
+            }
+            "SaleRefunded" | "InventoryAdjusted" | "InventoryCountApplied" | "PurchaseReceived" => {
+                // Refresh only the currently active view's authoritative data
                 refresh_cloud_views(state, auth);
             }
             _ => {}
@@ -520,7 +612,10 @@ fn open_realtime_ws(state: AppState, auth: AuthContextDto) {
         state.ws_connected.set(true);
         state.sync_mode.set(SyncOperatingMode::CloudConnected);
         flush_outbox(state);
-        refresh_cloud_views(state, auth_open.clone());
+        let elapsed_ms = LAST_CLOUD_REFRESH_MS.with(|cell| js_sys::Date::now() - *cell.borrow());
+        if elapsed_ms >= 2_000.0 {
+            refresh_cloud_views(state, auth_open.clone());
+        }
     }));
     ws.set_onopen(Some(onopen.as_ref().unchecked_ref()));
     onopen.forget();
@@ -1115,6 +1210,11 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                         on:click=move |_|{
                             state.home.set(true);
                             if state.active_tab.get_untracked()!=ActiveTab::Sell {state.active_tab.set(ActiveTab::Sell);}
+                            if let Some(auth) = state.auth.get_untracked() {
+                                if browser_is_online() {
+                                    refresh_cloud_views(state, auth);
+                                }
+                            }
                             if let Some(w)=web_sys::window(){w.scroll_to_with_x_and_y(0.,0.);}
                             menu.set(false);
                         }>"Beranda"</button>
@@ -1130,6 +1230,11 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                     on:click=move |_| {
                         menu.set(false);
                         if state.active_tab.get_untracked()!=ActiveTab::Catalog {state.active_tab.set(ActiveTab::Catalog);}
+                        if let Some(auth) = state.auth.get_untracked() {
+                            if browser_is_online() {
+                                refresh_cloud_views(state, auth);
+                            }
+                        }
                         if let Some(w)=web_sys::window(){w.scroll_to_with_x_and_y(0.,0.);}
                     }>"Produk"</button>
             <button class="desk-toggle" aria-expanded=move || menu.get().to_string()
@@ -1143,7 +1248,15 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             }>
                 <strong>"New System POS"</strong>
                 {can_growth.then(||view!{
-                    <button class="text-sm" on:click=move |_|{state.home.set(true);state.active_tab.set(ActiveTab::Sell);}>"Beranda"</button>
+                    <button class="text-sm" on:click=move |_|{
+                        state.home.set(true);
+                        state.active_tab.set(ActiveTab::Sell);
+                        if let Some(auth) = state.auth.get_untracked() {
+                            if browser_is_online() {
+                                refresh_cloud_views(state, auth);
+                            }
+                        }
+                    }>"Beranda"</button>
                 })}
                 <small>"Operasional"</small>
                 <NavTab tab=ActiveTab::Sell testid="tab-sell" label_id="Kasir" label_en="Cashier (Sell)" />
@@ -1273,9 +1386,11 @@ fn NavTab(
             on:click=move |_| {
                 state.home.set(false);
                 state.active_tab.set(tab);
-                if let Some(auth) = state.auth.get_untracked() {
-                    if browser_is_online() {
-                        refresh_cloud_views(state, auth);
+                if tab.uses_cloud_views() {
+                    if let Some(auth) = state.auth.get_untracked() {
+                        if browser_is_online() {
+                            refresh_cloud_views(state, auth);
+                        }
                     }
                 }
             }

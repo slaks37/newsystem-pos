@@ -82,6 +82,54 @@ pub async fn limit_auth_source(env: &Env, req: &Request) -> Result<(), ApiFailur
     Ok(())
 }
 
+pub async fn limit_merchant_register(env: &Env, req: &Request) -> Result<(), ApiFailure> {
+    let key = format!("merchant_register:{}", edge_source_key(req)?);
+    let result = env
+        .rate_limiter("MERCHANT_REGISTER_LIMIT")?
+        .limit(key)
+        .await?;
+    if !result.success {
+        return Err(ApiFailure {
+            status: 429,
+            code: "EDGE_RATE_LIMITED",
+            message: "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam satu menit."
+                .into(),
+        });
+    }
+    Ok(())
+}
+
+pub async fn limit_merchant_login_ip(env: &Env, req: &Request) -> Result<(), ApiFailure> {
+    let key = format!("merchant_login:ip:{}", edge_source_key(req)?);
+    let result = env.rate_limiter("MERCHANT_LOGIN_LIMIT")?.limit(key).await?;
+    if !result.success {
+        return Err(ApiFailure {
+            status: 429,
+            code: "EDGE_RATE_LIMITED",
+            message: "Terlalu banyak percobaan masuk. Coba lagi dalam satu menit.".into(),
+        });
+    }
+    Ok(())
+}
+
+pub async fn limit_merchant_login_account(env: &Env, email: &str) -> Result<(), ApiFailure> {
+    let normalized = email.trim().to_lowercase();
+    if normalized.is_empty() {
+        return Ok(());
+    }
+    let key = format!("merchant_login:acct:{normalized}");
+    let result = env.rate_limiter("MERCHANT_LOGIN_LIMIT")?.limit(key).await?;
+    if !result.success {
+        return Err(ApiFailure {
+            status: 429,
+            code: "EDGE_RATE_LIMITED",
+            message: "Terlalu banyak percobaan masuk untuk akun ini. Coba lagi dalam satu menit."
+                .into(),
+        });
+    }
+    Ok(())
+}
+
 #[derive(Deserialize)]
 pub struct PlatformBootstrapRequest {
     name: String,

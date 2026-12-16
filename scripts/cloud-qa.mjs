@@ -47,7 +47,11 @@ function run() {
       run_worker_first: true,
     },
     version_metadata: source.version_metadata,
-    ratelimits: source.ratelimits.map(rate => ({ ...rate, namespace_id: target.platform_rate_namespace })),
+    ratelimits: source.ratelimits.map((rate, index) => ({
+      ...rate,
+      namespace_id: String(Number(target.platform_rate_namespace) + index * 100),
+      ...(rate.name.startsWith('MERCHANT_') ? { simple: { limit: 120, period: 60 } } : {}),
+    })),
     d1_databases: [{
       binding: 'DB',
       database_name: target.database_name,
