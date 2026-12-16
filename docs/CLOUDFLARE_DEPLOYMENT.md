@@ -1,5 +1,11 @@
 # Operasi Cloudflare New System POS
 
+## Portal admin
+
+`admin.newsystem.space` menggunakan CNAME DNS-only ke proyek Vercel `newsystem-pos-admin`. Konfigurasi di `infrastructure/admin-proxy` meneruskan halaman utama ke `https://origin-pos.newsystem.space/admin` dan meneruskan aset serta API staf ke origin yang sama. Pertahankan `PLATFORM_ADMIN_DOMAIN_ENABLED=false` agar origin tidak mengarahkan permintaan kembali ke proxy. Pasang hanya `origin-pos.newsystem.space` sebagai custom domain Worker. Domain admin harus tetap dikelola Vercel untuk TLS.
+
+Periksa halaman login di `/` dan `/admin`, respons 401 dari `/api/v1/platform/console/access` tanpa sesi, serta 404 dari `/app`. Jalur alternatif tersedia di `https://pos.newsystem.space/admin`.
+
 ## Lingkungan dan akses
 
 | Lingkungan | Worker | D1 | Rute |

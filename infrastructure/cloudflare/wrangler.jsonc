@@ -35,10 +35,6 @@
     {
       "pattern": "origin-pos.newsystem.space",
       "custom_domain": true
-    },
-    {
-      "pattern": "admin.newsystem.space",
-      "custom_domain": true
     }
   ],
   "observability": {

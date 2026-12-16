@@ -1,0 +1,76 @@
+{
+  "framework": null,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "https://origin-pos.newsystem.space/admin"
+    },
+    {
+      "source": "/admin",
+      "destination": "https://origin-pos.newsystem.space/admin"
+    },
+    {
+      "source": "/admin/cinematic-preview",
+      "destination": "https://origin-pos.newsystem.space/admin/cinematic-preview"
+    },
+    {
+      "source": "/styles.css",
+      "destination": "https://origin-pos.newsystem.space/styles.css"
+    },
+    {
+      "source": "/site/journey/:path*",
+      "destination": "https://origin-pos.newsystem.space/site/journey/:path*"
+    },
+    {
+      "source": "/site/brand.css",
+      "destination": "https://origin-pos.newsystem.space/site/brand.css"
+    },
+    {
+      "source": "/site/journey.css",
+      "destination": "https://origin-pos.newsystem.space/site/journey.css"
+    },
+    {
+      "source": "/site/plus-jakarta-sans-latin.woff2",
+      "destination": "https://origin-pos.newsystem.space/site/plus-jakarta-sans-latin.woff2"
+    },
+    {
+      "source": "/site/fraunces-latin.woff2",
+      "destination": "https://origin-pos.newsystem.space/site/fraunces-latin.woff2"
+    },
+    {
+      "source": "/api/v1/platform/:path*",
+      "destination": "https://origin-pos.newsystem.space/api/v1/platform/:path*"
+    },
+    {
+      "source": "/api/v1/content/:path*",
+      "destination": "https://origin-pos.newsystem.space/api/v1/content/:path*"
+    },
+    {
+      "source": "/api/v1/seo/:path*",
+      "destination": "https://origin-pos.newsystem.space/api/v1/seo/:path*"
+    },
+    {
+      "source": "/api/v1/marketing/:path*",
+      "destination": "https://origin-pos.newsystem.space/api/v1/marketing/:path*"
+    },
+    {
+      "source": "/api/v1/learning/:path*",
+      "destination": "https://origin-pos.newsystem.space/api/v1/learning/:path*"
+    }
+  ]
+}
