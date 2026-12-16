@@ -402,6 +402,64 @@ pub async fn stocktake_command<Payload: Serialize>(
     .await
 }
 
+const SUPPLIER_PAYABLES: &str = "/api/v1/finance/supplier-payables";
+
+pub async fn list_supplier_payables(
+    token: &str,
+    before: Option<&str>,
+) -> Result<karsa_shared_types::SupplierPayablePage, ApiError> {
+    send_json::<(), _>(
+        "GET",
+        &cursor_path(SUPPLIER_PAYABLES, before),
+        Some(token),
+        None,
+    )
+    .await
+}
+
+pub async fn supplier_payable(
+    token: &str,
+    id: &str,
+    before: Option<&str>,
+) -> Result<karsa_shared_types::SupplierPayableDetail, ApiError> {
+    send_json::<(), _>(
+        "GET",
+        &cursor_path(&format!("{SUPPLIER_PAYABLES}/{id}"), before),
+        Some(token),
+        None,
+    )
+    .await
+}
+
+pub async fn record_supplier_payment(
+    token: &str,
+    id: &str,
+    input: &karsa_shared_types::RecordSupplierPayment,
+) -> Result<karsa_shared_types::SupplierPayableDetail, ApiError> {
+    send_json(
+        "POST",
+        &format!("{SUPPLIER_PAYABLES}/{id}/payments"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
+pub async fn reverse_supplier_payment(
+    token: &str,
+    id: &str,
+    payment: &str,
+    input: &karsa_shared_types::ReverseSupplierPayment,
+) -> Result<karsa_shared_types::SupplierPayableDetail, ApiError> {
+    send_json(
+        "POST",
+        &format!("{SUPPLIER_PAYABLES}/{id}/payments/{payment}/reverse"),
+        Some(token),
+        Some(input),
+    )
+    .await
+}
+
 const EXPENSES: &str = "/api/v1/finance/expenses";
 
 pub async fn list_expenses(

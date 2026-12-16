@@ -11,6 +11,10 @@ pub use karsa_shared_types::{
     ProductStockSnapshot, RecordCashierMovement, SaleTransactionDto,
 };
 pub use karsa_shared_types::{
+    BankTender, PaymentMethod, PaymentVerificationState, PushCashSaleCommand, PushSaleResponse,
+    RefundSaleRequest, RefundSaleResponse, SaleLineInputDto,
+};
+pub use karsa_shared_types::{
     CreateExpense, ExpenseCategory, ExpenseDetails, ExpenseEntry, ExpenseFunding, ExpensePage,
     PeriodFinanceSummary, ReverseExpense,
 };
@@ -25,6 +29,10 @@ pub use karsa_shared_types::{
 pub use karsa_shared_types::{
     FinalizeStocktake, SaveStocktake, StartStocktake, Stocktake, StocktakeCount, StocktakeLine,
     StocktakePage, StocktakeStatus, StocktakeSummary,
+};
+pub use karsa_shared_types::{
+    RecordSupplierPayment, ReverseSupplierPayment, SupplierPayable, SupplierPayableDetail,
+    SupplierPayablePage, SupplierPayment,
 };
 use reqwest::{header, redirect, Method, Url};
 use serde::{de::DeserializeOwned, Deserialize};
@@ -139,34 +147,7 @@ pub struct PosClient {
     max_retry_delay: Duration,
 }
 
-pub use karsa_shared_types::{
-    BankTender, PaymentMethod, PaymentVerificationState, PushCashSaleCommand, PushSaleResponse,
-    RefundSaleRequest, RefundSaleResponse, SaleLineInputDto,
-};
 impl PosClient {
-    pub async fn commit_cash_sale(
-        &self,
-        input: &PushCashSaleCommand,
-    ) -> Result<ApiResponse<PushSaleResponse>, Error> {
-        self.idempotent_post("/api/v1/sync/push", None, &input.idempotency_key, input)
-            .await
-    }
-
-    pub async fn refund_sale(
-        &self,
-        id: &str,
-        input: &RefundSaleRequest,
-    ) -> Result<ApiResponse<RefundSaleResponse>, Error> {
-        self.idempotent_post(
-            "/api/v1/sales",
-            Some((id, "refund")),
-            &input.idempotency_key,
-            input,
-        )
-        .await
-    }
-
-
     pub fn new(options: ClientOptions) -> Result<Self, Error> {
         Self::with_http_builder(options, reqwest::Client::builder())
     }
@@ -429,6 +410,85 @@ impl PosClient {
                 .push(id)
                 .push(action);
         }
+        self.send(self.builder(Method::POST, url, true).json(input), true)
+            .await
+    }
+
+    pub async fn commit_cash_sale(
+        &self,
+        input: &PushCashSaleCommand,
+    ) -> Result<ApiResponse<PushSaleResponse>, Error> {
+        self.idempotent_post("/api/v1/sync/push", None, &input.idempotency_key, input)
+            .await
+    }
+
+    pub async fn refund_sale(
+        &self,
+        id: &str,
+        input: &RefundSaleRequest,
+    ) -> Result<ApiResponse<RefundSaleResponse>, Error> {
+        self.idempotent_post(
+            "/api/v1/sales",
+            Some((id, "refund")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn list_supplier_payables(
+        &self,
+        before: Option<&str>,
+    ) -> Result<ApiResponse<SupplierPayablePage>, Error> {
+        let mut url = self.url("/api/v1/finance/supplier-payables")?;
+        if let Some(cursor) = before {
+            url.query_pairs_mut().append_pair("before", cursor);
+        }
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn get_supplier_payable(
+        &self,
+        id: &str,
+        before: Option<&str>,
+    ) -> Result<ApiResponse<SupplierPayableDetail>, Error> {
+        let mut url = self.url("/api/v1/finance/supplier-payables")?;
+        url.path_segments_mut()
+            .map_err(|_| Error::Configuration)?
+            .push(id);
+        if let Some(cursor) = before {
+            url.query_pairs_mut().append_pair("before", cursor);
+        }
+        self.send(self.builder(Method::GET, url, true), true).await
+    }
+
+    pub async fn record_supplier_payment(
+        &self,
+        id: &str,
+        input: &RecordSupplierPayment,
+    ) -> Result<ApiResponse<SupplierPayableDetail>, Error> {
+        self.idempotent_post(
+            "/api/v1/finance/supplier-payables",
+            Some((id, "payments")),
+            &input.idempotency_key,
+            input,
+        )
+        .await
+    }
+
+    pub async fn reverse_supplier_payment(
+        &self,
+        id: &str,
+        payment_id: &str,
+        input: &ReverseSupplierPayment,
+    ) -> Result<ApiResponse<SupplierPayableDetail>, Error> {
+        if input.idempotency_key.trim().is_empty() {
+            return Err(Error::Configuration);
+        }
+        let mut url = self.url("/api/v1/finance/supplier-payables")?;
+        url.path_segments_mut()
+            .map_err(|_| Error::Configuration)?
+            .extend([id, "payments", payment_id, "reverse"]);
         self.send(self.builder(Method::POST, url, true).json(input), true)
             .await
     }

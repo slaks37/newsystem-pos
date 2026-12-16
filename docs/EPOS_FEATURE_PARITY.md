@@ -10,8 +10,8 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | --- | --- | --- |
 | Kasir tunai, barcode katalog, struk, pajak penjualan | STAGING PASS | Desktop Chrome, Cloudflare D1, perangkat kedua, struk dan jurnal. Pengaturan pajak per cabang dan biaya layanan masih PARTIAL. |
 | QRIS dinamis terverifikasi | BLOCKED | Perlu merchant sandbox, kredensial, tanda tangan callback, pengecekan status serta rekonsiliasi penyedia pembayaran. Tidak ada bukti dana masuk. |
-| Pembayaran terpisah, pembayaran sebagian dan uang muka | NOT IMPLEMENTED | Checkout yang diuji memakai satu pembayaran tunai. |
-| Tahan dan lanjutkan transaksi | NOT IMPLEMENTED | Keranjang aktif belum menjadi draf transaksi yang dapat dilanjutkan lintas sesi. |
+| Pembayaran terpisah, pembayaran sebagian dan uang muka | PARTIAL | 0.11.0 mencatat tunai dan transfer manual sebagai dua pembayaran. Saldo sebagian, uang muka dan gateway digital belum menjadi bagian alur ini. |
+| Tahan dan lanjutkan transaksi | PARTIAL | 0.10.0 menyimpan draf pada browser dan identitas kasir yang sama. Keranjang lintas perangkat masih terbuka. |
 | Buka/tutup kasir dan rekonsiliasi shift | STAGING PASS | Saldo awal, pergerakan kas, kas fisik, persetujuan independen, laporan dan audit teruji di Chrome dan Cloudflare D1 sandbox. |
 | Retur penuh tunai | LOCAL PASS | Stok dan jurnal dikompensasi, aksi dibatasi peran. |
 | Retur per item, tukar barang dan persetujuan refund | NOT IMPLEMENTED | Retur penuh tidak memenuhi ketiga alur ini. |
@@ -20,11 +20,11 @@ Referensi pembanding mencakup checkout, laporan tutup kasir, bahan baku, transfe
 | HPP rata-rata tertimbang, konversi multi-satuan | PARTIAL | Penerimaan penuh di kandidat 0.7.0 memperbarui biaya rata-rata. Satuan pesanan mengikuti produk. |
 | Serial/IMEI, batch dan kedaluwarsa | NOT IMPLEMENTED | Belum ada model pelacakan dan alokasi item yang dapat dijalankan. |
 | Master pemasok | STAGING PASS | Kode cabang, kontak, pencarian dan arsip lulus sandbox 0.6.0. |
-| Purchase order, penerimaan barang dan retur pembelian | PARTIAL | Kandidat 0.7.0 mencakup PO, persetujuan, penerimaan penuh, stok dan jurnal utang. Penerimaan parsial dan retur pemasok masih terbuka. |
+| Purchase order, penerimaan barang dan retur pembelian | PARTIAL | Kandidat 0.7.0 mencakup PO, persetujuan, penerimaan penuh, stok dan jurnal utang. Pembayaran utang dicatat per penerimaan pada kandidat 0.9.0. Penerimaan parsial dan retur pemasok masih terbuka. |
 | Stok opname cabang | STAGING PASS | Saldo awal, draf hitung fisik, simpan parsial, posting idempoten dengan jurnal dan audit, serta proteksi konflik stok. |
 | Gudang dan transfer antar cabang | NOT IMPLEMENTED | Saldo cabang tersedia. Alur transfer dua sisi masih terbuka. |
 | Impor/ekspor produk, cetak label barcode | NOT IMPLEMENTED | Templat publik tidak mengimpor data dan scanner/label fisik belum diuji. |
-| Pengeluaran, utang, piutang, laba-rugi lengkap, arus kas dan rekonsiliasi pembayaran | PARTIAL | Kandidat 0.8.0 menambah input biaya, pembalik, laba setelah biaya dan perubahan buku kas/bank per periode. Buku pembantu, laba-rugi lengkap, klasifikasi arus kas serta rekonsiliasi penyedia masih terbuka. |
+| Pengeluaran, utang, piutang, laba-rugi lengkap, arus kas dan rekonsiliasi pembayaran | PARTIAL | Kandidat 0.8.0 menambah input biaya, pembalik, laba setelah biaya dan perubahan buku kas/bank per periode. Buku pembantu utang 0.9.0 mencakup penerimaan pembelian. Piutang, laba-rugi lengkap, klasifikasi arus kas serta rekonsiliasi penyedia masih terbuka. |
 | Kelola pelanggan, keanggotaan, loyalitas, keanggotaan berbayar | NOT IMPLEMENTED | Tidak tersedia sebagai alur POS dengan penyimpanan dan tes. |
 | Voucher, gift card dan referral | NOT IMPLEMENTED | Belum ada aturan penukaran, saldo atau jurnal kewajiban yang diuji. |
 | Daftar harga fleksibel dan promo terjadwal | NOT IMPLEMENTED | Harga dasar, diskon per transaksi dan otorisasi manual tersedia. |

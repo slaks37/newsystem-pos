@@ -251,6 +251,31 @@ await request('POST', expensesRoute + '/{id}/reverse', {
 const recordedWib = new Date(Date.parse(expense.recorded_at) + 25200000).toISOString().slice(0, 10);
 await request('GET', '/api/v1/finance/period-summary', { token, query: { from: recordedWib, through: recordedWib } });
 
+const payablesRoute = '/api/v1/finance/supplier-payables';
+await request('GET', payablesRoute, { token });
+await request('GET', payablesRoute + '/{id}', { token, parameters: purchaseId });
+const paymentId = randomUUID();
+await request('POST', payablesRoute + '/{id}/payments', {
+  token, parameters: purchaseId, body: { idempotency_key: paymentId, amount_idr: 700, bank_reference: 'CONTRACT-BANK-PAY' },
+});
+await request('POST', payablesRoute + '/{id}/payments/{payment_id}/reverse', {
+  token, parameters: { ...purchaseId, payment_id: paymentId },
+  body: { idempotency_key: randomUUID(), reason: 'Bukti kontrak pembalik pembayaran' },
+});
+
+const mixedSaleId = randomUUID();
+await request('POST', '/api/v1/sync/push', { token, status: 201, body: {
+  transaction_id: mixedSaleId, idempotency_key: randomUUID(), client_created_at: new Date().toISOString(),
+  was_offline: false, items: [{ product_id: product.product.id, quantity_milli: 1000 }],
+  order_discount_idr: 0, tax_bps: 0, cash_tendered_idr: 22000,
+  bank_tender: { amount_idr: 3000, reference: 'CONTRACT-IN' },
+} });
+await request('POST', '/api/v1/sales/{sale_id}/refund', {
+  token, parameters: { sale_id: mixedSaleId }, body: {
+    idempotency_key: randomUUID(), reason: 'Bukti pembalik kontrak', bank_refund_reference: 'CONTRACT-OUT',
+  },
+});
+
 let attempts = 0;
 const retryClient = new PosClient({
   baseUrl: base.origin,

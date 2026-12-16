@@ -20,8 +20,10 @@ const checks = {
   'platform-security': ['node', 'tests/integration/extended_ecosystem.mjs'],
   'multi-device': ['node', 'tests/integration/phase1_multidevice.mjs'],
   'pos-concurrency': ['node', 'tests/integration/pos_concurrency.mjs'],
+  'cashier-contention': ['node', 'tests/integration/cashier_contention.mjs'],
   'offline-browser': ['node', 'tests/e2e/phase1_browser_e2e.mjs'],
   'sdk-contract': ['npm', 'run', 'test:contract'],
+  'python-sdk-api': ['bash', 'scripts/run-python-sdk.sh', 'sdk/python/tests/api_contract_test.py'],
   'cashier-shifts': ['node', 'tests/integration/cashier_shifts.mjs'],
   'cashier-shifts-browser': ['node', 'tests/e2e/cashier_shifts.mjs'],
   'stocktake': ['node', 'tests/integration/stocktake.mjs'],
@@ -32,6 +34,12 @@ const checks = {
   'purchases-browser': ['node', 'tests/e2e/purchases.mjs'],
   expenses: ['node', 'tests/integration/operating_expenses.mjs'],
   'expenses-browser': ['node', 'tests/e2e/operating_expenses.mjs'],
+  'supplier-payments': ['node', 'tests/integration/supplier_payments.mjs'],
+  'supplier-payments-browser': ['node', 'tests/e2e/supplier_payments.mjs'],
+  'held-carts': ['node', 'tests/integration/held_carts.mjs'],
+  'held-carts-browser': ['node', 'tests/e2e/held_carts.mjs'],
+  'split-payments': ['node', 'tests/integration/split_payments.mjs'],
+  'split-payments-browser': ['node', 'tests/e2e/split_payments.mjs'],
   ...(environment === 'staging' ? { 'hosted-webhooks': ['node', 'tests/integration/hosted_webhooks.mjs'] } :
     { 'legacy-auth': ['node', 'tests/integration/hosted_legacy.mjs'] }),
 };

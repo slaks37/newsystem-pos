@@ -40,3 +40,7 @@ Sandbox pertama kali memakai `node scripts/cloud-qa.mjs sandbox legacy-schema` p
 ## Setelan GitHub
 
 Jadikan **Lint and dependency security** dan **P0 acceptance and Worker dry run** sebagai required checks, minta review sebelum merge, dan lindungi `main` dari force push. Workflow PR menggunakan kredensial baca dan dry run lokal. Apabila deployment produksi lewat CI disetujui di masa depan, gunakan environment terproteksi, reviewer, dan token Cloudflare dengan scope minimum. Akses Administration yang berwenang diperlukan untuk menerapkan pengaturan branch protection pada repo privat. [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+
+## Rollback setelah migrasi 0013
+
+Sandbox menjalankan rollback aplikasi 0.11.0 ke 0.10.0 dengan skema 0013 tetap aktif. Data penjualan gabungan, pembayaran, stok dan jurnal tetap utuh. Worker lama menolak refund gabungan sebelum transaksi database selesai. Setelah kandidat 0.11.0 dipasang kembali, pengembalian dengan bukti transfer berhasil. Gunakan Worker yang mengenali pembayaran gabungan ketika menjadwalkan rollback setelah rilis fitur tersebut. [Bukti QA](TEST_EVIDENCE.md)

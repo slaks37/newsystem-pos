@@ -1195,6 +1195,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/OutletSyncBusy"
           }
         },
         "description": "Catat penjualan tunai atau gabungan tunai dan transfer bank yang sudah diterima. Transfer memerlukan izin kasir dan dicatat sebagai MANUALLY_CONFIRMED.",
@@ -1478,6 +1481,9 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/OutletSyncBusy"
           }
         },
         "parameters": [
@@ -6323,6 +6329,282 @@
           }
         }
       }
+    },
+    "/api/v1/finance/supplier-payables": {
+      "get": {
+        "operationId": "listSupplierPayables",
+        "summary": "Daftar utang atas penerimaan pembelian",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPayablePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string",
+              "maxLength": 72
+            },
+            "description": "Gunakan next_before dari halaman sebelumnya."
+          }
+        ]
+      }
+    },
+    "/api/v1/finance/supplier-payables/{id}": {
+      "get": {
+        "operationId": "getSupplierPayable",
+        "summary": "Baca saldo utang serta riwayat pembayaran",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPayableDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string",
+              "maxLength": 72
+            },
+            "description": "Gunakan next_before dari halaman sebelumnya."
+          }
+        ]
+      }
+    },
+    "/api/v1/finance/supplier-payables/{id}/payments": {
+      "post": {
+        "operationId": "recordSupplierPayment",
+        "summary": "Catat pembayaran bank pemasok yang sudah dilakukan",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPayableDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSupplierPayment"
+              }
+            }
+          }
+        },
+        "description": "Nominal dibatasi sisa utang. Jurnal mengurangi utang pemasok dan saldo buku bank."
+      }
+    },
+    "/api/v1/finance/supplier-payables/{id}/payments/{payment_id}/reverse": {
+      "post": {
+        "operationId": "reverseSupplierPayment",
+        "summary": "Catat jurnal pembalik pembayaran pemasok",
+        "tags": [
+          "Keuangan"
+        ],
+        "security": [
+          {
+            "merchantSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPayableDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseSupplierPayment"
+              }
+            }
+          }
+        },
+        "description": "Jurnal pembalik memulihkan sisa utang sesuai nominal pembayaran awal."
+      }
     }
   },
   "components": {
@@ -9338,6 +9620,15 @@
                 "type": "null"
               }
             ]
+          },
+          "held_cart_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
+            "description": "Siapkan hanya saat melanjutkan keranjang lokal. Nilai sama dengan transaction_id dan idempotency_key."
           }
         }
       },
@@ -9541,6 +9832,15 @@
             "minLength": 1,
             "maxLength": 100,
             "description": "Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan."
+          },
+          "held_cart_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
+            "description": "ID asal keranjang tertahan bila transaksi berasal dari fitur tersebut."
           }
         }
       },
@@ -13512,6 +13812,198 @@
           }
         },
         "description": "Bukti transfer bank yang dicatat oleh kasir berwenang. Porsi transfer lebih kecil dari total."
+      },
+      "SupplierPayable": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "supplier_code",
+          "supplier_name",
+          "document_reference",
+          "received_at",
+          "total_idr",
+          "paid_idr",
+          "outstanding_idr"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "supplier_code": {
+            "type": "string"
+          },
+          "supplier_name": {
+            "type": "string"
+          },
+          "document_reference": {
+            "type": "string"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "paid_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "outstanding_idr": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "SupplierPayablePage": {
+        "type": "object",
+        "required": [
+          "payables",
+          "next_before"
+        ],
+        "properties": {
+          "payables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierPayable"
+            }
+          },
+          "next_before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SupplierPayment": {
+        "type": "object",
+        "required": [
+          "id",
+          "amount_idr",
+          "bank_reference",
+          "recorded_at",
+          "recorded_by",
+          "reverses_id",
+          "reversal_reason",
+          "reversed_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "amount_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "bank_reference": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_by": {
+            "type": "string"
+          },
+          "reverses_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reversal_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reversed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "SupplierPayableDetail": {
+        "type": "object",
+        "required": [
+          "payable",
+          "entries",
+          "next_before"
+        ],
+        "properties": {
+          "payable": {
+            "$ref": "#/components/schemas/SupplierPayable"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierPayment"
+            }
+          },
+          "next_before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RecordSupplierPayment": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "amount_idr",
+          "bank_reference"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "amount_idr": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "bank_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "ReverseSupplierPayment": {
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "reason"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
       }
     },
     "responses": {
@@ -13645,6 +14137,25 @@
               "type": "string",
               "default": "Asia/Jakarta"
             }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiErrorBody"
+            }
+          }
+        }
+      },
+      "OutletSyncBusy": {
+        "description": "Outlet sedang menulis transaksi lain. Ulangi dengan kunci idempotensi yang sama.",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Detik sebelum pengulangan."
           }
         },
         "content": {

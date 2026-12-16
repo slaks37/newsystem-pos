@@ -257,6 +257,43 @@ Commit aplikasi `c3af5681da4cb5fabf819f880abd42c21f1a68ed`. Staging `newsystem-p
 Pemeriksaan awal kalkulator di staging menemukan permintaan browser tanpa cookie akses QA. Penggunaan kredensial same-origin memperbaiki alur, dan seluruh suite kemudian lulus pada kandidat di atas. Uji publikasi beranda dengan akun editorial berjalan pada D1 disposable lokal, dengan versi aktif tetap stabil selama suntingan. Screenshot Naik Kelas berasal dari merchant uji sintetis di staging.
 
 Laporan lokal berada di `.wrangler/growth-candidate-local.log`. Laporan staging berada di `.wrangler/growth-final-staging-acceptance.log`. Metadata dan hasil per grup tersimpan pada `.wrangler/qa/staging/acceptance/c3af5681da4cb5fabf819f880abd42c21f1a68ed/2026-12-10T09-20-19.408Z/`. [Master Implementation Plan](MASTER_IMPLEMENTATION_PLAN.md) · [Growth Engine](GROWTH_ENGINE.md)
+## Konkurensi kasir 0.11.1
+
+Probe sandbox awal pada 0.11.0 menghentikan rangkaian setelah respons 409 saat tiga kasir menulis penjualan tunai serentak. Kandidat 0.11.1 mengulang konflik urutan D1 dengan jeda acak, memberi 503 dan `Retry-After` ketika outlet masih sibuk, dan membedakan referensi pembayaran atau refund yang sudah digunakan dari antrean sementara. Pengukuran ulang menyiapkan tiga sesi kasir dan 36 penjualan sintetis dalam satu cabang. Durasi terbatas dan CPU, baris D1 per transaksi maupun profil 1.000 pengguna selama 12 jam belum terukur.
+
+Build lokal lulus 26 pemeriksaan P0. Trigger fixture lokal memaksa konflik sampai API memberi 503 dan `Retry-After: 1`. Sesudah trigger dilepas, permintaan yang sama menulis sekali dan retry mengembalikan penjualan yang sama.
+
+Cloudflare integration sandbox pada 10 Desember 2026 WIB menjalankan v0.11.1, SHA `f3c46b945021a6fce3f3624ddf4207714fbe6afe`, Worker `57e4f06b-42e5-4d61-8518-0858bbe8c8b0` dan skema 0013. Tujuh kelompok penerimaan lulus, termasuk fixture lama, konkurensi, pembayaran gabungan, Chrome offline dua perangkat, serta kontrak Python, Rust dan TypeScript.
+
+Pada satu cabang dan satu SKU, 36 dari 36 penjualan sintetis tercatat dengan 36 struk unik, saldo akhir 64 unit dan trial balance seimbang. Probe menghitung 45 request API. Satu respons 503 berhasil diulang dengan kunci yang sama. Latensi end-to-end tercatat p50 484 ms, p95 2.974 ms, maksimum 5.800 ms dan 2,31 penjualan/detik selama 15,59 detik. Hasil berasal dari Mac penguji melalui HTTPS. [PR #11](https://github.com/slaks37/newsystem-pos/pull/11)
+
+Audit dependensi terbaru menemukan nol kerentanan npm dan dua peringatan pemeliharaan RustSec untuk `chrono` dan `paste`. [RustSec chrono](https://rustsec.org/advisories/RUSTSEC-2026-0543), [RustSec paste](https://rustsec.org/advisories/RUSTSEC-2024-0436)
+
+## Pembayaran gabungan 0.11.0
+
+Suite memeriksa kas dan transfer di satu struk, petugas yang diizinkan, referensi unik, dua permintaan serentak, kembalian per porsi tunai dan refund berpasangan. Pengujian mencocokkan saldo stok, kas shift dan dua akun jurnal. Status transfer dicatat sebagai `MANUALLY_CONFIRMED`. Fixture memakai uang uji. Suite P0 lokal lulus 25 pemeriksaan, termasuk restore D1 lokal dan antrean offline. Clippy native/WASM serta tes Rust lulus pada batas pemeriksaan CI.
+
+Cloudflare sandbox menjalankan v0.11.0, SHA `a2821c26ceadcdb162e8b623cfe5a91d7dbba860`, Worker `d0ac7d8a-c49e-441e-8358-17902e52ee9c` dan migrasi `0013_split_bank_payments.sql`. Enam kelompok lulus, meliputi legacy, pembayaran gabungan, Chrome 390 px untuk pembayaran dan keranjang, Python, serta OpenAPI dan kedua SDK. Fixture Rp11.100 memisah Rp5.100 ke kas dan Rp6.000 ke bank. Refund membalik kedua porsi dan stok tepat sekali.
+
+Rollback Worker sandbox ke v0.10.0 berjalan di skema 0013. Percobaan refund gabungan lama menghasilkan HTTP 500 pada penjaga D1. Status penjualan, dua pembayaran, mutasi persediaan serta debit dan kredit sebelum percobaan tetap cocok. Setelah Worker v0.11.0 yang sama kembali aktif, satu refund terotorisasi berhasil dan jurnal seimbang. [PR #10](https://github.com/slaks37/newsystem-pos/pull/10)
+
+## Keranjang tertahan 0.10.0
+
+Chrome menguji penyimpanan tanpa jaringan, reload, pemulihan PPN, simpan ulang, checkout serentak pada dua tab, sinkronisasi dan isolasi setelah ganti akun. P0 juga menguji antrean lama melalui pembaruan Service Worker v3 ke v5. Fixture D1 mencocokkan satu penjualan, pembayaran, mutasi stok, jurnal dan audit untuk ID keranjang yang sama. OpenAPI 1.7 mempertahankan 69 operasi dan kompatibilitas payload tanpa atribut `held_cart_id`. Suite P0 lokal lulus 23 pemeriksaan.
+
+Sandbox menjalankan v0.10.0, SHA `211943789531dc422057f480645489d4648102af`, Worker `7d4e7b18-d325-44fc-9c4f-2589958401ba` dan D1 `0012_held_cart_reference.sql`. Legacy MFA/data, referensi dan ledger penjualan, Chrome viewport 390 px, Python dan kontrak Rust/TypeScript lulus. Dua tab membayar draf yang sama saat offline. Setelah koneksi kembali tepat satu penjualan dengan dua unit dan PPN Rp2.200 tersimpan. [PR #9](https://github.com/slaks37/newsystem-pos/pull/9)
+
+## SDK merchant Python 0.1.0
+
+69 metode dan model Python dibuat dari kontrak OpenAPI 1.6. Sembilan tes unit memeriksa konfigurasi origin, redirection, metadata, retry aman, kunci idempotensi, PKCE, OAuth state dan progres kursor. Build menghasilkan wheel serta distribusi sumber.
+
+Fixture Python lulus pada Worker loopback dan melalui HTTPS menuju Cloudflare sandbox v0.9.0, Worker `407b195f-6b93-4115-9c48-63cb6c46fd02` serta SHA aplikasi `ac7bacecc5f326894c04c2d9f97cf5163409b486`. Alur fixture mencakup produk idempoten, kode PKCE satu kali, rotasi refresh, dua halaman transaksi, pembacaan stok/jurnal, penolakan hak tulis dan cabut koneksi. Persetujuan fixture memakai REST merchant. Consent browser diuji pada suite OpenAPI. Wheel belum dipublikasikan.
+
+## Pembayaran pemasok 0.9.0
+
+Suite mencatat pembayaran bank parsial, dua upaya pelunasan serentak, referensi aktif ganda, pembalik dan pencatatan koreksi. Pengujian membandingkan saldo utang, jurnal akun bank/utang, audit dan isolasi cabang. Chrome menjalankan pembayaran parsial dan pembalik dari daftar penerimaan. OpenAPI 1.6 berisi 69 operasi. Suite P0 lokal lulus ke-20 pemeriksaan dan dry run binding sandbox.
+
+Sandbox menjalankan v0.9.0, SHA `ac7bacecc5f326894c04c2d9f97cf5163409b486`, Worker `407b195f-6b93-4115-9c48-63cb6c46fd02` dan D1 `0011_supplier_payments.sql`. Keempat kelompok legacy, pembayaran pemasok, Chrome 390 px, dan OpenAPI serta SDK lulus. Pembayaran uji Rp6.000 dari Rp15.000 menyisakan Rp9.000. Dua upaya bayar Rp9.000 serentak menghasilkan satu penerimaan. Jurnal pembalik membuka kembali Rp9.000 dengan riwayat dan audit lengkap. [PR #7](https://github.com/slaks37/newsystem-pos/pull/7)
 
 ## Biaya operasional 0.8.0
 

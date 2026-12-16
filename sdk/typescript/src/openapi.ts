@@ -1646,6 +1646,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/supplier-payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar utang atas penerimaan pembelian */
+        get: operations["listSupplierPayables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/supplier-payables/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca saldo utang serta riwayat pembayaran */
+        get: operations["getSupplierPayable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/supplier-payables/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat pembayaran bank pemasok yang sudah dilakukan
+         * @description Nominal dibatasi sisa utang. Jurnal mengurangi utang pemasok dan saldo buku bank.
+         */
+        post: operations["recordSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/supplier-payables/{id}/payments/{payment_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat jurnal pembalik pembayaran pemasok
+         * @description Jurnal pembalik memulihkan sisa utang sesuai nominal pembayaran awal.
+         */
+        post: operations["reverseSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2368,6 +2442,11 @@ export interface components {
              */
             cashier_shift_id?: string;
             bank_tender?: components["schemas"]["BankTender"] | null;
+            /**
+             * Format: uuid
+             * @description Siapkan hanya saat melanjutkan keranjang lokal. Nilai sama dengan transaction_id dan idempotency_key.
+             */
+            held_cart_id?: string | null;
         };
         SaleItemReceiptDto: {
             /** @default Asia/Jakarta */
@@ -2426,6 +2505,11 @@ export interface components {
             bank_tender?: components["schemas"]["BankTender"] | null;
             /** @description Referensi pengembalian dana bank yang sudah dilakukan untuk pembayaran gabungan. */
             bank_refund_reference?: string | null;
+            /**
+             * Format: uuid
+             * @description ID asal keranjang tertahan bila transaksi berasal dari fitur tersebut.
+             */
+            held_cart_id?: string | null;
         };
         PushSaleResponse: {
             deduplicated: boolean;
@@ -3439,6 +3523,51 @@ export interface components {
              */
             full_method?: "QRIS_STATIC_MANUAL" | "BANK_TRANSFER" | "CARD" | "E_WALLET";
         };
+        SupplierPayable: {
+            /** Format: uuid */
+            order_id: string;
+            supplier_code: string;
+            supplier_name: string;
+            document_reference: string;
+            /** Format: date-time */
+            received_at: string;
+            total_idr: number;
+            paid_idr: number;
+            outstanding_idr: number;
+        };
+        SupplierPayablePage: {
+            payables: components["schemas"]["SupplierPayable"][];
+            next_before: string | null;
+        };
+        SupplierPayment: {
+            /** Format: uuid */
+            id: string;
+            amount_idr: number;
+            bank_reference: string;
+            /** Format: date-time */
+            recorded_at: string;
+            recorded_by: string;
+            reverses_id: string | null;
+            reversal_reason: string | null;
+            /** Format: date-time */
+            reversed_at: string | null;
+        };
+        SupplierPayableDetail: {
+            payable: components["schemas"]["SupplierPayable"];
+            entries: components["schemas"]["SupplierPayment"][];
+            next_before: string | null;
+        };
+        RecordSupplierPayment: {
+            /** Format: uuid */
+            idempotency_key: string;
+            amount_idr: number;
+            bank_reference: string;
+        };
+        ReverseSupplierPayment: {
+            /** Format: uuid */
+            idempotency_key: string;
+            reason: string;
+        };
     };
     responses: {
         /** @description Masukan tidak valid */
@@ -3514,6 +3643,17 @@ export interface components {
             headers: {
                 /** @description ID korelasi yang dibuat server. */
                 "X-Request-ID"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorBody"];
+            };
+        };
+        /** @description Outlet sedang menulis transaksi lain. Ulangi dengan kunci idempotensi yang sama. */
+        OutletSyncBusy: {
+            headers: {
+                /** @description Detik sebelum pengulangan. */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -4192,6 +4332,7 @@ export interface operations {
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
             500: components["responses"]["Error500"];
+            503: components["responses"]["OutletSyncBusy"];
         };
     };
     pullSyncEvents: {
@@ -4319,6 +4460,7 @@ export interface operations {
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
             500: components["responses"]["Error500"];
+            503: components["responses"]["OutletSyncBusy"];
         };
     };
     getSalesSummary: {
@@ -6742,6 +6884,135 @@ export interface operations {
                 };
             };
             404: components["responses"]["Error404"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listSupplierPayables: {
+        parameters: {
+            query?: {
+                /** @description Gunakan next_before dari halaman sebelumnya. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPayablePage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    getSupplierPayable: {
+        parameters: {
+            query?: {
+                /** @description Gunakan next_before dari halaman sebelumnya. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPayableDetail"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    recordSupplierPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordSupplierPayment"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPayableDetail"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    reverseSupplierPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseSupplierPayment"];
+            };
+        };
+        responses: {
+            /** @description Sukses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPayableDetail"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            429: components["responses"]["Error429"];
             500: components["responses"]["Error500"];
         };
     };

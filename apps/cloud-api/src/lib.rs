@@ -23,6 +23,7 @@ mod mcp_api;
 mod operations;
 mod order_board;
 mod partnership;
+mod payables;
 mod platform_api;
 mod platform_auth;
 mod purchases;
@@ -473,6 +474,8 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
                     60
                 };
                 Some(period - Utc::now().timestamp().rem_euclid(period))
+            } else if api_err.code == "OUTLET_SYNC_BUSY" {
+                Some(1)
             } else {
                 None
             };
@@ -908,6 +911,10 @@ async fn handle_api_request(
             ));
         }
         return crm::handle(req, &db, &claims, path, method).await;
+    }
+
+    if payables::is_route(path) {
+        return payables::handle(req, &db, &claims, path, method).await;
     }
 
     if expenses::is_route(path) {

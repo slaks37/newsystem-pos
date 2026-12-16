@@ -5,6 +5,8 @@ mod expenses;
 mod growth;
 mod growth_progression;
 mod growth_score;
+mod held_carts;
+mod payables;
 pub use growth_score::{evaluate_score, score_changes, validate_score_rules};
 mod purchases;
 mod shifts;
@@ -13,6 +15,8 @@ mod suppliers;
 pub use expenses::*;
 pub use growth::*;
 pub use growth_progression::*;
+pub use held_carts::*;
+pub use payables::*;
 pub use purchases::*;
 pub use shifts::*;
 pub use stocktake::*;
@@ -360,6 +364,7 @@ mod tests {
             client_created_at: "2026-12-09T01:00:00Z".into(),
             cashier_shift_id: None,
             customer_id: None,
+            held_cart_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),
@@ -390,6 +395,7 @@ mod tests {
             client_created_at: "2026-12-09T01:00:00Z".into(),
             cashier_shift_id: None,
             customer_id: None,
+            held_cart_id: None,
             was_offline: false,
             items: vec![SaleLineInputDto {
                 product_id: "prod-kopi".into(),

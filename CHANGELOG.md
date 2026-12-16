@@ -13,6 +13,34 @@
 - Terbitkan halaman produk, demo kasir tunai, enam kalkulator, Content Studio beranda, dan Naik Kelas dengan aktivasi serta target omzet.
 - Arahkan URL harga lama ke halaman model gratis. Uji penyimpanan ulang dan penerimaan di staging sebelum penerbitan.
 - Simpan Growth Score lengkap dan pengajuan kemitraan untuk kelanjutan. [Bukti rilis produksi](docs/TEST_EVIDENCE.md)
+## [0.11.1] — Kandidat retry kasir serentak
+
+- Ulangi konflik urutan penjualan dan refund dengan jeda acak terbatas. Jika outlet masih sibuk, API menyampaikan `OUTLET_SYNC_BUSY` dan `Retry-After: 1`. Klien meneruskan kunci idempotensi dan antrean lama.
+- Koreksi penanganan referensi pengembalian bank ganda agar respons konflik dapat ditindaklanjuti.
+- Tambah tes tiga kasir serentak dan pemulihan setelah kondisi sibuk pada D1 lokal.
+
+## [0.11.0] — Kandidat pembayaran gabungan
+
+- Catat pembayaran tunai dan transfer bank yang sudah diterima pada satu struk, dengan referensi transfer unik per cabang.
+- Hitung kembalian dan kas shift dari porsi tunai. Pisahkan jurnal kas dan bank. Pengembalian penuh membutuhkan bukti transfer pengembalian untuk porsi bank.
+- Tambah izin pencatatan bank, audit, penjaga refund D1, OpenAPI 1.8 dan tipe Rust, TypeScript serta Python.
+
+## [0.10.0] — Kandidat keranjang tertahan
+
+- Tahan, perbarui, lanjutkan, atau batalkan keranjang dari browser kasir, termasuk saat offline dan setelah reload.
+- Simpan keranjang per merchant, cabang dan kasir. Checkout keranjang tertahan menyimpan struk dan transaksi dalam satu commit IndexedDB.
+- Catat referensi keranjang pada penjualan yang diterima di D1. REST, SDK Rust, TypeScript dan Python mengenali atribut opsional. Service Worker v5 mempertahankan format basis data browser.
+
+## SDK Python 0.1.0
+
+- Tambah SDK merchant Python dengan 69 metode dan model dari kontrak OpenAPI, OAuth PKCE, rotasi refresh, pencabutan akses, paginasi dan penanganan retry yang dibatasi.
+- Siapkan paket wheel dan sumber serta uji lokal, Cloudflare sandbox dan CI.
+
+## [0.9.0] — Kandidat pembayaran pemasok
+
+- Lihat total, pembayaran dan sisa utang dari setiap penerimaan pembelian dengan jurnal utang.
+- Catat transfer bank secara parsial atau penuh. Batasi nominal pada sisa utang dan cegah referensi aktif ganda dalam satu pesanan.
+- Balik kesalahan dengan jurnal kompensasi, alasan, audit, empat operasi OpenAPI 1.6 dan metode SDK Rust/TypeScript.
 
 ## [0.8.0] — Kandidat biaya operasional
 

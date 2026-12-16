@@ -76,6 +76,14 @@ impl ApiFailure {
             message: msg.into(),
         }
     }
+    fn sync_busy() -> Self {
+        Self {
+            status: 503,
+            code: "OUTLET_SYNC_BUSY",
+            message: "Outlet sedang menyimpan transaksi lain. Ulangi dengan kunci yang sama."
+                .into(),
+        }
+    }
     pub fn internal(msg: impl Into<String>) -> Self {
         Self {
             status: 500,
@@ -1429,6 +1437,15 @@ pub async fn adjust_stock(
 // Authoritative Atomic Cash Sale Commit (Sync Push) & Refund Reversal
 // ============================================================================
 
+const SALE_ATTEMPTS: u32 = 6;
+
+async fn wait_for_sale_slot(attempt: u32) {
+    // Spread competing D1 writers before re-reading the authoritative outlet sequence.
+    let range_ms = (40_u64 << attempt).min(200);
+    let jitter_ms = (js_sys::Math::random() * range_ms as f64) as u64;
+    worker::Delay::from(std::time::Duration::from_millis(20 + jitter_ms)).await;
+}
+
 fn is_sequence_conflict(message: &str) -> bool {
     message.contains("outlet_sequence_conflict")
         || message.contains("UNIQUE constraint failed: event_outbox.merchant_id")
@@ -1520,6 +1537,15 @@ pub async fn push_cash_sale(
             return Err(ApiFailure::bad_request("Identitas pelanggan tidak valid"));
         }
     }
+    if let Some(id) = cmd.held_cart_id.as_deref() {
+        let canonical_id =
+            uuid::Uuid::parse_str(id).is_ok_and(|uuid| !uuid.is_nil() && uuid.to_string() == id);
+        if !canonical_id || id != cmd.transaction_id || id != cmd.idempotency_key {
+            return Err(ApiFailure::bad_request(
+                "ID keranjang tertahan harus sama dengan ID dan kunci transaksi",
+            ));
+        }
+    }
 
     if cmd.bank_tender.is_some() && !claims.role.has_permission(Permission::ManualBankPayment) {
         return Err(ApiFailure::forbidden(
@@ -1536,7 +1562,7 @@ pub async fn push_cash_sale(
     .map_err(|_| ApiFailure::bad_request("Daftar produk transaksi tidak valid"))?;
 
     // Retry loop for monotonic `outlet_seq` allocation under concurrent multi-device writes
-    for attempt in 0..3 {
+    for attempt in 0..SALE_ATTEMPTS {
         if let Some(response) = replay_cash_sale(db, claims, &cmd).await? {
             return Ok((response, None));
         }
@@ -1767,6 +1793,7 @@ pub async fn push_cash_sale(
             device_id: claims.device_id.clone(),
             cashier_user_id: claims.user_id.clone(),
             idempotency_key: cmd.idempotency_key.clone(),
+            held_cart_id: cmd.held_cart_id.clone(),
             status: "COMPLETED".into(),
             sync_state: if any_reconciliation_required {
                 OfflineTxState::ReconciliationRequired
@@ -1858,8 +1885,8 @@ pub async fn push_cash_sale(
         );
         stmts.push(
             db.prepare(
-                "INSERT INTO sales_transactions (id, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, receipt_number, status, payment_method, payment_verification, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, client_created_at, accepted_at, customer_id) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', ?23, ?24, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
+                "INSERT INTO sales_transactions (id, merchant_id, outlet_id, device_id, cashier_user_id, idempotency_key, receipt_number, status, payment_method, payment_verification, subtotal_idr, discount_idr, tax_idr, grand_total_idr, total_cogs_idr, gross_profit_idr, cash_tendered_idr, change_idr, was_offline, reconciliation_required, note, outlet_seq, client_created_at, accepted_at, customer_id, held_cart_id) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'COMPLETED', ?24, ?25, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
             )
             .bind(&[
                 d1_str(&cmd.transaction_id),
@@ -1884,6 +1911,7 @@ pub async fn push_cash_sale(
                 d1_str(&cmd.client_created_at),
                 d1_str(&accepted_at),
                 d1_opt_str(cmd.customer_id.as_deref()),
+                d1_opt_str(cmd.held_cart_id.as_deref()),
                 d1_str(method),
                 d1_str(if split { "MANUALLY_CONFIRMED" } else { "PAID_VERIFIED" }),
             ])?,
@@ -2058,6 +2086,8 @@ pub async fn push_cash_sale(
                         "receipt_number": receipt_number,
                         "grand_total_idr": quote.grand_total_idr.0,
                         "was_offline": cmd.was_offline,
+                        "held_cart_id": cmd.held_cart_id,
+                        "bank_tender": quote.bank_tender,
                         "reconciliation_required": any_reconciliation_required
                     })
                     .to_string(),
@@ -2111,19 +2141,23 @@ pub async fn push_cash_sale(
                             "Referensi transfer sudah tercatat di cabang ini",
                         ));
                     }
-                    if is_sequence_conflict(&msg) && attempt < 2 {
-                        continue;
+                    if is_sequence_conflict(&msg) {
+                        if attempt + 1 < SALE_ATTEMPTS {
+                            wait_for_sale_slot(attempt).await;
+                            continue;
+                        }
+                        return Err(ApiFailure::sync_busy());
                     }
-                    return Err(ApiFailure::conflict("Transaksi sudah digunakan atau outlet sedang memproses transaksi lain. Ulangi dengan kunci yang sama."));
+                    return Err(ApiFailure::conflict(
+                        "Nomor transaksi atau kunci sudah digunakan",
+                    ));
                 }
                 return Err(ApiFailure::from(err));
             }
         }
     }
 
-    Err(ApiFailure::conflict(
-        "Concurrent sync contention; retry safely with same idempotency_key",
-    ))
+    Err(ApiFailure::sync_busy())
 }
 
 pub async fn refund_sale(
@@ -2154,7 +2188,7 @@ pub async fn refund_sale(
     let event_id = new_uuid_v7();
     let audit_id = new_uuid_v7();
 
-    for attempt in 0..3 {
+    for attempt in 0..SALE_ATTEMPTS {
         let last_seq = db
             .prepare(
                 "SELECT last_seq FROM outlet_sync_state WHERE outlet_id = ?1 AND merchant_id = ?2 LIMIT 1",
@@ -2468,12 +2502,28 @@ pub async fn refund_sale(
 
         match db.batch(stmts).await {
             Ok(_) => return Ok((response, Some(envelope))),
-            Err(err) if is_sequence_conflict(&err.to_string()) && attempt < 2 => continue,
+            Err(err) if is_sequence_conflict(&err.to_string()) => {
+                if attempt + 1 < SALE_ATTEMPTS {
+                    wait_for_sale_slot(attempt).await;
+                    continue;
+                }
+                return Err(ApiFailure::sync_busy());
+            }
+            Err(err) if err.to_string().contains("sale_bank_refund_ineligible") => {
+                return Err(ApiFailure::conflict(
+                    "Refund tidak memenuhi syarat atau sudah dicatat",
+                ));
+            }
+            Err(err) if err.to_string().contains("sale_bank_refunds.") => {
+                return Err(ApiFailure::conflict(
+                    "Referensi transfer refund sudah dipakai",
+                ));
+            }
             Err(err) => return Err(ApiFailure::from(err)),
         }
     }
 
-    Err(ApiFailure::conflict("Concurrent sequence conflict"))
+    Err(ApiFailure::sync_busy())
 }
 
 // ============================================================================
@@ -2555,11 +2605,6 @@ pub async fn list_sales(
 ) -> Result<Vec<SaleTransactionDto>, ApiFailure> {
     #[derive(Deserialize)]
     struct SaleRow {
-        payment_method: String,
-        bank_amount_idr: Option<i64>,
-        bank_reference: Option<String>,
-        bank_refund_reference: Option<String>,
-
         id: String,
         receipt_number: String,
         merchant_id: String,
@@ -2567,6 +2612,11 @@ pub async fn list_sales(
         device_id: String,
         cashier_user_id: String,
         idempotency_key: String,
+        held_cart_id: Option<String>,
+        payment_method: String,
+        bank_amount_idr: Option<i64>,
+        bank_reference: Option<String>,
+        bank_refund_reference: Option<String>,
         status: String,
         subtotal_idr: i64,
         discount_idr: i64,
@@ -2586,7 +2636,7 @@ pub async fn list_sales(
     let rows = db
         .prepare(
             "SELECT s.id,s.receipt_number,s.merchant_id,s.outlet_id,s.device_id,s.cashier_user_id,s.idempotency_key,
-                    s.status,s.payment_method,s.subtotal_idr,s.discount_idr,s.tax_idr,s.grand_total_idr,
+                    s.held_cart_id,s.status,s.payment_method,s.subtotal_idr,s.discount_idr,s.tax_idr,s.grand_total_idr,
                     s.total_cogs_idr,s.gross_profit_idr,s.cash_tendered_idr,s.change_idr,s.was_offline,
                     s.reconciliation_required,s.note,s.outlet_seq,s.client_created_at,s.accepted_at,
                     p.amount_idr AS bank_amount_idr,p.bank_reference,b.bank_reference AS bank_refund_reference
@@ -2668,6 +2718,7 @@ pub async fn list_sales(
                 device_id: r.device_id,
                 cashier_user_id: r.cashier_user_id,
                 idempotency_key: r.idempotency_key,
+                held_cart_id: r.held_cart_id,
                 payment_verification: if r.status == "REFUNDED" {
                     PaymentVerificationState::Refunded
                 } else if r.payment_method != "CASH" {

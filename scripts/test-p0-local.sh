@@ -62,7 +62,9 @@ node scripts/run-check.mjs multi-device npm run test:integration
 node scripts/run-check.mjs platform-security npm run test:extended
 KARSA_TEST_SW_UPGRADE=1 node scripts/run-check.mjs offline-browser npm run test:e2e
 node scripts/run-check.mjs pos-concurrency node tests/integration/pos_concurrency.mjs
+node scripts/run-check.mjs cashier-contention node tests/integration/cashier_contention.mjs
 node scripts/run-check.mjs sdk-contract npm run test:contract
+node scripts/run-check.mjs python-sdk-api bash scripts/run-python-sdk.sh sdk/python/tests/api_contract_test.py
 node scripts/run-check.mjs cashier-shifts node tests/integration/cashier_shifts.mjs
 node scripts/run-check.mjs cashier-shifts-browser node tests/e2e/cashier_shifts.mjs
 node scripts/run-check.mjs stocktake node tests/integration/stocktake.mjs
@@ -73,6 +75,12 @@ node scripts/run-check.mjs purchases node tests/integration/purchases.mjs
 node scripts/run-check.mjs purchases-browser node tests/e2e/purchases.mjs
 node scripts/run-check.mjs expenses node tests/integration/operating_expenses.mjs
 node scripts/run-check.mjs expenses-browser node tests/e2e/operating_expenses.mjs
+node scripts/run-check.mjs supplier-payments node tests/integration/supplier_payments.mjs
+node scripts/run-check.mjs supplier-payments-browser node tests/e2e/supplier_payments.mjs
+node scripts/run-check.mjs held-carts node tests/integration/held_carts.mjs
+node scripts/run-check.mjs held-carts-browser node tests/e2e/held_carts.mjs
+node scripts/run-check.mjs split-payments node tests/integration/split_payments.mjs
+node scripts/run-check.mjs split-payments-browser node tests/e2e/split_payments.mjs
 node scripts/run-check.mjs webhooks node tests/integration/webhooks.mjs
 
 # Stop the runtime before copying its disposable SQLite state.

@@ -1,7 +1,7 @@
 // New System Pos Offline-First Service Worker
 // Caches Business OS app shell assets only. NEVER caches /api/*, /mcp, or authenticated financial responses.
 
-const SHELL_CACHE = 'new-system-pos-shell-v7';
+const SHELL_CACHE = 'new-system-pos-shell-v8';
 const SHELL_ASSETS = [
   '/app',
   '/index.html',
