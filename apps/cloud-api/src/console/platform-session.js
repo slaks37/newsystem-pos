@@ -1,6 +1,23 @@
 let token = null;
 const byId = (id) => document.getElementById(id);
 
+function requestStepUpCode(message) {
+  const dialog = byId('step-up');
+  if (dialog.open) throw new Error('Selesaikan verifikasi yang sedang berlangsung.');
+  const input = byId('step-up-code');
+  byId('step-up-message').textContent = message;
+  dialog.returnValue = '';
+  input.value = '';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      const code = dialog.returnValue === 'verify' ? input.value : null;
+      input.value = '';
+      resolve(code);
+    }, { once: true });
+    dialog.showModal();
+  });
+}
+
 async function api(method, path, body, retryStepUp = true) {
   const response = await fetch(path, {
     method,
@@ -11,7 +28,7 @@ async function api(method, path, body, retryStepUp = true) {
   const result = await response.json();
   if (response.ok) return result;
   if (result.code === 'STEP_UP_REQUIRED' && retryStepUp) {
-    const totp_code = prompt(result.message);
+    const totp_code = await requestStepUpCode(result.message);
     if (totp_code) {
       await api('POST', '/api/v1/platform/auth/mfa/step-up', { totp_code }, false);
       return api(method, path, body, false);

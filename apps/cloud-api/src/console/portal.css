@@ -79,3 +79,8 @@ main{margin:0;padding:22px 14px}
 #cms-menu{display:flex;gap:6px;flex-wrap:wrap}
 #cms-menu button[aria-pressed=true]{background:var(--sea);color:white}
 #portal-transactions input{flex:1 1 200px}
+#step-up{margin:auto;width:min(390px,92vw);padding:24px;border:none;border-radius:18px;color:inherit;background:white}
+#step-up::backdrop{background:#142b4477}
+#step-up form{display:grid;gap:12px}
+#step-up input{border:1px solid var(--edge);border-radius:10px;padding:12px;font-size:20px;letter-spacing:.22em}
+#step-up button[value=verify]{color:white;background:var(--sea)}

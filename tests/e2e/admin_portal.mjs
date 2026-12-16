@@ -122,7 +122,22 @@ try {
     await page.locator('#explorer-results button').click();
     await page.locator('#explorer-summary').getByText('Total Rp 50.000',{exact:true}).waitFor();
   }
+  // Exercise the UI after a long session without waiting for the MFA window to expire.
+  await page.route('**/api/v1/platform/audit-logs*', route => route.fulfill({
+    status: 403, json: {code: 'STEP_UP_REQUIRED', message: 'Verifikasi ulang diperlukan.'},
+  }), {times: 2});
   await page.getByRole('link',{name:'Log audit'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Verifikasi ulang'});
+  await dialog.getByText('Batal').click();
+  await page.locator('#portal-retry').click();
+  await dialog.getByLabel('Kode autentikator 6 digit').fill('012345');
+  await page.route('**/api/v1/platform/auth/mfa/step-up', route => {
+    assert.deepEqual(route.request().postDataJSON(), {totp_code: '012345'});
+    return route.fulfill({json: {verified: true}});
+  }, {times: 1});
+  await dialog.getByText('Verifikasi', {exact:true}).click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#step-up-code').inputValue(), '');
   await page.locator('#audit-list').getByText('Terverifikasi').first().waitFor();
   await page.getByRole('link',{name:'Tren pasar'}).click();
   await page.locator('#btn-load-trends').click();
