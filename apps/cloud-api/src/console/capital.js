@@ -152,14 +152,13 @@ async function showEvidence(scope) {
   container.append(list);
 }
 
-bindPlatformLogin('capital', async (session) => {
+async function loadPartnership(session) {
   capitalSession = session;
   clearCase();
   reviewerOptions = session.role === 'platform_owner'
     ? (await api('GET', '/api/v1/platform/partnership/reviewers')).reviewers : [];
   await loadCases();
-  byId('capital-name').textContent = session.name;
-});
+}
 byId('capital-refresh').addEventListener('click', () => withCapitalControls(async () => {
   clearCase();
   await loadCases();

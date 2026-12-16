@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin New System POS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <header class="border-b border-slate-700 bg-slate-900 text-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+      <div class="flex items-center gap-3">
+        <span aria-hidden="true" class="grid h-10 w-10 place-items-center rounded-xl bg-teal-600 text-sm font-bold">NS</span>
+        <h1 class="text-lg font-bold">Admin New System POS</h1>
+      </div>
+      <div id="portal-account" hidden class="flex items-center gap-3 text-sm">
+        <span id="portal-user" class="font-semibold text-teal-100"></span>
+        <button id="platform-logout" type="button" class="min-h-11 rounded-lg border border-slate-500 px-3 font-semibold">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <section id="portal-auth-box" class="mx-auto max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+      <h2 class="text-lg font-bold">Masuk dengan akun platform</h2>
+      <p class="text-sm text-slate-600">Gunakan email staf, kata sandi, dan kode autentikator.</p>
+      <!-- PLATFORM_LOGIN -->
+      <p id="portal-auth-err" class="hidden text-sm text-rose-700" role="alert"></p>
+    </section>
+    <div id="portal-workspace" class="hidden space-y-4">
+      <nav aria-label="Ruang kerja" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2">
+        <a href="#platform" data-portal-section="platform" hidden class="min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold aria-[current=page]:bg-teal-800 aria-[current=page]:text-white">Platform</a>
+        <a href="#cms" data-portal-section="cms" hidden class="min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold aria-[current=page]:bg-teal-800 aria-[current=page]:text-white">CMS &amp; Blog</a>
+        <a href="#kemitraan" data-portal-section="kemitraan" hidden class="min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold aria-[current=page]:bg-teal-800 aria-[current=page]:text-white">Kemitraan</a>
+      </nav>
+      <div id="portal-feedback" hidden class="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+        <p id="portal-status" role="status"></p>
+        <button id="portal-retry" type="button" hidden class="mt-2 rounded-lg border px-3 py-2 font-semibold">Coba lagi</button>
+      </div>
+      <section id="portal-platform" aria-label="Platform" hidden class="space-y-4">
+        <!-- PLATFORM_PANEL -->
+      </section>
+      <section id="portal-cms" aria-label="CMS dan blog" hidden class="space-y-4">
+        <!-- CMS_PANEL -->
+      </section>
+      <section id="portal-kemitraan" aria-label="Kemitraan" hidden class="space-y-4">
+        <!-- PARTNERSHIP_PANEL -->
+      </section>
+    </div>
+  </main>
+  <script>
+    /* PLATFORM_SESSION */
+    /* CMS_PANEL */
+    /* GROWTH_RULE_EDITOR */
+    /* PLATFORM_PANEL */
+    /* PARTNERSHIP_PANEL */
+    /* PORTAL */
+  </script>
+</body>
+</html>

@@ -293,6 +293,15 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
     let path = url.path().to_string();
     let origin = origin_from_url(&url);
     let method = req.method();
+    let admin_host = url.host_str() == Some(consoles::ADMIN_HOST);
+    if admin_host {
+        if method == Method::Get && path == "/robots.txt" {
+            return Response::ok("User-agent: *\nDisallow: /\n");
+        }
+        if method == Method::Options || !consoles::is_admin_host_path(&path, &method) {
+            return Response::error("Rute tidak ditemukan", 404);
+        }
+    }
 
     if blog_mcp::handles(&path) {
         return match blog_mcp::handle(&mut req, &env, &path, &origin).await {
@@ -330,8 +339,22 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
         return Response::error("Business OS static assets unavailable", 500);
     }
 
-    // 3. Dedicated Content Studio & Platform Control Center UIs
-    if method == Method::Get && path == "/studio/cinematic-preview" {
+    // 3. One staff portal with the same platform session across modules.
+    let separate_admin = env
+        .var("APP_ENV")
+        .is_ok_and(|value| value.to_string() == "production")
+        && env
+            .var("PLATFORM_ADMIN_DOMAIN_ENABLED")
+            .is_ok_and(|value| value.to_string() == "true");
+    if method == Method::Get
+        && matches!(
+            path.as_str(),
+            "/admin/cinematic-preview" | "/studio/cinematic-preview"
+        )
+    {
+        if separate_admin && !admin_host {
+            return consoles::redirect_to_portal(true, "/admin/cinematic-preview");
+        }
         let mut response = Response::from_html(include_str!("console/cinematic-preview.html"))?;
         response
             .headers_mut()
@@ -346,15 +369,16 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
             "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-ancestors 'self'; form-action 'none'; base-uri 'none'")?;
         return Ok(response);
     }
-    if method == Method::Get && (path == "/studio" || path.starts_with("/studio/")) {
-        return console_response(consoles::render_content_studio_app());
-    }
-    if method == Method::Get && (path == "/admin" || path.starts_with("/admin/")) {
-        return console_response(consoles::render_platform_admin_app());
-    }
-
-    if method == Method::Get && path == "/capital" {
-        return console_response(consoles::render_capital_app());
+    if method == Method::Get {
+        if let Some(section) = consoles::legacy_portal_section(&path) {
+            return consoles::redirect_to_portal(separate_admin && !admin_host, section);
+        }
+        if path == "/admin" || (admin_host && path == "/") {
+            if separate_admin && !admin_host {
+                return consoles::redirect_to_portal(true, "/admin");
+            }
+            return console_response(consoles::render_platform_console());
+        }
     }
 
     if method == Method::Get && path == "/integrations/authorize" {
@@ -462,6 +486,15 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
         }
     };
 
+    if admin_host {
+        for name in [
+            "Access-Control-Allow-Origin",
+            "Access-Control-Allow-Headers",
+            "Access-Control-Allow-Methods",
+        ] {
+            resp.headers_mut().delete(name)?;
+        }
+    }
     if resp.status_code() != 101 {
         resp.headers_mut().set("X-Request-ID", &request_id)?;
         resp.headers_mut()
@@ -764,6 +797,10 @@ async fn handle_api_request(
         }
 
         actor.authorize_route(path, method.clone())?;
+        if method == &Method::Get && path == "/api/v1/platform/console/access" {
+            return json_response(200, &consoles::portal_access(actor.claims.role))
+                .map_err(ApiFailure::from);
+        }
         if partnership::review::is_route(path) {
             return partnership::review::handle(req, &db, env, &actor.claims, path, method).await;
         }

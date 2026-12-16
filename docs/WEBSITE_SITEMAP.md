@@ -10,7 +10,8 @@
 | Pengembang dan penemuan | `/developers`, `/integrations`, `/api/v1/openapi.json` | Portal pengembang dan integrasi memiliki canonical serta metadata masing-masing |
 | Bantuan, status, keamanan dan privasi | `/help`, `/status`, `/security`, `/privacy`, `/terms` | Halaman dasar |
 | Mesin pencari | `/sitemap.xml`, `/robots.txt`, `/rss.xml` | Publik SSR |
-| Aplikasi | `/app`, `/studio`, `/admin` | Kanal aplikasi dengan autentikasi; halaman privat tidak ditujukan ke indeks |
+| Kasir & merchant | `pos.newsystem.space/app` | Akun merchant dan staf outlet |
+| Portal staf platform | `admin.newsystem.space` | Satu sesi MFA untuk Platform, CMS & Blog, dan Kemitraan sesuai peran. Tautan `/admin`, `/studio`, dan `/capital` dari situs POS dialihkan ke portal. |
 
 Rencana informasi website memperluas halaman produk untuk kasir HP, QRIS, cabang, layar dapur, pesan QR, kasir mandiri, toko online, stok, gudang, HPP, keuangan, pelanggan, loyalitas, keamanan dan asisten AI. Katalog perangkat, permintaan demo dan changelog publik memerlukan rute serta alur yang dapat diuji. Gunakan tautan internal yang relevan, pertahankan canonical rute aktif, dan terbitkan klaim fitur setelah dukungan pengguna terbukti. [Referensi pengelompokan fitur EPOS](https://www.epos.com.sg/features/)
 

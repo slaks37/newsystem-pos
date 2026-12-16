@@ -23,7 +23,11 @@
   ],
   "routes": [
     {
-      "pattern": "pos.newsystem.space",
+      "pattern": "origin-pos.newsystem.space",
+      "custom_domain": true
+    },
+    {
+      "pattern": "admin.newsystem.space",
       "custom_domain": true
     }
   ],
@@ -38,12 +42,8 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/*",
-      "!/pkg/*",
       "!/site/*",
-      "!/styles.css",
-      "!/sw.js",
-      "!/manifest.webmanifest",
-      "!/index.html"
+      "!/styles.css"
     ]
   },
   "d1_databases": [
@@ -71,6 +71,7 @@
   "vars": {
     "APP_ENV": "production",
     "APP_VERSION": "0.12.0",
+    "PLATFORM_ADMIN_DOMAIN_ENABLED": "true",
     "PARTNERSHIP_INTAKE_ENABLED": "true"
   }
 }

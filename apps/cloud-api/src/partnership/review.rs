@@ -272,6 +272,13 @@ async fn evidence(
     Ok(serde_json::json!({"scope":input.scope,"summary":summary,"assessed_at":report.assessed_at}))
 }
 
+pub fn can_review(role: PlatformRole) -> bool {
+    matches!(
+        role,
+        PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin | PlatformRole::FinanceAdmin
+    )
+}
+
 pub async fn handle(
     req: &mut Request,
     db: &D1Database,
@@ -280,10 +287,7 @@ pub async fn handle(
     path: &str,
     method: &Method,
 ) -> Result<Response, ApiFailure> {
-    if !matches!(
-        actor.role,
-        PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin | PlatformRole::FinanceAdmin
-    ) {
+    if !can_review(actor.role) {
         return Err(ApiFailure::forbidden(
             "Peran ini tidak memiliki akses kemitraan",
         ));

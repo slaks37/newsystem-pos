@@ -296,6 +296,13 @@ pub fn is_route(path: &str) -> bool {
             .is_some_and(|tail| tail.starts_with('/'))
 }
 
+pub fn can_manage(role: PlatformRole) -> bool {
+    matches!(
+        role,
+        PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin
+    )
+}
+
 pub async fn handle(
     req: &mut Request,
     db: &D1Database,
@@ -303,10 +310,7 @@ pub async fn handle(
     path: &str,
     method: &Method,
 ) -> Result<Response, ApiFailure> {
-    if !matches!(
-        actor.role,
-        PlatformRole::PlatformOwner | PlatformRole::PlatformAdmin
-    ) {
+    if !can_manage(actor.role) {
         return Err(ApiFailure::forbidden(
             "Peran ini tidak dapat mengelola metode Growth Score",
         ));

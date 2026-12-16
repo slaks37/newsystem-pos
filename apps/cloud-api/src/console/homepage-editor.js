@@ -391,7 +391,7 @@ byId('homepage-preview').addEventListener('click', () => runHomepageAction(async
   });
   const frame = byId('homepage-preview-frame');
   previewHtml = result.html;
-  if (!frame.hasAttribute('src')) frame.src = '/studio/cinematic-preview';
+  if (!frame.hasAttribute('src')) frame.src = '/admin/cinematic-preview';
   else sendHomepagePreview();
   frame.hidden = false;
   byId('homepage-preview-placeholder').hidden = true;

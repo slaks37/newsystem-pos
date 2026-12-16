@@ -1,0 +1,59 @@
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+async function loadContent() {
+  const data = await api('GET', '/api/v1/content');
+  const list = byId('content-list');
+  list.replaceChildren();
+  for (const item of data.items || []) {
+    if (item.content_type === 'LANDING_PAGE' && ['website-beranda','growth-score-guide'].includes(item.slug)) continue;
+    const row = node('div', '', 'py-3 flex flex-wrap items-center justify-between gap-2');
+    const metadata = document.createElement('div');
+    metadata.append(
+      node('div', item.title + ' · ' + item.status, 'font-semibold'),
+      node('div', '/' + (item.content_type === 'BUSINESS_NEWS' ? 'news' : 'blog') + '/' + item.slug + ' · v' + item.version + ' · ' + item.author_name, 'text-xs text-slate-500'),
+    );
+    const actions = node('div', '', 'flex gap-1.5 text-xs');
+    for (const [target_status, label] of [
+      ['IN_REVIEW', 'Ajukan tinjauan'], ['APPROVED', 'Setujui'],
+      ['PUBLISHED', 'Terbitkan'], ['UNPUBLISHED', 'Tarik dari publikasi'],
+    ]) {
+      const button = node('button', label, 'rounded border px-2 py-1');
+      button.type = 'button';
+      button.addEventListener('click', async () => {
+        try {
+          await api('POST', '/api/v1/content/' + encodeURIComponent(item.id) + '/transition', { target_status });
+          await loadContent();
+        } catch (err) { alert(err.message); }
+      });
+      actions.append(button);
+    }
+    row.append(metadata, actions);
+    list.append(row);
+  }
+  if (!list.children.length) list.append(node('p', 'Belum ada konten.', 'text-xs text-slate-500 py-4'));
+}
+/* HOMEPAGE_EDITOR */
+/* GROWTH_GUIDE */
+async function loadEditorial(session) {
+  await Promise.all([loadContent(), loadHomepage(session.role), loadGrowthGuide(session.role)]);
+}
+document.getElementById('draft-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('POST', '/api/v1/content', {
+      slug: document.getElementById('art-slug').value,
+      title: document.getElementById('art-title').value,
+      category: document.getElementById('art-cat').value,
+      content_type: document.getElementById('art-type').value,
+      excerpt: document.getElementById('art-excerpt').value,
+      body_markdown: document.getElementById('art-body').value
+    });
+    e.target.reset();
+    await loadContent();
+  } catch (err) { alert(err.message); }
+});
+document.getElementById('btn-refresh-content').addEventListener('click', loadContent);
