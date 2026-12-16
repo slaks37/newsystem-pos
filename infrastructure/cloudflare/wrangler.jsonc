@@ -71,7 +71,7 @@
   "vars": {
     "APP_ENV": "production",
     "APP_VERSION": "0.12.0",
-    "PLATFORM_ADMIN_DOMAIN_ENABLED": "true",
+    "PLATFORM_ADMIN_DOMAIN_ENABLED": "false",
     "PARTNERSHIP_INTAKE_ENABLED": "true"
   }
 }
