@@ -316,6 +316,15 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
     let origin = origin_from_url(&url);
     let method = req.method();
     let admin_host = url.host_str() == Some(consoles::ADMIN_HOST);
+    // Route admin probes through the same HTML handlers. The runtime strips HEAD bodies.
+    let method = if method == Method::Head
+        && (matches!(path.as_str(), "/admin" | "/admin/cinematic-preview")
+            || (admin_host && path == "/"))
+    {
+        Method::Get
+    } else {
+        method
+    };
     if admin_host {
         if method == Method::Get && path == "/robots.txt" {
             return Response::ok("User-agent: *\nDisallow: /\n");

@@ -7,6 +7,12 @@ import { testTarget } from '../support/test-target.mjs';
 
 const {base, request, grantBrowserAccess} = await testTarget('http://127.0.0.1:8797');
 assert.equal((await (await request('/api/v1/health')).json()).environment, 'development');
+for (const path of ['/admin', '/admin/cinematic-preview']) {
+  const probe = await request(path, {method: 'HEAD'});
+  assert.equal(probe.status, 200);
+  assert.match(probe.headers.get('cache-control'), /no-store/);
+  assert.equal(await probe.text(), '');
+}
 const bootstrapSecret = process.env.NEWSYSTEM_POS_TEST_BOOTSTRAP_SECRET;
 assert.ok(bootstrapSecret, 'Use a disposable local D1 with a bootstrap secret');
 
