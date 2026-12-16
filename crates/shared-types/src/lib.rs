@@ -1,5 +1,5 @@
 //! Canonical shared types, fixed-point money/quantity arithmetic, RBAC roles,
-//! sector configurations, and synchronization protocol DTOs for KarsaOS.
+//! sector configurations, and synchronization protocol DTOs for New System POS.
 
 mod crm;
 mod payments;

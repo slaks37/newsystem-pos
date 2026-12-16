@@ -273,7 +273,7 @@
   customElements.define('ns-tools',Tools);
   document.addEventListener('click',e=>{
     if(!e.target.closest('[data-thermal]'))return;
-    const receipt=document.getElementById('karsa-printable-receipt');
+    const receipt=document.getElementById('newsystem-pos-printable-receipt');
     if(!receipt)return;
     if(!/Android/i.test(navigator.userAgent)){alert('Gunakan Android dengan aplikasi RawBT atau pilih Cetak.');return;}
     if(!confirm('Kirim struk ke aplikasi RawBT di Android? Pastikan printer thermal sudah dipasangkan.'))return;

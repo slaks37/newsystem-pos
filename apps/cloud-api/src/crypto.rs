@@ -1,9 +1,9 @@
 //! Cloudflare Workers native Web Crypto PBKDF2-HMAC-SHA256 implementation (ADR-005).
 //! Executes in native BoringSSL (<2 ms Worker CPU time) to respect the Cloudflare Free 10 ms CPU cap
-//! while remaining 100% wire-compatible with `karsa-security` (`pbkdf2_sha256$<iters>$<salt>$<hash>`).
+//! while remaining 100% wire-compatible with `newsystem-pos-security` (`pbkdf2_sha256$<iters>$<salt>$<hash>`).
 
 use js_sys::{Array, ArrayBuffer, Object, Reflect, Uint8Array};
-use karsa_security::{
+use newsystem_pos_security::{
     constant_time_eq, encode_pbkdf2_record, parse_pbkdf2_record, random_bytes,
     validate_password_strength, PBKDF2_ITERATIONS,
 };

@@ -23,7 +23,7 @@ async function api(status, method, path, token, body) {
 
 async function register(sector) {
   const password = 'QA-Progress-' + randomUUID() + '!';
-  const email = 'growth-progression-' + randomUUID() + '@karsa.test';
+  const email = 'growth-progression-' + randomUUID() + '@newsystem-pos.test';
   const auth = await api(201, 'POST', '/api/v1/auth/register', null, {
     merchant_name: 'Growth QA ' + sector, outlet_name: 'Cabang QA', owner_name: 'Pemilik QA',
     sector, email, password, device_name: 'QA',
@@ -34,7 +34,7 @@ async function register(sector) {
 const owner = await register('retail');
 const service = await register('salon');
 const cashier = await api(201, 'POST', '/api/v1/auth/devices/pair', owner.token, {
-  role: 'cashier', name: 'Kasir QA', email: 'growth-progression-cashier-' + randomUUID() + '@karsa.test',
+  role: 'cashier', name: 'Kasir QA', email: 'growth-progression-cashier-' + randomUUID() + '@newsystem-pos.test',
   password: 'QA-Staff-' + randomUUID() + '!', device_name: 'Kasir QA',
 });
 await api(401, 'GET', progression);

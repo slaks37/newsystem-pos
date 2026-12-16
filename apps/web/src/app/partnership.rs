@@ -1,11 +1,11 @@
 use std::future::Future;
 
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_shared_types::{
     new_uuid_v7, GrantPartnershipConsent, PartnershipAim, PartnershipApplication,
     PartnershipDetail, PartnershipScope, PartnershipStatus, PartnershipWorkspace,
     SavePartnershipApplication,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{browser_is_online, AppState};
@@ -289,7 +289,7 @@ fn CaseDetail(workspace: Workspace, detail: PartnershipDetail) -> impl IntoView 
                     <summary class="cursor-pointer font-semibold">"Riwayat status"</summary>
                     <ul class="divide-y divide-slate-100">
                         {detail.timeline.into_iter().map(|entry|view! {
-                            <li class="py-2"><strong>{entry.status.label()}</strong> " · " {karsa_shared_types::format_wib_timestamp(&entry.at)}
+                            <li class="py-2"><strong>{entry.status.label()}</strong> " · " {newsystem_pos_shared_types::format_wib_timestamp(&entry.at)}
                                 {entry.public_message.map(|message|view! { <p>{message}</p> })}
                             </li>
                         }).collect_view()}
@@ -306,7 +306,7 @@ fn CaseDetail(workspace: Workspace, detail: PartnershipDetail) -> impl IntoView 
 fn ConsentPanel(
     workspace: Workspace,
     application: PartnershipApplication,
-    consents: Vec<karsa_shared_types::PartnershipConsent>,
+    consents: Vec<newsystem_pos_shared_types::PartnershipConsent>,
 ) -> impl IntoView {
     let score = RwSignal::new(false);
     let financial = RwSignal::new(false);
@@ -357,7 +357,7 @@ fn ConsentPanel(
                     view! {
                         <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                             <div><strong>{consent.recipient_name}</strong>
-                                <p>{format!("{} · sampai {}",if consent.active {"Aktif"}else{"Berakhir"},karsa_shared_types::format_wib_timestamp(&consent.expires_at))}</p>
+                                <p>{format!("{} · sampai {}",if consent.active {"Aktif"}else{"Berakhir"},newsystem_pos_shared_types::format_wib_timestamp(&consent.expires_at))}</p>
                                 <p class="text-xs text-slate-600">{consent.scopes.iter().map(|scope|match scope {
                                     PartnershipScope::GrowthSummary=>"Ringkasan skor",PartnershipScope::FinancialSummary=>"Ringkasan keuangan",
                                 }).collect::<Vec<_>>().join(" · ")}</p>

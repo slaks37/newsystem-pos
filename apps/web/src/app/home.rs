@@ -1,5 +1,5 @@
 use super::*;
-use karsa_shared_types::{GrowthProgression, PartnershipWorkspace, TrainingLesson};
+use newsystem_pos_shared_types::{GrowthProgression, PartnershipWorkspace, TrainingLesson};
 
 fn focus(sector: SectorCode) -> (&'static str, &'static str, &'static str) {
     match sector {

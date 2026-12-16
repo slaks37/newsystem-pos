@@ -1,6 +1,6 @@
-use karsa_domain::{evaluate_score, validate_score_rules};
-use karsa_platform_intelligence::{PlatformRole, PlatformSessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_domain::{evaluate_score, validate_score_rules};
+use newsystem_pos_platform_intelligence::{PlatformRole, PlatformSessionClaims};
+use newsystem_pos_shared_types::{
     now_utc_rfc3339, PublishedScoreMethod, SaveScoreRules, ScoreEvidence, ScoreRuleVersion,
     ScoreRules,
 };

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
-  <div id="karsa-root">
+  <div id="newsystem-pos-root">
     <div class="min-h-screen flex items-center justify-center p-6">
       <div class="text-center space-y-2">
         <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white font-bold text-base">NS</div>
@@ -25,10 +25,10 @@
   <script defer src="/site/ocr.js"></script>
   <script defer src="/site/drive-import.js"></script>
   <script type="module">
-    import init from '/pkg/karsa_web.js';
-    init('/pkg/karsa_web_bg.wasm').catch((err) => {
+    import init from '/pkg/newsystem_pos_web.js';
+    init('/pkg/newsystem_pos_web_bg.wasm').catch((err) => {
       console.error('Failed to initialize New System POS WASM:', err);
-      const root = document.getElementById('karsa-root');
+      const root = document.getElementById('newsystem-pos-root');
       if (root) {
         root.innerHTML = '<div style="padding:24px;font-family:sans-serif;color:#b91c1c;">Gagal memuat aplikasi WebAssembly. Silakan muat ulang halaman.</div>';
       }

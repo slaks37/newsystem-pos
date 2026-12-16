@@ -1,4 +1,4 @@
-# KarsaOS — Real-Time Event & Synchronization Protocol
+# New System POS — Real-Time Event & Synchronization Protocol
 
 ## 1. Canonical Event Envelope (`SyncEventEnvelope`)
 

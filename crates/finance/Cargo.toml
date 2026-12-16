@@ -1,9 +1,9 @@
 [package]
-name = "karsa-finance"
+name = "newsystem-pos-finance"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-karsa-shared-types.workspace = true
+newsystem-pos-shared-types.workspace = true
 serde.workspace = true
 thiserror.workspace = true

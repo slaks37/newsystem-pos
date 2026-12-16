@@ -7,7 +7,7 @@ import { testTarget } from '../support/test-target.mjs';
 
 const target = await testTarget('http://127.0.0.1:8799');
 const chapterIds = ['beginning','starter','builder','grower','scaler','expander','academy','investment','purpose','future'];
-const evidence = process.env.KARSA_CINEMATIC_EVIDENCE;
+const evidence = process.env.NEWSYSTEM_POS_CINEMATIC_EVIDENCE;
 const eventsPath = '/api/v1/public/journey-events';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -154,7 +154,7 @@ try {
   assert.equal(await sector.inputValue(), 'laundry');
   await page.getByTestId('input-merchant-name').fill('Laundry Simulasi QA');
   await page.getByTestId('input-owner-name').fill('Pemilik QA');
-  await page.getByTestId('input-email').fill('journey-qa-'+randomUUID()+'@karsa.test');
+  await page.getByTestId('input-email').fill('journey-qa-'+randomUUID()+'@newsystem-pos.test');
   await page.getByTestId('input-password').fill('QA example only! '+randomUUID());
   const [registration] = await Promise.all([
     page.waitForResponse(res => new URL(res.url()).pathname === '/api/v1/auth/register'),

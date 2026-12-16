@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { testTarget } from '../support/test-target.mjs';
 import { fixtureD1, sqlString } from '../support/local-d1.mjs';
 
-assert.equal(process.env.KARSA_QA_ENV, 'staging');
+assert.equal(process.env.NEWSYSTEM_POS_QA_ENV, 'staging');
 const staging = await testTarget();
 const sandboxOrigin = 'https://sandbox-pos.newsystem.space';
 const sandboxSecret = JSON.parse(readFileSync('.wrangler/qa/sandbox/secrets.json')).QA_ACCESS_SECRET;
@@ -15,7 +15,7 @@ const targetHealth = await fetch(sandboxOrigin + '/api/v1/health', {
 assert.equal(targetHealth.status, 200);
 const sandboxHealth = await targetHealth.json();
 assert.equal(sandboxHealth.environment, 'sandbox');
-assert.equal(sandboxHealth.git_commit, process.env.KARSA_QA_REVISION);
+assert.equal(sandboxHealth.git_commit, process.env.NEWSYSTEM_POS_QA_REVISION);
 
 async function api(method, path, token, body, status = 200) {
   const response = await staging.request(path, {
@@ -36,7 +36,7 @@ async function receive(method, body) {
 
 const merchant = await api('POST', '/api/v1/auth/register', null, {
   merchant_name: 'Hosted webhook QA', outlet_name: 'Fixture', sector: 'retail', owner_name: 'Penguji',
-  email: `qa-webhook-${randomUUID()}@karsa.test`, password: `Qa-${randomUUID()}!`, device_name: 'Sandbox',
+  email: `qa-webhook-${randomUUID()}@newsystem-pos.test`, password: `Qa-${randomUUID()}!`, device_name: 'Sandbox',
 }, 201);
 
 const created = await api('POST', '/api/v1/webhooks', merchant.token,

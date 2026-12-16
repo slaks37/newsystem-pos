@@ -19,7 +19,7 @@ const api = async (path, session, body, method = body === undefined ? 'GET' : 'P
 async function merchant(name) {
   const result = await api('/api/v1/auth/register', null, {
     merchant_name: name, outlet_name: 'Cabang uji', sector: 'retail', owner_name: 'Pemilik',
-    email: `shift-${randomUUID()}@karsa.test`, password: 'TestDrawer2026!', device_name: 'Pemilik',
+    email: `shift-${randomUUID()}@newsystem-pos.test`, password: 'TestDrawer2026!', device_name: 'Pemilik',
   });
   assert.equal(result.status, 201);
   return result.data;
@@ -29,7 +29,7 @@ const owner = await merchant('Kasir Shift QA');
 const other = await merchant('Tenant lain QA');
 async function staff(role) {
   const result = await api('/api/v1/auth/devices/pair', owner.token, {
-    name: 'Petugas ' + role, role, email: `staff-${randomUUID()}@karsa.test`, password: 'TestDrawer2026!',
+    name: 'Petugas ' + role, role, email: `staff-${randomUUID()}@newsystem-pos.test`, password: 'TestDrawer2026!',
     device_name: 'Kasir ' + role,
   });
   assert.equal(result.status, 201, JSON.stringify(result.data));
@@ -132,7 +132,7 @@ assert.deepEqual(Object.fromEntries(audit.map(({ action, count }) => [action, co
 });
 
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'cashier_shift_contract'], {
-  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: supervisor.token, KARSA_TEST_SHIFT_ID: id },
+  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: supervisor.token, NEWSYSTEM_POS_TEST_SHIFT_ID: id },
 });
 process.stdout.write(rust.stdout);
 process.stderr.write(rust.stderr);

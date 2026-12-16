@@ -10,7 +10,7 @@ Perjalanan produk saat ini mencakup POS gratis, orientasi ke transaksi nyata per
 | **B. Owner Command Center** | Pemilik / Manajer | Ringkasan (Overview), Penjualan (Sales), Stok (Inventory), Pembelian, Keuangan (Finance), Pelanggan, Karyawan, Cabang, Laporan, Keamanan, Otomasi, AI, Pengaturan | Phase 1–7 |
 | **C. Operational Workspace** | Dapur / Laundry / Bay / Gudang | Antrean Real-Time (KDS / Cuci / Bay / Opname) | Phase 3 & 5 |
 | **D. Customer-Facing** | Pelanggan | Menu Digital, Tracking Pesanan, Booking, Struk Digital, Poin Loyalitas | Phase 5–6 |
-| **E. Platform Admin** | Tim Operasional KarsaOS | Merchant, Aktivasi, Kuota Infrastruktur, Kesehatan Sistem, Audit Akses Support | Phase 9 |
+| **E. Platform Admin** | Tim Operasional New System POS | Merchant, Aktivasi, Kuota Infrastruktur, Kesehatan Sistem, Audit Akses Support | Phase 9 |
 
 ## 2. Core User Journeys (Phase 1 Vertical Slice)
 

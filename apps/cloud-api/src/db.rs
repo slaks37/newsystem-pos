@@ -4,16 +4,16 @@
 use std::collections::HashMap;
 
 use chrono::{Duration, Utc};
-use karsa_domain::{
+use newsystem_pos_domain::{
     expense_text, price_cash_sale, validate_create_product, CatalogItemSnapshot, DomainError,
 };
-use karsa_finance::{
+use newsystem_pos_finance::{
     build_opening_stock_journal, build_refund_journal, build_sale_journal,
     build_stock_adjustment_journal, default_chart_of_accounts, BalancedJournal,
 };
-use karsa_inventory::{evaluate_stock_deduction, MovementType, ValidatedMovement};
-use karsa_security::{sign_session_token, SessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_inventory::{evaluate_stock_deduction, MovementType, ValidatedMovement};
+use newsystem_pos_security::{sign_session_token, SessionClaims};
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, AccountBalanceDto, AuthContextDto, BankTender, CatalogResponse,
     CreateProductRequest, CreateStaffDeviceRequest, FinancialReportSummaryDto,
     InventoryMovementDto, JournalEntryDto, JournalLineDto, LoginRequest, MoneyIdr,

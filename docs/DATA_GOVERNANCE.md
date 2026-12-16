@@ -1,7 +1,7 @@
-# KarsaOS — Data Governance, Privacy Architecture & Admin Access Matrix
+# New System POS — Data Governance, Privacy Architecture & Admin Access Matrix
 
 ## 1. Lawful Processing Purposes (Indonesian UU PDP No. 27/2022 Alignment)
-KarsaOS separates processing purposes and records merchant opt-in preferences in `merchant_data_preferences`:
+New System POS separates processing purposes and records merchant opt-in preferences in `merchant_data_preferences`:
 1. **Core POS & Sync Delivery** (Contractual necessity) — transaction persistence, inventory & financial ledgers.
 2. **Security & Fraud Protection** (Legitimate operational security) — session revocation, audit trails, anomaly alerts.
 3. **Controlled Merchant Support** (Explicit request/grant) — time-limited, scoped, audited read-only `support_access_grants`.

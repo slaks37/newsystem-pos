@@ -5,12 +5,12 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{DateTime, Duration, Utc};
 use hmac::{Hmac, Mac};
-use karsa_platform_intelligence::{
+use newsystem_pos_platform_intelligence::{
     aggregate_market_sales, classify_product_category, generate_market_benchmark, mask_email,
     EligibleSaleSample, MarketIntelligenceSummary, PlatformRole, PlatformSessionClaims,
     SectorBenchmarkResult, DEFAULT_MIN_COHORT_MERCHANTS,
 };
-use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
+use newsystem_pos_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use wasm_bindgen::JsValue;
@@ -118,7 +118,7 @@ impl<'a> AuditKeys<'a> {
         } else {
             (entry.mac(self.legacy_key(), None)?, stored)
         };
-        Ok(karsa_security::constant_time_eq(
+        Ok(newsystem_pos_security::constant_time_eq(
             expected.as_bytes(),
             signature.as_bytes(),
         ))
@@ -238,7 +238,7 @@ pub async fn get_platform_overview(
         "refunded_transactions": c.refunded_transactions,
         "merchant_gmv_idr": c.merchant_gmv_idr,
         "platform_subscription_revenue_idr": 0,
-        "gmv_vs_revenue_notice": "merchant_gmv_idr adalah total penjualan milik merchant yang tersinkronisasi ke cloud, BUKAN pendapatan perusahaan New System Pos.",
+        "gmv_vs_revenue_notice": "merchant_gmv_idr adalah total penjualan milik merchant yang tersinkronisasi ke cloud, BUKAN pendapatan perusahaan New System POS.",
         "offline_visibility_notice": "Transaksi yang masih berada di outbox offline perangkat kasir belum terlihat sampai perangkat tersinkronisasi.",
         "active_mcp_connections": c.active_mcp_connections,
         "published_content_items": c.published_content_items

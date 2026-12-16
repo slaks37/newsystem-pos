@@ -12,7 +12,7 @@ const api = apiFixture(request);
 const { token } = await registerMerchantFixture(api, 'Checkout transfer QA');
 const { token: other } = await registerMerchantFixture(api, 'Tenant terpisah QA');
 const cashier = await api('/api/v1/auth/devices/pair', token, {
-  name: 'Kasir uji', role: 'cashier', email: `split-staff-${randomUUID()}@karsa.test`,
+  name: 'Kasir uji', role: 'cashier', email: `split-staff-${randomUUID()}@newsystem-pos.test`,
   password: `QA-${randomUUID()}!a`, device_name: 'QA',
 });
 assert.equal(cashier.status, 201);
@@ -108,7 +108,7 @@ assert.equal(report.trial_balance_balanced, true);
 assert.equal(report.inventory_ledger_reconciled, true);
 
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'split_payment_contract'], {
-  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: token, KARSA_TEST_SPLIT_ID: sale.id },
+  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: token, NEWSYSTEM_POS_TEST_SPLIT_ID: sale.id },
 });
 process.stdout.write(rust.stdout);
 process.stderr.write(rust.stderr);

@@ -1,5 +1,5 @@
-use karsa_shared_types::{new_uuid_v7, CreateProductRequest, MoneyIdr};
 use leptos::prelude::*;
+use newsystem_pos_shared_types::{new_uuid_v7, CreateProductRequest, MoneyIdr};
 use serde::Deserialize;
 use std::collections::HashSet;
 use wasm_bindgen::{JsCast, JsValue};

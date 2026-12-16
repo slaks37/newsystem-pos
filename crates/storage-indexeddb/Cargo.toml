@@ -1,11 +1,11 @@
 [package]
-name = "karsa-storage-indexeddb"
+name = "newsystem-pos-storage-indexeddb"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-karsa-shared-types.workspace = true
-karsa-sync-engine.workspace = true
+newsystem-pos-shared-types.workspace = true
+newsystem-pos-sync-engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

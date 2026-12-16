@@ -4,8 +4,8 @@
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
-use karsa_security::constant_time_eq;
-use karsa_shared_types::{Permission, Role};
+use newsystem_pos_security::constant_time_eq;
+use newsystem_pos_shared_types::{Permission, Role};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -581,10 +581,10 @@ mod tests {
         )
         .is_err());
 
-        let h1 = hash_mcp_token("karsa_mcp_token_abc");
-        let h2 = hash_mcp_token("karsa_mcp_token_abc");
+        let h1 = hash_mcp_token("newsystem_pos_mcp_token_abc");
+        let h2 = hash_mcp_token("newsystem_pos_mcp_token_abc");
         assert_eq!(h1, h2);
-        assert_ne!(h1, "karsa_mcp_token_abc");
+        assert_ne!(h1, "newsystem_pos_mcp_token_abc");
     }
 
     #[test]

@@ -2,22 +2,22 @@
 //! Public Deterministic Calculators, Templates, and Rust SSR Website Routing.
 
 use chrono::{DateTime, SecondsFormat, Utc};
-use karsa_business_tools::{
+use newsystem_pos_business_tools::{
     calculate_break_even_target, calculate_capital_requirement, calculate_cash_flow,
     calculate_cash_runway, calculate_daily_sales_target, calculate_employee_commission,
     calculate_inventory_reorder, calculate_outlet_expansion, calculate_product_cost,
     calculate_profit_margin, calculate_revenue_target, BreakEvenInput, CalculatorError,
     CommissionInput, ProductCostInput, ProfitMarginInput, ReorderPointInput,
 };
-use karsa_ecosystem::{
+use newsystem_pos_ecosystem::{
     grade_quiz_submission, normalize_slug, validate_content_transition,
     validate_marketing_workflow, ContentStatus, ContentType, MarketingRole, QuizQuestionSpec,
     WorkflowDefinitionSpec,
 };
-use karsa_platform_intelligence::{PlatformRole, PlatformSessionClaims};
-use karsa_security::SessionClaims;
-use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
-use karsa_website_ssr::{
+use newsystem_pos_platform_intelligence::{PlatformRole, PlatformSessionClaims};
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{new_uuid_v7, now_utc_rfc3339};
+use newsystem_pos_website_ssr::{
     homepage_template, parse_homepage_content, render_academy_index, render_article_detail,
     render_blog_index, render_calculator_page, render_homepage, render_homepage_preview,
     render_homepage_with_content, render_lesson_page, render_not_found, render_robots_txt,
@@ -665,7 +665,7 @@ pub async fn transition_article_status(
     }
     if !hide_older_publication && !cancel_homepage_schedule {
         validate_content_transition(mrole, from, req.target_status).map_err(|e| match e {
-            karsa_ecosystem::EcosystemError::Forbidden(m) => ApiFailure::forbidden(m),
+            newsystem_pos_ecosystem::EcosystemError::Forbidden(m) => ApiFailure::forbidden(m),
             other => ApiFailure::bad_request(other.to_string()),
         })?;
     }
@@ -1116,8 +1116,8 @@ async fn verify_course_entitlement(
 pub async fn team_training_lessons(
     db: &D1Database,
     learner: &SessionClaims,
-) -> Result<Vec<karsa_shared_types::TrainingLesson>, ApiFailure> {
-    use karsa_shared_types::{TrainingLesson, TrainingQuestion};
+) -> Result<Vec<newsystem_pos_shared_types::TrainingLesson>, ApiFailure> {
+    use newsystem_pos_shared_types::{TrainingLesson, TrainingQuestion};
 
     #[derive(Deserialize)]
     struct LessonRow {
@@ -1436,7 +1436,7 @@ pub async fn execute_marketing_workflow(
                 d1_str(&slug),
                 d1_str(title),
                 d1_str("Draf terstruktur yang menunggu peninjauan editor manusia sebelum dipublikasikan."),
-                d1_str("Konten ini disiapkan oleh New System Pos Marketing Automation Builder dan memerlukan verifikasi fakta serta persetujuan editor sebelum publikasi."),
+                d1_str("Konten ini disiapkan oleh New System POS Marketing Automation Builder dan memerlukan verifikasi fakta serta persetujuan editor sebelum publikasi."),
                 d1_str(&actor.platform_user_id),
                 d1_str(&actor.name),
                 d1_str(initial_status),
@@ -1736,7 +1736,7 @@ pub async fn serve_public_website(
             let guide = load_published_growth_guide(db).await.map_err(|_| {
                 worker::Error::RustError("Panduan Growth Score tidak tersedia".into())
             })?;
-            let html = karsa_website_ssr::render_growth_score_page(
+            let html = newsystem_pos_website_ssr::render_growth_score_page(
                 origin,
                 method.as_ref(),
                 guide
@@ -1747,7 +1747,7 @@ pub async fn serve_public_website(
         }
         "/demo" => html_response(
             200,
-            karsa_website_ssr::render_demo(origin),
+            newsystem_pos_website_ssr::render_demo(origin),
             "public, max-age=300",
         ),
         "/tools" => html_response(200, render_tools_index(origin), "public, max-age=300"),

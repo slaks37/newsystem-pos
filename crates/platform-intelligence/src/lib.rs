@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use hmac::{Hmac, Mac};
-use karsa_security::constant_time_eq;
+use newsystem_pos_security::constant_time_eq;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use thiserror::Error;
@@ -16,7 +16,7 @@ type HmacSha256 = Hmac<Sha256>;
 
 /// Minimum distinct opted-in merchants required before any market trend or benchmark cell is disclosed.
 pub const DEFAULT_MIN_COHORT_MERCHANTS: usize = 5;
-pub const PRODUCT_TAXONOMY_VERSION: &str = "karsa-taxonomy-v1.0.0";
+pub const PRODUCT_TAXONOMY_VERSION: &str = "newsystem-pos-taxonomy-v1.0.0";
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum PlatformError {
@@ -135,7 +135,7 @@ impl PlatformRole {
 /// Separate Platform Admin / Studio token claims (domain-separated prefix prevents merchant token reuse!).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlatformSessionClaims {
-    pub domain: String, // MUST equal "karsa_platform_admin"
+    pub domain: String, // MUST equal "newsystem_pos_platform_admin"
     pub jti: String,
     pub platform_user_id: String,
     pub email: String,
@@ -154,7 +154,7 @@ pub fn sign_platform_token(
     let payload_bytes = serde_json::to_vec(claims).map_err(|_| PlatformError::InvalidToken)?;
     let payload_b64 = URL_SAFE_NO_PAD.encode(&payload_bytes);
     let mut mac = HmacSha256::new_from_slice(secret).map_err(|_| PlatformError::InvalidToken)?;
-    mac.update(b"KARSA_PLATFORM_ADMIN_V1:");
+    mac.update(b"NEWSYSTEM_POS_PLATFORM_ADMIN_V1:");
     mac.update(payload_b64.as_bytes());
     let sig_b64 = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
     Ok(format!("{PLATFORM_TOKEN_PREFIX}{payload_b64}.{sig_b64}"))
@@ -179,20 +179,27 @@ pub fn verify_platform_token(
         .decode(sig_b64)
         .map_err(|_| PlatformError::InvalidToken)?;
     let mut mac = HmacSha256::new_from_slice(secret).map_err(|_| PlatformError::InvalidToken)?;
-    mac.update(b"KARSA_PLATFORM_ADMIN_V1:");
+    // Accept previously issued sessions until their original expiration.
+    let mut legacy_mac = mac.clone();
+    mac.update(b"NEWSYSTEM_POS_PLATFORM_ADMIN_V1:");
     mac.update(payload_b64.as_bytes());
-    let expected = mac.finalize().into_bytes();
-
-    if !constant_time_eq(&provided_sig, &expected) {
-        return Err(PlatformError::InvalidToken);
-    }
+    let domain = if constant_time_eq(&provided_sig, &mac.finalize().into_bytes()) {
+        "newsystem_pos_platform_admin"
+    } else {
+        legacy_mac.update(b"KARSA_PLATFORM_ADMIN_V1:");
+        legacy_mac.update(payload_b64.as_bytes());
+        if !constant_time_eq(&provided_sig, &legacy_mac.finalize().into_bytes()) {
+            return Err(PlatformError::InvalidToken);
+        }
+        "karsa_platform_admin"
+    };
 
     let bytes = URL_SAFE_NO_PAD
         .decode(payload_b64)
         .map_err(|_| PlatformError::InvalidToken)?;
     let claims: PlatformSessionClaims =
         serde_json::from_slice(&bytes).map_err(|_| PlatformError::InvalidToken)?;
-    if claims.domain != "karsa_platform_admin" {
+    if claims.domain != domain {
         return Err(PlatformError::InvalidToken);
     }
     if claims.exp <= now_unix_secs {
@@ -426,7 +433,7 @@ pub fn aggregate_market_sales(
         total_eligible_opted_in_merchants: all_opted_in_merchants.len(),
         excluded_opt_out_records: excluded_opt_out,
         methodology_note: "Agregasi hanya mencakup merchant dengan persetujuan analitik (analytics_opt_in = true) dan transaksi terkonfirmasi cloud.",
-        coverage_limitation: "Data mencerminkan sampel merchant New System Pos yang berpartisipasi dan bukan representasi seluruh pasar Indonesia; transaksi offline yang belum tersinkronisasi tidak termasuk.",
+        coverage_limitation: "Data mencerminkan sampel merchant New System POS yang berpartisipasi dan bukan representasi seluruh pasar Indonesia; transaksi offline yang belum tersinkronisasi tidak termasuk.",
         categories,
     }
 }
@@ -586,10 +593,10 @@ mod tests {
         assert!(PlatformRole::SupportAgent.requires_explicit_support_grant());
 
         let claims = PlatformSessionClaims {
-            domain: "karsa_platform_admin".into(),
+            domain: "newsystem_pos_platform_admin".into(),
             jti: "ps-1".into(),
             platform_user_id: "pu-1".into(),
-            email: "admin@karsa.id".into(),
+            email: "admin@newsystem-pos.test".into(),
             name: "Admin".into(),
             role: PlatformRole::PlatformOwner,
             iat: 100,
@@ -601,6 +608,21 @@ mod tests {
             verify_platform_token(&tok, b"platform-secret-32-bytes-key!!", 200).unwrap(),
             claims
         );
+        let mut previous = claims.clone();
+        previous.domain = "karsa_platform_admin".into();
+        let secret = b"platform-secret-32-bytes-key!!";
+        let payload = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&previous).unwrap());
+        let mut mac = HmacSha256::new_from_slice(secret).unwrap();
+        mac.update(b"KARSA_PLATFORM_ADMIN_V1:");
+        mac.update(payload.as_bytes());
+        let old = format!(
+            "kpa.{payload}.{}",
+            URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
+        );
+        assert_eq!(verify_platform_token(&old, secret, 200).unwrap(), previous);
+        assert!(verify_platform_token(&old, secret, 500).is_err());
+        let mismatched = sign_platform_token(&previous, secret).unwrap();
+        assert!(verify_platform_token(&mismatched, secret, 200).is_err());
         assert_eq!(mask_email("budi.santoso@usaha.id"), "bu***@usaha.id");
     }
 }

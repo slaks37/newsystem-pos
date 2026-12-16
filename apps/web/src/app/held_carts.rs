@@ -1,10 +1,10 @@
-use karsa_domain::validate_held_cart;
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::validate_held_cart;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, now_utc_rfc3339, AuthContextDto, HeldCart, HeldCartVersion,
     Permission,
 };
-use karsa_storage_indexeddb::LocalStore;
-use leptos::prelude::*;
+use newsystem_pos_storage_indexeddb::LocalStore;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{AppState, CartItem};

@@ -2,8 +2,8 @@ use crate::{
     db::{d1_i64, d1_str, ApiFailure},
     json_response,
 };
-use karsa_security::SessionClaims;
-use karsa_shared_types::{now_utc_rfc3339, Permission};
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{now_utc_rfc3339, Permission};
 use serde::Deserialize;
 use worker::{D1Database, Method, Request, Response};
 

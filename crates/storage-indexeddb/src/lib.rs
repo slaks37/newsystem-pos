@@ -1,9 +1,9 @@
-//! Browser WASM IndexedDB local-first storage adapter for KarsaOS.
+//! Browser WASM IndexedDB local-first storage adapter for New System POS.
 //! Persists catalog snapshots, durable offline transaction outbox, confirmed receipts,
 //! applied event deduplication set, and bounded session metadata.
 
-use karsa_shared_types::{AuthContextDto, ProductDto, SaleTransactionDto};
-use karsa_sync_engine::OutboxRecord;
+use newsystem_pos_shared_types::{AuthContextDto, ProductDto, SaleTransactionDto};
+use newsystem_pos_sync_engine::OutboxRecord;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -23,11 +23,12 @@ pub enum StorageError {
 #[cfg(target_arch = "wasm32")]
 mod wasm_impl {
     use super::*;
-    use karsa_shared_types::{HeldCart, HeldCartVersion, MAX_HELD_CARTS};
+    use newsystem_pos_shared_types::{HeldCart, HeldCartVersion, MAX_HELD_CARTS};
     use rexie::{ObjectStore, Rexie, Store, TransactionMode};
     use serde::{de::DeserializeOwned, Serialize};
     use wasm_bindgen::JsValue;
 
+    // Persistent storage identity. Renaming this would disconnect unsynced sales and held carts.
     const DB_NAME: &str = "karsa_os_local_v1";
     const DB_VERSION: u32 = 1;
     const STORE_META: &str = "kv_meta";

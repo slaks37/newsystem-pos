@@ -1,4 +1,4 @@
-//! Portable KarsaOS business domain rules, deterministic POS pricing & tax engine,
+//! Portable New System POS business domain rules, deterministic POS pricing & tax engine,
 //! input validation, and domain conflict-resolution policy catalog.
 
 mod expenses;
@@ -22,7 +22,7 @@ pub use shifts::*;
 pub use stocktake::*;
 pub use suppliers::*;
 
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     CreateProductRequest, MoneyError, MoneyIdr, Permission, PushCashSaleCommand, QuantityMilli,
     Role, SaleItemReceiptDto,
 };
@@ -67,7 +67,7 @@ pub struct PricedSaleQuote {
     pub gross_profit_idr: MoneyIdr,
     pub cash_tendered_idr: MoneyIdr,
     pub cash_received_idr: MoneyIdr,
-    pub bank_tender: Option<karsa_shared_types::BankTender>,
+    pub bank_tender: Option<newsystem_pos_shared_types::BankTender>,
     pub change_idr: MoneyIdr,
 }
 
@@ -338,7 +338,7 @@ pub fn conflict_policy_for(domain: ConflictDomain) -> ConflictStrategy {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use karsa_shared_types::{new_uuid_v7, SaleLineInputDto};
+    use newsystem_pos_shared_types::{new_uuid_v7, SaleLineInputDto};
 
     fn sample_catalog(id: &str) -> Option<CatalogItemSnapshot> {
         if id == "prod-kopi" {

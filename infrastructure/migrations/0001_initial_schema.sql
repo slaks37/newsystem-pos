@@ -1,4 +1,4 @@
--- KarsaOS D1 Migration 0001: Core Multi-Tenant POS, Inventory Ledger, Double-Entry Finance & Sync Outbox
+-- New System POS D1 Migration 0001: Core Multi-Tenant POS, Inventory Ledger, Double-Entry Finance & Sync Outbox
 -- Portable SQLite/D1 DDL (compatible with future PostgreSQL migration).
 -- All monetary columns are INTEGER in Indonesian Rupiah minor units (zero IEEE-754 floats).
 -- All quantity columns are INTEGER in milli-units (1 unit = 1000).

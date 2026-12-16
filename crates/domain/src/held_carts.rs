@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use karsa_shared_types::HeldCart;
+use newsystem_pos_shared_types::HeldCart;
 
 use crate::DomainError;
 

@@ -1,10 +1,10 @@
 mod goals;
 
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, BusinessLevel, GrowthMeasureUnit, GrowthMission, GrowthProgression,
     MissionVerification, MoneyIdr, SyncOperatingMode,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{browser_is_online, AppState, BUTTON};

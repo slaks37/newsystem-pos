@@ -1,8 +1,10 @@
-use karsa_domain::{parse_stocktake_quantity, MAX_PURCHASE_LINES, MAX_PURCHASE_UNIT_COST_IDR};
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::{
+    parse_stocktake_quantity, MAX_PURCHASE_LINES, MAX_PURCHASE_UNIT_COST_IDR,
+};
+use newsystem_pos_shared_types::{
     MatchPurchaseCodes, MoneyIdr, PurchaseCodeMatch, QuantityMilli, SupplierProductCode,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api;

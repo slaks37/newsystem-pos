@@ -3,7 +3,7 @@ import WebSocket from 'ws';
 import { randomUUID } from 'node:crypto';
 import { localD1 } from '../support/local-d1.mjs';
 
-const base = new URL(process.env.KARSA_BASE_URL);
+const base = new URL(process.env.NEWSYSTEM_POS_BASE_URL);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname));
 const restored = JSON.parse(localD1("SELECT COUNT(*) AS sale_count FROM sales_transactions"));
 assert.ok(restored[0].results[0].sale_count > 0, 'Restored D1 must preserve existing committed sales');
@@ -18,7 +18,7 @@ async function request(path, token, body) {
 }
 const account = await request('/api/v1/auth/register', null, {
   merchant_name: 'Uji pemulihan broadcast', outlet_name: 'Kasir pulih', sector: 'retail',
-  owner_name: 'Penguji', email: `outbox-${randomUUID()}@karsa.test`, password: 'Test-only-pass-2026!',
+  owner_name: 'Penguji', email: `outbox-${randomUUID()}@newsystem-pos.test`, password: 'Test-only-pass-2026!',
   device_name: 'Kasir uji',
 });
 assert.equal(account.status, 201);

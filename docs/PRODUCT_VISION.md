@@ -8,7 +8,7 @@ New System POS membantu pengusaha Indonesia menjalankan usaha, memahami hasil ke
 
 Kemitraan bersifat sukarela. Pemilik mempertahankan kepemilikan, mengendalikan akses tambahan, dan tetap dapat memakai POS gratis sesuai ketentuan layanan. Peluang kemitraan dan investasi merupakan arah jangka panjang dengan persetujuan dan penilaian profesional.
 
-Nama KarsaOS tetap dipakai sebagai identitas internal pada crate dan riwayat teknis. Status setiap fitur mengikuti pelacak implementasi. [Master Implementation Plan](MASTER_IMPLEMENTATION_PLAN.md)
+Nama New System POS tetap dipakai sebagai identitas internal pada crate dan riwayat teknis. Status setiap fitur mengikuti pelacak implementasi. [Master Implementation Plan](MASTER_IMPLEMENTATION_PLAN.md)
 
 ## 2. The Four Core Owner Questions
 

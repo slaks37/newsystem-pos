@@ -3,8 +3,8 @@ mod goals;
 
 use std::future::Future;
 
-use karsa_shared_types::{CustomerRetention, GrowthBusinessWorkspace, SyncOperatingMode};
 use leptos::prelude::*;
+use newsystem_pos_shared_types::{CustomerRetention, GrowthBusinessWorkspace, SyncOperatingMode};
 use wasm_bindgen_futures::spawn_local;
 
 use super::{browser_is_online, percent, AppState, BUTTON};

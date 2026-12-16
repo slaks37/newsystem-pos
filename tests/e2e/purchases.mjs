@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { testTarget } from '../support/test-target.mjs';
 
 const target = await testTarget('http://127.0.0.1:8797');
-const email = `purchases-chrome-${randomUUID()}@karsa.test`;
+const email = `purchases-chrome-${randomUUID()}@newsystem-pos.test`;
 const password = `QA-${randomUUID()}!a`;
 
 async function post(path, input, token) {

@@ -5,7 +5,7 @@
 //! inventory truth. Authoritative state lives in Cloudflare D1; this DO coordinates active
 //! WebSocket connections and fans out committed `SyncEventEnvelope` deltas.
 
-use karsa_shared_types::{now_utc_rfc3339, RealtimeServerMessage, SyncEventEnvelope};
+use newsystem_pos_shared_types::{now_utc_rfc3339, RealtimeServerMessage, SyncEventEnvelope};
 use worker::*;
 
 #[durable_object(websocket)]

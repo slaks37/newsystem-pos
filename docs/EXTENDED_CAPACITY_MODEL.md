@@ -1,4 +1,4 @@
-# KarsaOS — Function & API Naming Standard + Extended Capacity Priority
+# New System POS — Function & API Naming Standard + Extended Capacity Priority
 
 ## 1. Clear Naming Standard (Section 47)
 - **User Interfaces**: Plain Indonesian/English business names (`Laporan Penjualan`, `Mutasi Stok`, `Hubungkan AI Anda / Connect Your AI`, `Eksplorasi Transaksi / Transaction Explorer`, `Kalender Konten`, `Pembuat Otomasi`, `Tren Pasar`).

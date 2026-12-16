@@ -1,5 +1,5 @@
-use karsa_security::SessionClaims;
-use karsa_shared_types::{
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{
     can_manage_customers, now_utc_rfc3339, CreateReceivable, Customer, CustomerContact,
     CustomerMembership, CustomerPage, CustomerReceivable, LookupMembership, Permission,
     ReceivablePage, SaveCustomer,

@@ -1,4 +1,4 @@
-use karsa_platform_intelligence::{PlatformRole, PlatformSessionClaims};
+use newsystem_pos_platform_intelligence::{PlatformRole, PlatformSessionClaims};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
 use worker::{D1Database, Env, Request, Response};

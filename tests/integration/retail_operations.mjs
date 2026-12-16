@@ -20,7 +20,7 @@ async function api(status, path, token, body, method = body === undefined ? 'GET
 }
 
 async function register(sector) {
-  const email = `retail-${randomUUID()}@karsa.test`;
+  const email = `retail-${randomUUID()}@newsystem-pos.test`;
   const password = `QA-${randomUUID()}!a`;
   const auth = await api(201, '/api/v1/auth/register', null, {
     merchant_name: 'Retail Operations QA', outlet_name: 'Toko QA',
@@ -36,7 +36,7 @@ const owner = await register('retail');
 const minimarket = await register('minimarket');
 const laundry = await register('laundry');
 const cashier = (await api(201, '/api/v1/auth/devices/pair', owner, {
-  role: 'cashier', name: 'Kasir', email: `cashier-${randomUUID()}@karsa.test`,
+  role: 'cashier', name: 'Kasir', email: `cashier-${randomUUID()}@newsystem-pos.test`,
   password: `QA-${randomUUID()}!a`, device_name: 'Kasir fixture',
 })).token;
 const productRoute = '/api/v1/catalog/products';

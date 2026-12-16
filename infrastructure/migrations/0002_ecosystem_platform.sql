@@ -1,4 +1,4 @@
--- KarsaOS D1 Migration 0002: Extended Digital Ecosystem
+-- New System POS D1 Migration 0002: Extended Digital Ecosystem
 -- Adds Content Studio CMS, SEO, Business Academy, Marketing Automation Workflows,
 -- Remote Personal Merchant MCP (OAuth 2.1 PKCE), Platform Control Center,
 -- Controlled Support Access Grants, Privileged Audit Logs, and Privacy-Preserving Market Intelligence.

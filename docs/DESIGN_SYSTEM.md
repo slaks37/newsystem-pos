@@ -1,4 +1,4 @@
-# KarsaOS — UI/UX Design System
+# New System POS — UI/UX Design System
 
 ## 1. Visual Direction
 Inspired by the precision and clarity of Stripe, Linear, and Square — tailored for high-speed Indonesian UMKM operations on touch tablets, low-end Android phones, and desktop monitors.
@@ -6,7 +6,7 @@ Inspired by the precision and clarity of Stripe, Linear, and Square — tailored
 - **Palette (Light Mode default + Dark Mode ready)**:
   - Surface Primary: `#F8FAFC` (Slate 50) / Card: `#FFFFFF` with crisp `1px solid #E2E8F0` borders (no blurry neon gradients or visual noise).
   - Ink Primary: `#0F172A` (Slate 900) / Ink Secondary: `#475569` (Slate 600) — WCAG AA >= 7:1 contrast.
-  - Brand Accent: **Karsa Indigo-Emerald** — Primary Action `#0F766E` (Teal 700, calm financial trust, high contrast with `#FFFFFF`), Hover `#115E59`.
+  - Brand Accent: **New System POS Indigo-Emerald** — Primary Action `#0F766E` (Teal 700, calm financial trust, high contrast with `#FFFFFF`), Hover `#115E59`.
   - Semantic Status (ALWAYS paired with explicit text + distinct icon, NEVER color-only):
     - Online / Confirmed: Emerald (`#059669`) + checkmark icon + `"Online"`
     - Local Hub (Phase 3): Indigo (`#4F46E5`) + hub icon + `"Local Hub"`

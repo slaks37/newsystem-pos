@@ -1,5 +1,5 @@
-use karsa_shared_types::{new_uuid_v7, CreateGrowthOutlet, GrowthOutlet};
 use leptos::prelude::*;
+use newsystem_pos_shared_types::{new_uuid_v7, CreateGrowthOutlet, GrowthOutlet};
 use wasm_bindgen_futures::spawn_local;
 
 use super::{browser_is_online, AppState};

@@ -1,9 +1,9 @@
-use karsa_domain::normalize_outcome_goal;
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::normalize_outcome_goal;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, CreateOutcomeGoal, GrowthTargetArchive, MoneyIdr,
     OutcomeGoal, OutcomeMeasurement, OutcomeMetric,
 };
-use leptos::prelude::*;
 
 use super::{BusinessWorkspace, RetentionEvidence};
 use crate::{

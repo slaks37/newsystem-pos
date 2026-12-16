@@ -1,7 +1,7 @@
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_shared_types::{
     new_uuid_v7, CreateSupplier, Supplier, SupplierContact, SupplierPage, UpdateSupplier,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api;
@@ -176,7 +176,7 @@ fn SupplierEditor(selected: Option<Supplier>, workspace: SupplierWorkspace) -> i
         busy.get()
             || matches!(
                 workspace.app.sync_mode.get(),
-                karsa_shared_types::SyncOperatingMode::Offline
+                newsystem_pos_shared_types::SyncOperatingMode::Offline
             )
     };
     let was_active = selected.as_ref().is_some_and(|supplier| supplier.active);

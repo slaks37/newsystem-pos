@@ -7,9 +7,9 @@ mod outlets;
 mod progression;
 
 use chrono::{Days, FixedOffset, Utc};
-use karsa_domain::normalize_growth_target;
-use karsa_security::SessionClaims;
-use karsa_shared_types::{
+use newsystem_pos_domain::normalize_growth_target;
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, CreateGrowthTarget, GrowthProfile, GrowthTarget,
     GrowthTargetArchive, Role,
 };

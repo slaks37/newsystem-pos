@@ -1,4 +1,4 @@
-# KarsaOS — Entity Relationship Diagram (ERD)
+# New System POS — Entity Relationship Diagram (ERD)
 
 See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) for full table invariants and [0001_initial_schema.sql](../infrastructure/migrations/0001_initial_schema.sql) for the authoritative executable DDL.
 

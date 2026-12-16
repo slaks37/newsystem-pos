@@ -1,8 +1,8 @@
-//! Append-only inventory movement ledger and reconciliation engine for KarsaOS.
+//! Append-only inventory movement ledger and reconciliation engine for New System POS.
 //! Prevents direct arbitrary stock edits; enforces movement sign invariants and
 //! offline-safe negative-stock reconciliation policies.
 
-use karsa_shared_types::{MoneyError, MoneyIdr, NegativeStockPolicy, QuantityMilli};
+use newsystem_pos_shared_types::{MoneyError, MoneyIdr, NegativeStockPolicy, QuantityMilli};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 

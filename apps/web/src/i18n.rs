@@ -1,4 +1,4 @@
-//! Lightweight Bahasa Indonesia (default) and English translations for KarsaOS.
+//! Lightweight Bahasa Indonesia (default) and English translations for New System POS.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {

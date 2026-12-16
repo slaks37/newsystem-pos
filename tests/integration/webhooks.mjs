@@ -4,9 +4,9 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { localD1, sqlString } from '../support/local-d1.mjs';
 
-const base = new URL(process.env.KARSA_BASE_URL);
+const base = new URL(process.env.NEWSYSTEM_POS_BASE_URL);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname), 'Use a disposable local Worker');
-const port = Number(process.env.KARSA_TEST_WEBHOOK_PORT);
+const port = Number(process.env.NEWSYSTEM_POS_TEST_WEBHOOK_PORT);
 const destination = `http://127.0.0.1:${port}/subscribed`;
 let signingSecret = '';
 let behavior = 503;
@@ -64,7 +64,7 @@ async function tick() {
 try {
   const account = await api('POST', '/api/v1/auth/register', null, {
     merchant_name: 'Uji webhook', outlet_name: 'Cabang uji', sector: 'retail', owner_name: 'Penguji',
-    email: `webhook-${randomUUID()}@karsa.test`, password: 'Test-only-pass-2026!', device_name: 'Fixture',
+    email: `webhook-${randomUUID()}@newsystem-pos.test`, password: 'Test-only-pass-2026!', device_name: 'Fixture',
   });
   assert.equal(account.status, 201);
   const token = account.data.token;

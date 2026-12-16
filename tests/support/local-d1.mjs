@@ -3,12 +3,12 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 export function localD1(sql) {
-  const state = process.env.KARSA_LOCAL_D1;
-  if (!state) throw new Error('KARSA_LOCAL_D1 must point to disposable local test storage');
-  const base = new URL(process.env.KARSA_BASE_URL ?? 'http://127.0.0.1:8797');
+  const state = process.env.NEWSYSTEM_POS_LOCAL_D1;
+  if (!state) throw new Error('NEWSYSTEM_POS_LOCAL_D1 must point to disposable local test storage');
+  const base = new URL(process.env.NEWSYSTEM_POS_BASE_URL ?? 'http://127.0.0.1:8797');
   assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'D1 fixture runner only accepts loopback');
   return execFileSync('./node_modules/.bin/wrangler', [
-    'd1', 'execute', 'karsa-os-db', '--local', '--config', 'infrastructure/cloudflare/wrangler.jsonc',
+    'd1', 'execute', 'DB', '--local', '--config', 'infrastructure/cloudflare/wrangler.jsonc',
     '--persist-to', state, '--command', sql, '--json',
   ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: 'true' } });
 }
@@ -16,9 +16,9 @@ export function localD1(sql) {
 export const sqlString = (value) => "'" + value.replaceAll("'", "''") + "'";
 
 export function fixtureD1(sql) {
-  if (!process.env.KARSA_QA_ENV) return localD1(sql);
-  const environment = process.env.KARSA_QA_ENV;
-  const origin = new URL(process.env.KARSA_BASE_URL).origin;
+  if (!process.env.NEWSYSTEM_POS_QA_ENV) return localD1(sql);
+  const environment = process.env.NEWSYSTEM_POS_QA_ENV;
+  const origin = new URL(process.env.NEWSYSTEM_POS_BASE_URL).origin;
   assert.ok(['staging', 'sandbox'].includes(environment), 'Remote fixture D1 must be a QA database');
   assert.equal(origin, `https://${environment}-pos.newsystem.space`);
   const targets = JSON.parse(readFileSync(new URL('../../infrastructure/cloudflare/qa-targets.json', import.meta.url)));

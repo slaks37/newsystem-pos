@@ -1,10 +1,10 @@
 [package]
-name = "karsa-business-tools"
+name = "newsystem-pos-business-tools"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-karsa-shared-types.workspace = true
+newsystem-pos-shared-types.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 thiserror.workspace = true

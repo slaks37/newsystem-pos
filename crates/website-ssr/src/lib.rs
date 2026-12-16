@@ -527,11 +527,11 @@ pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
     <p class="text-sm text-slate-600">{problem}</p>
   </div>
   <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xs">
-    <form id="karsa-calc-form" class="space-y-4">
+    <form id="newsystem-pos-calc-form" class="space-y-4">
       {form_html}
       <button type="submit" class="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800">Hitung Sekarang</button>
     </form>
-    <pre id="karsa-calc-result" class="hidden rounded-xl bg-slate-900 text-emerald-300 p-4 text-xs overflow-x-auto tabular-nums"></pre>
+    <pre id="newsystem-pos-calc-result" class="hidden rounded-xl bg-slate-900 text-emerald-300 p-4 text-xs overflow-x-auto tabular-nums"></pre>
   </section>
   <section class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 text-sm text-slate-700">
     <h2 class="font-bold text-slate-900">Metodologi &amp; Asumsi Perhitungan</h2>
@@ -539,14 +539,14 @@ pub fn render_calculator_page(origin: &str, slug: &str) -> Option<String> {
     <p class="text-xs text-slate-500">Catatan: Hasil perhitungan bersifat estimasi matematis berdasarkan angka masukan dan bukan jaminan hasil finansial komersial. Untuk pencatatan otomatis dari transaksi kasir harian, gunakan <a href="/app" class="text-teal-700 underline">New System POS Business OS</a>.</p>
   </section>
   <script>
-    document.getElementById('karsa-calc-form').addEventListener('submit', async (e) => {{
+    document.getElementById('newsystem-pos-calc-form').addEventListener('submit', async (e) => {{
       e.preventDefault();
       const fd = new FormData(e.target);
       const body = {{}};
       for (const k of "{js_payload}".split(",")) body[k] = Number(fd.get(k) || 0);
       const res = await fetch("{api_path}", {{ method: "POST", headers: {{ "Content-Type": "application/json" }}, body: JSON.stringify(body) }});
       const data = await res.json();
-      const out = document.getElementById('karsa-calc-result');
+      const out = document.getElementById('newsystem-pos-calc-result');
       out.textContent = JSON.stringify(data, null, 2);
       out.classList.remove('hidden');
     }});
@@ -978,7 +978,7 @@ mod tests {
         assert!(html.contains("Semua bisnis besar pernah dimulai dari kecil."));
         assert_eq!(html.matches("data-chapter=").count(), 10);
         assert!(html.contains(r#"<link rel="canonical" href="https://pos.newsystem.space/" />"#));
-        assert!(!html.contains("karsa_web_bg.wasm"));
+        assert!(!html.contains("newsystem_pos_web_bg.wasm"));
 
         let xss = escape_html("<script>alert('x')</script>");
         assert_eq!(xss, "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;");

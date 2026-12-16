@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{Days, NaiveDate};
-use karsa_domain::{gross_margin_bps, normalize_financial_goal};
-use karsa_finance::accounts;
-use karsa_security::SessionClaims;
-use karsa_shared_types::{
+use newsystem_pos_domain::{gross_margin_bps, normalize_financial_goal};
+use newsystem_pos_finance::accounts;
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, CreateFinancialGoal, FinancialGoal, FinancialGoalCompletion,
     FinancialGoalMetric, FinancialMeasurement,
 };

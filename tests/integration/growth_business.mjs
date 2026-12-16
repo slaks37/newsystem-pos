@@ -24,7 +24,7 @@ async function send(status, method, route, token, body) {
 }
 
 async function register(sector) {
-  const email = 'growth-baseline-' + randomUUID() + '@karsa.test';
+  const email = 'growth-baseline-' + randomUUID() + '@newsystem-pos.test';
   const password = 'QA-Business-' + randomUUID() + '!';
   const account = await send(201,'POST','/api/v1/auth/register',null,{
     merchant_name:'Usaha Baseline QA',outlet_name:'Cabang QA',owner_name:'Pemilik QA',sector,email,password,device_name:'QA',
@@ -34,7 +34,7 @@ async function register(sector) {
 
 const [owner, neighbor] = await Promise.all([register('retail'), register('salon')]);
 const cashier = await send(201,'POST','/api/v1/auth/devices/pair',owner.token,{
-  role:'cashier',name:'Kasir QA',email:'qa-baseline-staff-'+randomUUID()+'@karsa.test',
+  role:'cashier',name:'Kasir QA',email:'qa-baseline-staff-'+randomUUID()+'@newsystem-pos.test',
   password:'QA-Staf-'+randomUUID()+'!',device_name:'Perangkat QA',
 });
 const read = (token=owner.token) => send(200,'GET',workspace,token);

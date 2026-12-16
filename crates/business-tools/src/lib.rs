@@ -5,7 +5,7 @@
 mod planning;
 pub use planning::*;
 
-use karsa_shared_types::MoneyIdr;
+use newsystem_pos_shared_types::MoneyIdr;
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};

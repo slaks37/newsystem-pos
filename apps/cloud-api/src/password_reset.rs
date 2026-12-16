@@ -2,8 +2,8 @@
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use chrono::{Duration, Utc};
-use karsa_security::{constant_time_eq, random_bytes, validate_password_strength};
-use karsa_shared_types::{
+use newsystem_pos_security::{constant_time_eq, random_bytes, validate_password_strength};
+use newsystem_pos_shared_types::{
     new_uuid_v7, ForgotPasswordRequest, ForgotPasswordResponse, ResetPasswordRequest,
     ResetPasswordResponse,
 };

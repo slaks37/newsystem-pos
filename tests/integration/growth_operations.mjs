@@ -26,7 +26,7 @@ async function send(status, method, path, token, body) {
 }
 
 async function register(name) {
-  const email = 'growth-operations-' + randomUUID() + '@karsa.test';
+  const email = 'growth-operations-' + randomUUID() + '@newsystem-pos.test';
   const password = 'QA-Ops-' + randomUUID() + '!';
   const account = await send(201, 'POST', '/api/v1/auth/register', null, {
     merchant_name: name, outlet_name: 'Outlet pertama', owner_name: 'Pemilik QA', sector: 'retail',
@@ -140,7 +140,7 @@ try {
   const assigned = page.getByLabel('Outlet penempatan');
   await assigned.locator('option',{hasText:'Outlet Taman QA'}).waitFor({state:'attached'});
   assert.equal(await assigned.inputValue(),created.id);
-  const managerEmail = 'qa-outlet-manager-' + randomUUID() + '@karsa.test';
+  const managerEmail = 'qa-outlet-manager-' + randomUUID() + '@newsystem-pos.test';
   const managerPassword = 'QA-Branch-' + randomUUID() + '!';
   await page.getByPlaceholder('Nama Karyawan',{exact:false}).fill('Manajer Taman QA');
   await page.getByPlaceholder('Email Karyawan').fill(managerEmail);
@@ -159,7 +159,7 @@ try {
   await send(403,'GET',outlets,manager.token);
   await send(403,'POST',outlets,manager.token,plannedInput);
   await send(404,'POST','/api/v1/auth/devices/pair',neighbor.token,{
-    outlet_id:created.id,role:'cashier',name:'Kasir usaha lain',email:'neighbor-'+randomUUID()+'@karsa.test',
+    outlet_id:created.id,role:'cashier',name:'Kasir usaha lain',email:'neighbor-'+randomUUID()+'@newsystem-pos.test',
     password:'QA-Neighbour-'+randomUUID()+'!',device_name:'QA',
   });
   assert.equal((await send(200,'GET',outlets,neighbor.token)).length,1);

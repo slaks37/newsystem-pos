@@ -1,4 +1,4 @@
-# KarsaOS — API Specification (v1)
+# New System POS — API Specification (v1)
 
 Kontrak REST merchant dan integrasi yang berlaku untuk revisi P0 ada di [OpenAPI 3.1](../contracts/openapi.yaml), juga tersedia melalui `GET /api/v1/openapi.json`. Dokumen di bawah menyimpan catatan arsitektur Phase 1 dan protokol sinkronisasi. [Otorisasi integrasi](INTEGRATION_ARCHITECTURE.md) dan [SDK](SDK_GUIDE.md) mencakup API baru.
 

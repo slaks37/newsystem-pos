@@ -1,4 +1,4 @@
-# KarsaOS — Database Schema & Entity Relationship Diagram (ERD)
+# New System POS — Database Schema & Entity Relationship Diagram (ERD)
 
 ## 1. Entity Relationship Diagram (Phase 1 Core + Extensible Domain Foundation)
 

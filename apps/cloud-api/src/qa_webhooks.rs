@@ -117,7 +117,7 @@ pub async fn receiver(mut req: Request, env: &Env) -> Result<Response> {
     mac.update(format!("{timestamp}.{delivery}.").as_bytes());
     mac.update(&body);
     let expected = format!("v1={}", URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes()));
-    if !karsa_security::constant_time_eq(expected.as_bytes(), signature.as_bytes()) {
+    if !newsystem_pos_security::constant_time_eq(expected.as_bytes(), signature.as_bytes()) {
         return Response::error("Not found", 404);
     }
     let Ok(event) = serde_json::from_slice::<serde_json::Value>(&body) else {

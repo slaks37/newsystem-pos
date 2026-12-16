@@ -4,8 +4,8 @@ import { mkdirSync, readdirSync, renameSync, statSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
-const BASE_URL = process.env.KARSA_BASE_URL || 'http://127.0.0.1:8794';
-const D1_DIR = process.env.KARSA_LOCAL_D1 || '';
+const BASE_URL = process.env.NEWSYSTEM_POS_BASE_URL || 'http://127.0.0.1:8794';
+const D1_DIR = process.env.NEWSYSTEM_POS_LOCAL_D1 || '';
 const OUT_DIR = process.env.UAT_OUT_DIR || join(process.cwd(), '.wrangler/uat-recording');
 mkdirSync(OUT_DIR, { recursive: true });
 

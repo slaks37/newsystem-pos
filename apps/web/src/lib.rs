@@ -10,7 +10,7 @@ use wasm_bindgen::JsCast;
 pub fn start_app() {
     console_error_panic_hook::set_once();
     let doc = document();
-    if let Some(el) = doc.get_element_by_id("karsa-root") {
+    if let Some(el) = doc.get_element_by_id("newsystem-pos-root") {
         let html_el: web_sys::HtmlElement = el.unchecked_into();
         html_el.set_inner_html("");
         leptos::mount::mount_to(html_el, || view! { <app::App /> }).forget();

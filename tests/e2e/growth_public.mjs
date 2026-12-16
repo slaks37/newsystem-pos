@@ -26,7 +26,7 @@ const browser = await chromium.launch({
   headless: true,
 });
 const errors = [];
-const screenshotDir = process.env.KARSA_SCREENSHOTS;
+const screenshotDir = process.env.NEWSYSTEM_POS_SCREENSHOTS;
 try {
   for (const width of [390, 768, 1440]) {
     const context = await browser.newContext({

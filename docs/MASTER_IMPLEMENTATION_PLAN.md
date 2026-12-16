@@ -60,7 +60,7 @@ Pertahankan akses gratis, jalur staging terisolasi, dan migrasi maju. Operasi in
 - PASS · Alur pendaftaran mempertahankan form POS dan menawarkan demo terpisah. Setelah login, pemilik dapat membuka Naik Kelas dan mengarah ke produk pertama atau kasir.
 - PASS · Migrasi 0015 menambahkan proyeksi harian penjualan tunai dalam WIB, ledger First Sale dan target pemilik. Transaksi offline yang baru diterima masuk ke metrik. Pengulangan tidak menambah omzet atau XP. Retur mengoreksi omzet dan target, sekaligus menjaga bukti historis.
 - PASS · Pengujian tenant membuktikan kasir tidak dapat mengakses target dan pemilik merchant lain tidak dapat mengarsipkan target. Browser memverifikasi status First Sale, penyimpanan target setelah navigasi dan pengarsipan.
-- PASS · `cargo test --locked -p karsa-domain -p karsa-website-ssr`, `npm run build`, `npm run test:p0` dengan 19 grup lokal, `npm run build:sdk`, dan kontrak merender 68 operasi. [Spesifikasi Growth](GROWTH_ENGINE.md) · [OpenAPI](../contracts/openapi.yaml)
+- PASS · `cargo test --locked -p newsystem-pos-domain -p newsystem-pos-website-ssr`, `npm run build`, `npm run test:p0` dengan 19 grup lokal, `npm run build:sdk`, dan kontrak merender 68 operasi. [Spesifikasi Growth](GROWTH_ENGINE.md) · [OpenAPI](../contracts/openapi.yaml)
 - PARTIAL · Target awal memakai omzet tunai. Penilaian multi-dimensi, level lanjut, target lainnya, misi lanjutan, academy progress dan aturan versi yang dapat dikelola admin masih terbuka. Perlu uji beban dan migrasi pada kandidat akhir sebelum produksi.
 
 ### Milestone 02 · Kalkulator dan kesiapan sektor

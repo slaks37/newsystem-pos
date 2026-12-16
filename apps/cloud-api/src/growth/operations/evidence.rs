@@ -1,6 +1,6 @@
 use chrono::{Days, NaiveDate};
-use karsa_domain::stock_accuracy;
-use karsa_shared_types::{OperationEvidence, OperationMetric};
+use newsystem_pos_domain::stock_accuracy;
+use newsystem_pos_shared_types::{OperationEvidence, OperationMetric};
 use serde::Deserialize;
 use worker::{D1Database, D1PreparedStatement, D1Result};
 

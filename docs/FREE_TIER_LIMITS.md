@@ -1,4 +1,4 @@
-# KarsaOS — Cloudflare Free Tier Limits & Capacity Model
+# New System POS — Cloudflare Free Tier Limits & Capacity Model
 
 Batasi pilot sesuai kuota Cloudflare Free. Gunakan model perencanaan awal ini bersama data penggunaan nyata untuk menentukan kapasitas. Ukuran bundle dan hasil skenario lokal tercatat dalam bukti P0. [Bukti P0](TEST_EVIDENCE.md) · [Batas Workers](https://developers.cloudflare.com/workers/platform/limits/) · [Batas D1](https://developers.cloudflare.com/d1/platform/limits/)
 

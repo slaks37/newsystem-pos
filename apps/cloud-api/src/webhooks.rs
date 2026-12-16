@@ -2,8 +2,8 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::Utc;
 use hmac::{Hmac, Mac};
-use karsa_security::{constant_time_eq, random_bytes, SessionClaims};
-use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339, Role};
+use newsystem_pos_security::{constant_time_eq, random_bytes, SessionClaims};
+use newsystem_pos_shared_types::{new_uuid_v7, now_utc_rfc3339, Role};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use wasm_bindgen::JsValue;

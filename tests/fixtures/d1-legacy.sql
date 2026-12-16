@@ -5,8 +5,8 @@ VALUES ('legacy-outlet', 'legacy-merchant', 'Cabang lama', 1, '2026-01-01T00:00:
 INSERT INTO outlet_sync_state (outlet_id, merchant_id, last_seq, updated_at)
 VALUES ('legacy-outlet', 'legacy-merchant', 1, '2026-01-01T00:00:00Z');
 INSERT INTO users (id, merchant_id, outlet_id, name, email, password_hash, role, created_at)
-VALUES ('legacy-operator', 'legacy-merchant', 'legacy-outlet', 'Pemilik usaha', 'legacy-merchant-owner@karsa.test', '@@PASSWORD_HASH@@', 'owner', '2026-01-01T00:00:00Z'),
-       ('legacy-cashier', 'legacy-merchant', 'legacy-outlet', 'Kasir lama', 'legacy-merchant-staff@karsa.test', '@@PASSWORD_HASH@@', 'cashier', '2026-01-01T00:00:00Z');
+VALUES ('legacy-operator', 'legacy-merchant', 'legacy-outlet', 'Pemilik usaha', 'legacy-merchant-owner@newsystem-pos.test', '@@PASSWORD_HASH@@', 'owner', '2026-01-01T00:00:00Z'),
+       ('legacy-cashier', 'legacy-merchant', 'legacy-outlet', 'Kasir lama', 'legacy-merchant-staff@newsystem-pos.test', '@@PASSWORD_HASH@@', 'cashier', '2026-01-01T00:00:00Z');
 INSERT INTO devices (id, merchant_id, outlet_id, user_id, device_name, last_seen_at, created_at)
 VALUES ('legacy-device', 'legacy-merchant', 'legacy-outlet', 'legacy-operator', 'Kasir QA', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
 INSERT INTO products (id, merchant_id, outlet_id, sku, name, price_idr, cost_idr, created_at, updated_at)
@@ -41,7 +41,7 @@ INSERT INTO event_outbox
 VALUES ('legacy-event', 'legacy-merchant', 'legacy-outlet', 1, 'legacy-device', 'legacy-operator', 'SaleCompleted', 'legacy-sale',
         '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', 'legacy-sale-request', '{"transaction_id":"legacy-sale"}');
 INSERT INTO platform_users (id, name, email, password_hash, role, mfa_enrolled, active, created_at)
-VALUES ('legacy-owner', 'Pemilik platform lama', 'legacy-platform-owner@karsa.test', '@@PASSWORD_HASH@@', 'platform_owner', 1, 1, '2026-01-01T00:00:00Z');
+VALUES ('legacy-owner', 'Pemilik platform lama', 'legacy-platform-owner@newsystem-pos.test', '@@PASSWORD_HASH@@', 'platform_owner', 1, 1, '2026-01-01T00:00:00Z');
 INSERT INTO platform_sessions (id, platform_user_id, expires_at, created_at)
 VALUES ('legacy-session', 'legacy-owner', '2099-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
 INSERT INTO privileged_access_logs (id, actor_user_id, actor_role, action, purpose, merchant_id, created_at)

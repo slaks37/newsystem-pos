@@ -1,4 +1,4 @@
-# KarsaOS — System Architecture
+# New System POS — System Architecture
 
 ## 1. Five-Layer Hybrid Local-First, Cloud-Connected Architecture
 
@@ -12,17 +12,17 @@ flowchart TD
     end
 
     subgraph L2["2. Shared Portable Rust Business Domain (Zero Hosting Coupling)"]
-        SharedTypes["karsa-shared-types (UUIDv7, Money i64/Decimal, Sector Profiles, Events)"]
-        Domain["karsa-domain (Validation, POS Rules, Conflict Policies)"]
-        Finance["karsa-finance (Balanced Double-Entry Journal, COGS/HPP)"]
-        Inventory["karsa-inventory (Append-Only Movement Ledger, Reconciliation)"]
-        SyncCore["karsa-sync-engine (Outbox State Machine, Cursor, Backoff)"]
-        Security["karsa-security (PBKDF2/HMAC, RBAC, Tenant Guards)"]
+        SharedTypes["newsystem-pos-shared-types (UUIDv7, Money i64/Decimal, Sector Profiles, Events)"]
+        Domain["newsystem-pos-domain (Validation, POS Rules, Conflict Policies)"]
+        Finance["newsystem-pos-finance (Balanced Double-Entry Journal, COGS/HPP)"]
+        Inventory["newsystem-pos-inventory (Append-Only Movement Ledger, Reconciliation)"]
+        SyncCore["newsystem-pos-sync-engine (Outbox State Machine, Cursor, Backoff)"]
+        Security["newsystem-pos-security (PBKDF2/HMAC, RBAC, Tenant Guards)"]
     end
 
     subgraph L3["3. Local Persistence & Sync Layer"]
-        IDB["karsa-storage-indexeddb (Browser WASM IndexedDB)"]
-        SQLite["Future: karsa-storage-sqlite (Tauri 2 & Local Hub)"]
+        IDB["newsystem-pos-storage-indexeddb (Browser WASM IndexedDB)"]
+        SQLite["Future: newsystem-pos-storage-sqlite (Tauri 2 & Local Hub)"]
         WSClient["WebSocket Sync Client + Cursor Catch-Up"]
     end
 
@@ -79,12 +79,12 @@ flowchart TD
 
 ## 4. Modular Monolith Crate Boundaries
 
-- `karsa-shared-types`: Wire DTOs, monetary newtype (`MoneyIdr` / `i64` minor units + `Decimal` math helpers), UUIDv7 IDs, `SectorCode` & `SectorProfile`, `SyncEventEnvelope`.
-- `karsa-domain`: Business aggregates, input validation, deterministic POS cart calculation (discounts, tax, change), conflict strategy definitions, sector onboarding templates.
-- `karsa-finance`: Double-entry chart of accounts (1000 Kas, 1200 Persediaan, 4000 Penjualan, 5000 HPP, 5100 Beban Operasional, 2000 Hutang, 3000 Modal), atomic balanced journal generation, trial balance & P&L invariants.
-- `karsa-inventory`: Append-only `InventoryMovement` ledger (`OPENING`, `SALE_OUT`, `REFUND_IN`, `PURCHASE_IN`, `ADJUSTMENT`), balance derivation, reconciliation verification, offline stock policy enforcement.
-- `karsa-sync-engine`: Offline transaction lifecycle (`DRAFT` -> `LOCALLY_COMMITTED` -> `PENDING_CLOUD_SYNC` -> `SYNCING` -> `CLOUD_CONFIRMED` / `RECONCILIATION_REQUIRED`), exponential backoff with jitter, sequence gap detector.
-- `karsa-security`: RFC 2898 PBKDF2-HMAC-SHA256 + Web Crypto interop, HMAC-SHA256 signed JWT-like session tokens (`HS256`), constant-time equality (`subtle`), RBAC permission matrix, tenant & outlet authorization guards.
-- `karsa-storage-indexeddb`: Browser WASM IndexedDB adapter storing products, outbox transactions, applied events, sync cursors, receipts, and bounded offline session metadata.
+- `newsystem-pos-shared-types`: Wire DTOs, monetary newtype (`MoneyIdr` / `i64` minor units + `Decimal` math helpers), UUIDv7 IDs, `SectorCode` & `SectorProfile`, `SyncEventEnvelope`.
+- `newsystem-pos-domain`: Business aggregates, input validation, deterministic POS cart calculation (discounts, tax, change), conflict strategy definitions, sector onboarding templates.
+- `newsystem-pos-finance`: Double-entry chart of accounts (1000 Kas, 1200 Persediaan, 4000 Penjualan, 5000 HPP, 5100 Beban Operasional, 2000 Hutang, 3000 Modal), atomic balanced journal generation, trial balance & P&L invariants.
+- `newsystem-pos-inventory`: Append-only `InventoryMovement` ledger (`OPENING`, `SALE_OUT`, `REFUND_IN`, `PURCHASE_IN`, `ADJUSTMENT`), balance derivation, reconciliation verification, offline stock policy enforcement.
+- `newsystem-pos-sync-engine`: Offline transaction lifecycle (`DRAFT` -> `LOCALLY_COMMITTED` -> `PENDING_CLOUD_SYNC` -> `SYNCING` -> `CLOUD_CONFIRMED` / `RECONCILIATION_REQUIRED`), exponential backoff with jitter, sequence gap detector.
+- `newsystem-pos-security`: RFC 2898 PBKDF2-HMAC-SHA256 + Web Crypto interop, HMAC-SHA256 signed JWT-like session tokens (`HS256`), constant-time equality (`subtle`), RBAC permission matrix, tenant & outlet authorization guards.
+- `newsystem-pos-storage-indexeddb`: Browser WASM IndexedDB adapter storing products, outbox transactions, applied events, sync cursors, receipts, and bounded offline session metadata.
 - `apps/cloud-api`: `workers-rs` Worker router, D1 atomic batch repository, `OutletCoordinator` SQLite Durable Object with WebSocket Hibernation, Static Assets fallback.
 - `apps/web`: Leptos 0.8 CSR PWA with Tailwind CSS v4, Service Worker, Cashier Workspace, Owner Overview/Reports/Inventory/Finance views, receipt modal, and real-time sync banner.

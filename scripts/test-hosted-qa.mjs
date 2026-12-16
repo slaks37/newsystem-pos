@@ -51,23 +51,23 @@ const secrets = JSON.parse(readFileSync(secretsPath, 'utf8'));
 const report = join(directory, 'acceptance', revision, new Date().toISOString().replaceAll(':', '-'));
 mkdirSync(report, { recursive: true, mode: 0o700 });
 Object.assign(process.env, {
-  KARSA_BASE_URL: `https://${environment}-pos.newsystem.space`,
-  KARSA_QA_ENV: environment,
-  KARSA_QA_REVISION: revision,
-  KARSA_QA_ACCESS_SECRET: secrets.QA_ACCESS_SECRET,
-  KARSA_QA_OWNER_FILE: join(directory, 'fixture-owner.json'),
-  KARSA_TEST_BOOTSTRAP_SECRET: secrets.PLATFORM_BOOTSTRAP_SECRET,
-  KARSA_TEST_REPORT: report,
+  NEWSYSTEM_POS_BASE_URL: `https://${environment}-pos.newsystem.space`,
+  NEWSYSTEM_POS_QA_ENV: environment,
+  NEWSYSTEM_POS_QA_REVISION: revision,
+  NEWSYSTEM_POS_QA_ACCESS_SECRET: secrets.QA_ACCESS_SECRET,
+  NEWSYSTEM_POS_QA_OWNER_FILE: join(directory, 'fixture-owner.json'),
+  NEWSYSTEM_POS_TEST_BOOTSTRAP_SECRET: secrets.PLATFORM_BOOTSTRAP_SECRET,
+  NEWSYSTEM_POS_TEST_REPORT: report,
   GITHUB_SHA: revision,
 });
-delete process.env.KARSA_LOCAL_D1;
+delete process.env.NEWSYSTEM_POS_LOCAL_D1;
 const target = await testTarget();
 const response = await target.request('/api/v1/health');
 const metadata = await response.json();
 assert.match(metadata.worker_version ?? '', /^[0-9a-f-]{36}$/);
 assert.match(metadata.schema_migration ?? '', /^\d{4}_[a-z0-9_]+\.sql$/);
 assert.equal(metadata.version, JSON.parse(readFileSync('infrastructure/cloudflare/wrangler.jsonc')).vars.APP_VERSION);
-for (const path of ['/', '/api/v1/health', '/sw.js', '/pkg/karsa_web_bg.wasm']) {
+for (const path of ['/', '/api/v1/health', '/sw.js', '/pkg/newsystem_pos_web_bg.wasm']) {
   const anonymous = await fetch(new URL(path, target.base), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
   assert.equal(anonymous.status, 404, `Unauthorized request to ${path}`);
   assert.match(anonymous.headers.get('cache-control'), /no-store/);

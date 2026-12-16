@@ -4,12 +4,14 @@ import { once } from 'node:events';
 
 export async function serviceWorkerUpgradeProxy(target) {
   const earlier = execFileSync('git', ['show', 'c853c4b36ab877fe24d56dd6af62ab78921f85a0:apps/web/static/sw.js']);
+  // Exercise the original v3 caching strategy using the current build's asset names.
+  const previousShell = earlier.toString().replaceAll('/pkg/karsa_web', '/pkg/newsystem_pos_web');
   let upgrade = false;
   const options = (req) => ({ method: req.method, headers: { ...req.headers, host: target.host } });
   const server = createServer((req, res) => {
     if (!upgrade && req.url === '/sw.js') {
       res.writeHead(200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-store' });
-      res.end(earlier);
+      res.end(previousShell);
       return;
     }
     const targetRequest = request(new URL(req.url, target), options(req), (upstream) => {

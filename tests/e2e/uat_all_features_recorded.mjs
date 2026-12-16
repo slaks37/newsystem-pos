@@ -3,7 +3,7 @@ import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
-const BASE_URL = process.env.KARSA_BASE_URL || 'http://127.0.0.1:8795';
+const BASE_URL = process.env.NEWSYSTEM_POS_BASE_URL || 'http://127.0.0.1:8795';
 const OUT_DIR = process.env.UAT_OUT_DIR || join(process.cwd(), '.wrangler/uat-recording');
 mkdirSync(OUT_DIR, { recursive: true });
 

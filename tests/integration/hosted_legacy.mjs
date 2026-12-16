@@ -5,10 +5,10 @@ import { testTarget } from '../support/test-target.mjs';
 import { fixtureD1, sqlString } from '../support/local-d1.mjs';
 import { enrollPlatform, totp } from '../support/platform-auth.mjs';
 
-assert.equal(process.env.KARSA_QA_ENV, 'sandbox');
+assert.equal(process.env.NEWSYSTEM_POS_QA_ENV, 'sandbox');
 const { request } = await testTarget();
 const { password } = JSON.parse(readFileSync('.wrangler/qa/sandbox/legacy-fixture.json'));
-const credentials = { email: 'legacy-platform-owner@karsa.test', password };
+const credentials = { email: 'legacy-platform-owner@newsystem-pos.test', password };
 const migratedOwner = '.wrangler/qa/sandbox/legacy-authenticator.json';
 async function api(method, path, token, body) {
   const response = await request(path, {
@@ -43,7 +43,7 @@ assert.ok(previousProbes.every(entry => entry.integrity === 'verified'));
 
 for (const role of ['owner', 'staff']) {
   const merchant = await api('POST', '/api/v1/auth/login', null, {
-    email: 'legacy-merchant-' + role + '@karsa.test', password, device_name: 'Validasi migrasi',
+    email: 'legacy-merchant-' + role + '@newsystem-pos.test', password, device_name: 'Validasi migrasi',
   });
   assert.equal(merchant.status, 200);
   assert.equal(merchant.json.role, role === 'owner' ? 'owner' : 'cashier');

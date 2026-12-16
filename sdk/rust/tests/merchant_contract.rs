@@ -3,7 +3,7 @@ use reqwest::header::{HeaderMap, HeaderValue};
 
 fn fixture_client(options: ClientOptions) -> PosClient {
     let mut headers = HeaderMap::new();
-    if let Ok(secret) = std::env::var("KARSA_QA_ACCESS_SECRET") {
+    if let Ok(secret) = std::env::var("NEWSYSTEM_POS_QA_ACCESS_SECRET") {
         assert!(matches!(
             options.base_url.as_str(),
             "https://staging-pos.newsystem.space" | "https://sandbox-pos.newsystem.space"
@@ -19,11 +19,11 @@ fn fixture_client(options: ClientOptions) -> PosClient {
 #[tokio::test]
 async fn merchant_contract() {
     let options = ClientOptions::from_env();
-    if options.access_token.is_none() || std::env::var_os("KARSA_TEST_SALE_ID").is_none() {
+    if options.access_token.is_none() || std::env::var_os("NEWSYSTEM_POS_TEST_SALE_ID").is_none() {
         eprintln!("Run tests/integration/api_contract.mjs to exercise the real Worker fixture.");
         return;
     }
-    let id = std::env::var("KARSA_TEST_SALE_ID").unwrap();
+    let id = std::env::var("NEWSYSTEM_POS_TEST_SALE_ID").unwrap();
     let client = fixture_client(options);
     let products = client.list_products().await.unwrap();
     let product = products.data.products.first().unwrap();
@@ -89,7 +89,7 @@ async fn merchant_contract() {
 
 #[tokio::test]
 async fn cashier_shift_contract() {
-    let Ok(id) = std::env::var("KARSA_TEST_SHIFT_ID") else {
+    let Ok(id) = std::env::var("NEWSYSTEM_POS_TEST_SHIFT_ID") else {
         return;
     };
     let client = fixture_client(ClientOptions::from_env());
@@ -110,7 +110,7 @@ async fn cashier_shift_contract() {
 
 #[tokio::test]
 async fn stocktake_contract() {
-    let Ok(id) = std::env::var("KARSA_TEST_STOCKTAKE_ID") else {
+    let Ok(id) = std::env::var("NEWSYSTEM_POS_TEST_STOCKTAKE_ID") else {
         return;
     };
     let client = fixture_client(ClientOptions::from_env());
@@ -128,7 +128,7 @@ async fn stocktake_contract() {
 
 #[tokio::test]
 async fn supplier_contract() {
-    let Ok(id) = std::env::var("KARSA_TEST_SUPPLIER_ID") else {
+    let Ok(id) = std::env::var("NEWSYSTEM_POS_TEST_SUPPLIER_ID") else {
         return;
     };
     let client = fixture_client(ClientOptions::from_env());
@@ -151,7 +151,7 @@ async fn supplier_contract() {
 
 #[tokio::test]
 async fn purchase_contract() {
-    let Ok(id) = std::env::var("KARSA_TEST_PURCHASE_ID") else {
+    let Ok(id) = std::env::var("NEWSYSTEM_POS_TEST_PURCHASE_ID") else {
         return;
     };
     let client = fixture_client(ClientOptions::from_env());
@@ -179,7 +179,7 @@ async fn purchase_contract() {
 
 #[tokio::test]
 async fn expense_contract() {
-    let Ok(id) = std::env::var("KARSA_TEST_EXPENSE_ID") else {
+    let Ok(id) = std::env::var("NEWSYSTEM_POS_TEST_EXPENSE_ID") else {
         return;
     };
     let client = fixture_client(ClientOptions::from_env());
@@ -203,8 +203,8 @@ async fn expense_contract() {
             .len(),
         2
     );
-    let from = std::env::var("KARSA_TEST_PERIOD_FROM").unwrap();
-    let through = std::env::var("KARSA_TEST_PERIOD_THROUGH").unwrap();
+    let from = std::env::var("NEWSYSTEM_POS_TEST_PERIOD_FROM").unwrap();
+    let through = std::env::var("NEWSYSTEM_POS_TEST_PERIOD_THROUGH").unwrap();
     let summary = client
         .get_period_finance(&from, &through)
         .await
@@ -215,7 +215,7 @@ async fn expense_contract() {
 
 #[tokio::test]
 async fn supplier_payable_contract() {
-    let Ok(id) = std::env::var("KARSA_TEST_PAYABLE_ID") else {
+    let Ok(id) = std::env::var("NEWSYSTEM_POS_TEST_PAYABLE_ID") else {
         return;
     };
     let client = fixture_client(ClientOptions::from_env());
@@ -243,7 +243,7 @@ async fn supplier_payable_contract() {
 
 #[tokio::test]
 async fn split_payment_contract() {
-    let Ok(id) = std::env::var("KARSA_TEST_SPLIT_ID") else {
+    let Ok(id) = std::env::var("NEWSYSTEM_POS_TEST_SPLIT_ID") else {
         return;
     };
     let client = fixture_client(ClientOptions::from_env());

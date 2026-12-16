@@ -1,11 +1,11 @@
 use std::future::Future;
 
-use karsa_domain::normalize_operation_goal;
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::normalize_operation_goal;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, CreateOperationGoal, GrowthOperationsWorkspace,
     GrowthTargetArchive, OperationEvidence, OperationGoal, OperationMetric, SyncOperatingMode,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{

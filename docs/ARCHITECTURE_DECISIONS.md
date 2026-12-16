@@ -1,4 +1,4 @@
-# KarsaOS — Architecture Decision Records (ADRs)
+# New System POS — Architecture Decision Records (ADRs)
 
 ## ADR-001: Fixed-Point Integer Minor Units (`i64`) + `rust_decimal` for Money & Quantities
 - **Decision**: Persist all IDR monetary values in SQLite/D1 as `INTEGER` (`i64` Rupiah whole units, scale 0 for IDR, extensible via `currency_minor_unit_scale` for future currencies), and perform percentage discounts, tax rates, fractional quantities, and weighted-average HPP math with `rust_decimal::Decimal` rounding half-away-from-zero to `i64`.
@@ -19,7 +19,7 @@
 - **Why**: Static asset requests on Cloudflare Workers are **free and unlimited** (do not consume the 100k/day Worker invocation quota). Client devices handle local cart math, product search, and IndexedDB persistence offline with sub-10ms latency.
 
 ## ADR-005: PBKDF2-HMAC-SHA256 (Web Crypto on Workers) vs Argon2id
-- **Decision**: Use hardware-accelerated Web Crypto `PBKDF2-HMAC-SHA256` (100,000 iterations, 16-byte CSPRNG salt, constant-time verify) in Cloudflare Workers (`apps/cloud-api`), with a wire-compatible pure-Rust verifier/hasher in `karsa-security` (`pbkdf2_sha256$<iters>$<salt_b64>$<hash_b64>`). Support Argon2id for future native Local Hub / PostgreSQL deployments where CPU time >10 ms is unrestricted.
+- **Decision**: Use hardware-accelerated Web Crypto `PBKDF2-HMAC-SHA256` (100,000 iterations, 16-byte CSPRNG salt, constant-time verify) in Cloudflare Workers (`apps/cloud-api`), with a wire-compatible pure-Rust verifier/hasher in `newsystem-pos-security` (`pbkdf2_sha256$<iters>$<salt_b64>$<hash_b64>`). Support Argon2id for future native Local Hub / PostgreSQL deployments where CPU time >10 ms is unrestricted.
 - **Why**: Cloudflare Workers Free imposes a strict **10 ms CPU time limit** per invocation. Pure-WASM Argon2id requires 150–400 ms CPU and fails on Free Tier. Web Crypto PBKDF2 executes in native BoringSSL within <2 ms Worker CPU time while meeting NIST SP 800-132 / OWASP guidance within platform caps (Cloudflare caps Web Crypto PBKDF2 at 100,000 iterations).
 
 ## ADR-006: Versioned Append-Only Ledgers for Inventory & Finance (Zero LWW on Balances)

@@ -1,8 +1,8 @@
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, GrowthScoreProfile, MoneyIdr, ScoreComponent, ScoreDimension,
     ScoreEvidence,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{browser_is_online, AppState};

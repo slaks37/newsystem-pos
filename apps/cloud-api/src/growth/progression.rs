@@ -1,6 +1,6 @@
 use chrono::{Days, NaiveDate};
-use karsa_domain::{evaluate_levels, evaluate_missions, MissionInputs, LEVEL_RULE_VERSION};
-use karsa_shared_types::{
+use newsystem_pos_domain::{evaluate_levels, evaluate_missions, MissionInputs, LEVEL_RULE_VERSION};
+use newsystem_pos_shared_types::{
     now_utc_rfc3339, BusinessLevel, FinancialGoal, FinancialGoalMetric, GrowthMission,
     GrowthMissionAward, GrowthProgression, LevelAchievement, LevelCriterion, SectorCode,
 };

@@ -1,10 +1,10 @@
-use karsa_domain::{can_supervise_cashier_shifts, MAX_CASHIER_COUNT_IDR};
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::{can_supervise_cashier_shifts, MAX_CASHIER_COUNT_IDR};
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, ApproveCashierShift, CashierEntryKind, CashierMovementKind,
     CashierShift, CashierShiftDetail, CashierShiftList, CashierShiftStatus, CloseCashierShift,
     MoneyIdr, OpenCashierShift, RecordCashierMovement,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api;
@@ -212,7 +212,7 @@ pub(super) fn CashierShiftsView() -> impl IntoView {
                     if let Some(report) = state.detail.get_untracked() { state.detail(report.shift.id, None); }
                 }>"Muat ulang"</button>
             </header>
-            <Show when=move || matches!(app.sync_mode.get(), karsa_shared_types::SyncOperatingMode::Offline)>
+            <Show when=move || matches!(app.sync_mode.get(), newsystem_pos_shared_types::SyncOperatingMode::Offline)>
                 <p role="status" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                     "Pengelolaan shift perlu koneksi. Kasir tetap bisa menyimpan transaksi offline."
                 </p>
@@ -234,7 +234,7 @@ pub(super) fn CashierShiftsView() -> impl IntoView {
                                         step="1" required class="w-full rounded-lg border border-slate-300 p-2"
                                         prop:value=move || opening.get() on:input=move |event| opening.set(event_target_value(&event)) />
                                     <button data-testid="shift-open" type="submit"
-                                        disabled=move || state.busy.get() || matches!(app.sync_mode.get(), karsa_shared_types::SyncOperatingMode::Offline)
+                                        disabled=move || state.busy.get() || matches!(app.sync_mode.get(), newsystem_pos_shared_types::SyncOperatingMode::Offline)
                                         class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">"Buka shift"</button>
                                 </form>
                             }.into_any()
@@ -287,7 +287,7 @@ fn ActiveCashierShift(shift: CashierShift, state: ShiftViewState) -> impl IntoVi
         state.busy.get()
             || matches!(
                 state.app.sync_mode.get(),
-                karsa_shared_types::SyncOperatingMode::Offline
+                newsystem_pos_shared_types::SyncOperatingMode::Offline
             )
     };
     view! {

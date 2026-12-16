@@ -5,16 +5,16 @@ const targets = JSON.parse(readFileSync(new URL('../../infrastructure/cloudflare
 const loopback = ['127.0.0.1', 'localhost', '[::1]'];
 
 export async function testTarget(defaultUrl) {
-  const base = new URL(process.env.KARSA_BASE_URL ?? defaultUrl);
+  const base = new URL(process.env.NEWSYSTEM_POS_BASE_URL ?? defaultUrl);
   assert.equal(base.href, base.origin + '/', 'Use an origin without credentials, path, query, or fragment');
   const local = base.protocol === 'http:' && loopback.includes(base.hostname);
-  const environment = process.env.KARSA_QA_ENV;
-  const token = process.env.KARSA_QA_ACCESS_SECRET;
+  const environment = process.env.NEWSYSTEM_POS_QA_ENV;
+  const token = process.env.NEWSYSTEM_POS_QA_ACCESS_SECRET;
   if (!local) {
     assert.ok(['staging', 'sandbox'].includes(environment), 'Hosted test writes require an isolated QA target');
     assert.equal(base.origin, 'https://' + targets[environment].host);
     assert.ok(/^[0-9a-f]{64}$/.test(token ?? ''), 'QA access credentials required');
-    assert.match(process.env.KARSA_QA_REVISION ?? '', /^[0-9a-f]{40}$/, 'Specify the validated candidate SHA');
+    assert.match(process.env.NEWSYSTEM_POS_QA_REVISION ?? '', /^[0-9a-f]{40}$/, 'Specify the validated candidate SHA');
   }
 
   const headers = local ? {} : { 'X-NewSystem-QA-Token': token };
@@ -33,7 +33,7 @@ export async function testTarget(defaultUrl) {
     assert.equal(response.status, 200, 'Expected the healthy authenticated QA Worker');
     const health = await response.json();
     assert.equal(health.environment, environment);
-    assert.equal(health.git_commit, process.env.KARSA_QA_REVISION);
+    assert.equal(health.git_commit, process.env.NEWSYSTEM_POS_QA_REVISION);
     assert.equal(health.d1_connected, true);
   }
   return {

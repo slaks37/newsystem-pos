@@ -1,4 +1,4 @@
-use karsa_shared_types::{BankTender, MoneyIdr, PaymentMethod};
+use newsystem_pos_shared_types::{BankTender, MoneyIdr, PaymentMethod};
 
 use leptos::prelude::*;
 

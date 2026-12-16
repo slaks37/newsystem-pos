@@ -1,5 +1,5 @@
-use karsa_security::SessionClaims;
-use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339, CreateGrowthOutlet, GrowthOutlet};
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{new_uuid_v7, now_utc_rfc3339, CreateGrowthOutlet, GrowthOutlet};
 use worker::D1Database;
 
 use crate::db::{d1_opt_str, d1_str, ApiFailure};

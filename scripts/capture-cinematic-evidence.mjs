@@ -5,14 +5,14 @@ import { chromium } from 'playwright-core';
 import { testTarget } from '../tests/support/test-target.mjs';
 
 const target=await testTarget('http://127.0.0.1:8821');
-const output=resolve(process.env.KARSA_CINEMATIC_EVIDENCE || '.wrangler/cinematic-evidence');
+const output=resolve(process.env.NEWSYSTEM_POS_CINEMATIC_EVIDENCE || '.wrangler/cinematic-evidence');
 await mkdir(output,{recursive:true});
 const browser=await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args: ['--enable-unsafe-swiftshader','--use-angle=swiftshader'],
 });
 try{
-  if (!process.env.KARSA_SKIP_VIDEO) {
+  if (!process.env.NEWSYSTEM_POS_SKIP_VIDEO) {
     for (const [name, viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]) {
       const context=await browser.newContext({viewport, recordVideo:{
         dir:join(output,'raw-video'), size: name === 'desktop' ? {width:1152,height:720} : viewport,

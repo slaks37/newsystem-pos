@@ -1,4 +1,4 @@
-# KarsaOS — Content Management, Business Academy & Marketing Automation
+# New System POS — Content Management, Business Academy & Marketing Automation
 
 ## 1. Editorial Lifecycle & Role Separation
 States: `DRAFT` → `IN_REVIEW` → `REVISION_REQUIRED` → `APPROVED` → `SCHEDULED` → `PUBLISHED` → `UNPUBLISHED` → `ARCHIVED`.

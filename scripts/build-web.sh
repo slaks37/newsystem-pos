@@ -10,33 +10,33 @@ rm -f .wrangler/build-web.commit
 if [ -n "${SSL_CERT_FILE:-}" ]; then
   export CARGO_HTTP_CAINFO="$SSL_CERT_FILE"
 fi
-PROFILE="${KARSA_BUILD_PROFILE:-release}"
+PROFILE="${NEWSYSTEM_POS_BUILD_PROFILE:-release}"
 
-echo "[karsa-web] Building Leptos CSR WASM ($PROFILE)..."
+echo "[newsystem-pos-web] Building Leptos CSR WASM ($PROFILE)..."
 if [ "$PROFILE" = "release" ]; then
-  cargo build -p karsa-web --target wasm32-unknown-unknown --release
-  WASM_PATH="target/wasm32-unknown-unknown/release/karsa_web.wasm"
+  cargo build -p newsystem-pos-web --target wasm32-unknown-unknown --release
+  WASM_PATH="target/wasm32-unknown-unknown/release/newsystem_pos_web.wasm"
 else
-  cargo build -p karsa-web --target wasm32-unknown-unknown
-  WASM_PATH="target/wasm32-unknown-unknown/debug/karsa_web.wasm"
+  cargo build -p newsystem-pos-web --target wasm32-unknown-unknown
+  WASM_PATH="target/wasm32-unknown-unknown/debug/newsystem_pos_web.wasm"
 fi
 
 rm -rf apps/web/dist
 mkdir -p apps/web/dist/pkg
 
-echo "[karsa-web] Running wasm-bindgen..."
+echo "[newsystem-pos-web] Running wasm-bindgen..."
 wasm-bindgen "$WASM_PATH" \
   --out-dir apps/web/dist/pkg \
   --target web \
   --no-typescript
 
 if command -v wasm-opt >/dev/null 2>&1 && [ "$PROFILE" = "release" ]; then
-  echo "[karsa-web] Optimizing WASM bundle with wasm-opt..."
-  wasm-opt -Oz apps/web/dist/pkg/karsa_web_bg.wasm -o apps/web/dist/pkg/karsa_web_bg.wasm
+  echo "[newsystem-pos-web] Optimizing WASM bundle with wasm-opt..."
+  wasm-opt -Oz apps/web/dist/pkg/newsystem_pos_web_bg.wasm -o apps/web/dist/pkg/newsystem_pos_web_bg.wasm
 elif [ "$PROFILE" = "release" ] && command -v python3 >/dev/null 2>&1; then
-  echo "[karsa-web] Stripping WASM debug 'name' custom section for low-end mobile startup..."
+  echo "[newsystem-pos-web] Stripping WASM debug 'name' custom section for low-end mobile startup..."
   python3 - <<'PY'
-p = "apps/web/dist/pkg/karsa_web_bg.wasm"
+p = "apps/web/dist/pkg/newsystem_pos_web_bg.wasm"
 data = open(p, "rb").read()
 out = bytearray(data[:8])
 pos = 8
@@ -65,7 +65,7 @@ open(p, "wb").write(out)
 PY
 fi
 
-echo "[karsa-web] Copying PWA static assets..."
+echo "[newsystem-pos-web] Copying PWA static assets..."
 cp apps/web/static/index.html apps/web/dist/index.html
 cp apps/web/static/manifest.webmanifest apps/web/dist/manifest.webmanifest
 cp apps/web/static/sw.js apps/web/dist/sw.js
@@ -80,11 +80,11 @@ cp node_modules/@tesseract.js-data/ind/4.0.0_best_int/ind.traineddata.gz apps/we
 cp node_modules/tesseract.js/LICENSE.md apps/web/dist/site/ocr/LICENSE.md
 cp node_modules/tesseract.js-core/LICENSE apps/web/dist/site/ocr/LICENSE-core
 
-echo "[karsa-web] Building Tailwind CSS..."
+echo "[newsystem-pos-web] Building Tailwind CSS..."
 npx tailwindcss -i apps/web/styles/input.css -o apps/web/dist/styles.css --minify
 
-WASM_SIZE=$(wc -c < apps/web/dist/pkg/karsa_web_bg.wasm | tr -d ' ')
-echo "[karsa-web] Done! WASM size: ${WASM_SIZE} bytes -> apps/web/dist/"
+WASM_SIZE=$(wc -c < apps/web/dist/pkg/newsystem_pos_web_bg.wasm | tr -d ' ')
+echo "[newsystem-pos-web] Done! WASM size: ${WASM_SIZE} bytes -> apps/web/dist/"
 if [ "$PROFILE" = "release" ] && [ "$BUILD_COMMIT" = "$(git rev-parse HEAD)" ] &&
   [ -z "$(git status --porcelain)" ]; then
   printf '%s\n' "$BUILD_COMMIT" > .wrangler/build-web.commit

@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
-use karsa_domain::{checked_stocktake_counts, stocktake_valuation, MAX_STOCKTAKE_PRODUCTS};
-use karsa_finance::{accounts, BalancedJournal, JournalLineSpec};
-use karsa_security::{enforce_permission, SessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_domain::{checked_stocktake_counts, stocktake_valuation, MAX_STOCKTAKE_PRODUCTS};
+use newsystem_pos_finance::{accounts, BalancedJournal, JournalLineSpec};
+use newsystem_pos_security::{enforce_permission, SessionClaims};
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, FinalizeStocktake, Permission, SaveStocktake, StartStocktake,
     Stocktake, StocktakeLine, StocktakePage, StocktakeStatus, StocktakeSummary, SyncEventEnvelope,
 };

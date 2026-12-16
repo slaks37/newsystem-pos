@@ -1,13 +1,13 @@
 mod intake;
 
 use intake::{ReceiptCapture, SupplierCodeEditor};
-use karsa_domain::{parse_stocktake_quantity, validate_purchase_lines, MAX_PURCHASE_LINES};
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::{parse_stocktake_quantity, validate_purchase_lines, MAX_PURCHASE_LINES};
+use newsystem_pos_shared_types::{
     new_uuid_v7, CreatePurchase, MoneyIdr, PurchaseLineInput, PurchaseOrder, PurchasePage,
     PurchaseStatus, QuantityMilli, ReceivePurchase, SupplierPage, SyncOperatingMode,
     UpdatePurchaseStatus,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api::{self, ApiError};
@@ -143,12 +143,9 @@ impl Workspace {
         reference: String,
         due_on: Option<String>,
     ) {
-        let Some(auth) = self
-            .app
-            .auth
-            .get_untracked()
-            .filter(|auth| self.available() && karsa_domain::can_approve_purchase(auth.role))
-        else {
+        let Some(auth) = self.app.auth.get_untracked().filter(|auth| {
+            self.available() && newsystem_pos_domain::can_approve_purchase(auth.role)
+        }) else {
             return;
         };
         let fingerprint =

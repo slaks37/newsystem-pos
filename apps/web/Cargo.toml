@@ -1,5 +1,5 @@
 [package]
-name = "karsa-web"
+name = "newsystem-pos-web"
 version.workspace = true
 edition.workspace = true
 
@@ -7,10 +7,10 @@ edition.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-karsa-shared-types.workspace = true
-karsa-domain.workspace = true
-karsa-sync-engine.workspace = true
-karsa-storage-indexeddb.workspace = true
+newsystem-pos-shared-types.workspace = true
+newsystem-pos-domain.workspace = true
+newsystem-pos-sync-engine.workspace = true
+newsystem-pos-storage-indexeddb.workspace = true
 
 leptos = { version = "0.8.23", features = ["csr"] }
 console_error_panic_hook = "0.1.7"

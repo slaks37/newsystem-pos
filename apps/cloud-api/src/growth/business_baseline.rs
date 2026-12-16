@@ -1,9 +1,9 @@
 use chrono::{Days, NaiveDate};
-use karsa_domain::{
+use newsystem_pos_domain::{
     gross_margin_bps, operating_profit_evidence, BASELINE_MINIMUM_SALES, BASELINE_MINIMUM_SALE_DAYS,
 };
-use karsa_security::SessionClaims;
-use karsa_shared_types::{
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{
     now_utc_rfc3339, BusinessBaseline, BusinessCondition, BusinessPriority,
     GrowthBusinessWorkspace, OwnerBaselineContext, SaveBusinessBaseline,
 };

@@ -15,7 +15,7 @@ assert.equal(product.status, 201);
 const ops=body=>api('/api/v1/operations',owner.token,body);
 const staff=(await ops()).data.staff[0];
 assert.equal((await ops({action:'rate',id:staff.id,bps:1000})).status,200);
-const emp=await api('/api/v1/auth/devices/pair',owner.token,{name:'Sari',email:randomUUID()+'@karsa.test',role:'cashier',password:'QA-'+randomUUID()+'!a',device_name:'HP2'});
+const emp=await api('/api/v1/auth/devices/pair',owner.token,{name:'Sari',email:randomUUID()+'@newsystem-pos.test',role:'cashier',password:'QA-'+randomUUID()+'!a',device_name:'HP2'});
 assert.equal(emp.status,201);
 assert.equal((await api('/api/v1/cashier/shifts',owner.token,{idempotency_key:randomUUID(),opening_cash_idr:5000})).status,200);
 assert.equal((await ops({action:'deposit',id:randomUUID(),label:'C01',target:15000})).status,200);

@@ -26,7 +26,7 @@ const salesPerCashier = 12;
 const count = concurrency * salesPerCashier;
 for (let cashier = 1; cashier <= concurrency; cashier += 1) {
   const member = await api('/api/v1/auth/devices/pair',owner,{
-    name:'Kasir QA '+cashier,role:'cashier',email:'contention-'+randomUUID()+'@karsa.test',
+    name:'Kasir QA '+cashier,role:'cashier',email:'contention-'+randomUUID()+'@newsystem-pos.test',
     password:'QA-'+randomUUID()+'!a',device_name:'Konkurensi kasir',
   });
   assert.equal(member.status,201);

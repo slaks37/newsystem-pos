@@ -1,4 +1,4 @@
-# KarsaOS — Test Plan & Phase 1 Verification Matrix
+# New System POS — Test Plan & Phase 1 Verification Matrix
 
 ## 1. Automated Test Layers
 

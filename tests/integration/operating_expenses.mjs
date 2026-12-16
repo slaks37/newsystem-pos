@@ -24,7 +24,7 @@ async function api(path, token, body) {
 async function register(merchant_name) {
   const result = await api('/api/v1/auth/register', null, {
     merchant_name, outlet_name: 'Cabang QA', sector: 'retail', owner_name: 'Pemilik',
-    email: `expenses-${randomUUID()}@karsa.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
+    email: `expenses-${randomUUID()}@newsystem-pos.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
   });
   assert.equal(result.status, 201);
   return result.data.token;
@@ -32,7 +32,7 @@ async function register(merchant_name) {
 
 async function staff(token, role) {
   const result = await api('/api/v1/auth/devices/pair', token, {
-    name: role, role, email: `expense-staff-${randomUUID()}@karsa.test`,
+    name: role, role, email: `expense-staff-${randomUUID()}@newsystem-pos.test`,
     password: `QA-${randomUUID()}!a`, device_name: 'QA',
   });
   assert.equal(result.status, 201);
@@ -114,8 +114,8 @@ assert.deepEqual(logs, [{ action: 'EXPENSE_RECORDED', n: 1 }, { action: 'EXPENSE
 assert.equal((await api('/api/v1/reports/summary', owner)).data.trial_balance_balanced, true);
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'expense_contract'], {
   env: {
-    ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: finance, KARSA_TEST_EXPENSE_ID: entry.id,
-    KARSA_TEST_PERIOD_FROM: dates[0], KARSA_TEST_PERIOD_THROUGH: dates[1],
+    ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: finance, NEWSYSTEM_POS_TEST_EXPENSE_ID: entry.id,
+    NEWSYSTEM_POS_TEST_PERIOD_FROM: dates[0], NEWSYSTEM_POS_TEST_PERIOD_THROUGH: dates[1],
   },
 });
 process.stdout.write(rust.stdout);

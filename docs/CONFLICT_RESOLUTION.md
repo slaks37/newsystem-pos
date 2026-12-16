@@ -1,4 +1,4 @@
-# KarsaOS — Conflict Resolution Policy Matrix
+# New System POS — Conflict Resolution Policy Matrix
 
 Implemented in `crates/domain/src/lib.rs` (`conflict_policy_for`) and `crates/inventory/src/lib.rs` (`evaluate_stock_deduction`).
 

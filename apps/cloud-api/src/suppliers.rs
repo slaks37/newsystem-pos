@@ -1,6 +1,6 @@
-use karsa_domain::{normalize_supplier_contact, supplier_code};
-use karsa_security::{enforce_permission, SessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_domain::{normalize_supplier_contact, supplier_code};
+use newsystem_pos_security::{enforce_permission, SessionClaims};
+use newsystem_pos_shared_types::{
     now_utc_rfc3339, CreateSupplier, Permission, Supplier, SupplierContact, SupplierPage,
     UpdateSupplier,
 };
@@ -293,7 +293,7 @@ pub async fn handle_product_codes(
     path: &str,
     method: &Method,
 ) -> Result<Response, ApiFailure> {
-    use karsa_shared_types::{MatchPurchaseCodes, PurchaseCodeMatch, SupplierProductCode};
+    use newsystem_pos_shared_types::{MatchPurchaseCodes, PurchaseCodeMatch, SupplierProductCode};
     match (path, method) {
         (PRODUCT_CODES, Method::Put) => {
             enforce_permission(claims, Permission::InventoryAdjust)
@@ -326,7 +326,7 @@ pub async fn handle_product_codes(
                 .map_err(|error| ApiFailure::forbidden(error.to_string()))?;
             let input: MatchPurchaseCodes = body(req).await?;
             validate_id(&input.supplier_id)?;
-            if !(1..=karsa_domain::MAX_PURCHASE_LINES).contains(&input.codes.len()) {
+            if !(1..=newsystem_pos_domain::MAX_PURCHASE_LINES).contains(&input.codes.len()) {
                 return Err(ApiFailure::bad_request("Cocokkan 1–20 kode per nota"));
             }
             if get(db, claims, &input.supplier_id).await?.active != 1 {

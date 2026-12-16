@@ -1,4 +1,4 @@
-# KarsaOS — Security Architecture & Threat Model
+# New System POS — Security Architecture & Threat Model
 
 ## 1. Security Controls Implemented in Phase 1
 

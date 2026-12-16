@@ -15,7 +15,7 @@ const { token: owner } = await registerMerchantFixture(api, 'Merchant pembayar')
 const { token: outsider } = await registerMerchantFixture(api, 'Merchant lain');
 async function staff(role) {
   const result = await api('/api/v1/auth/devices/pair', owner, {
-    name: role, role, email: `payable-staff-${randomUUID()}@karsa.test`,
+    name: role, role, email: `payable-staff-${randomUUID()}@newsystem-pos.test`,
     password: `QA-${randomUUID()}!a`, device_name: 'QA',
   });
   assert.equal(result.status, 201);
@@ -83,7 +83,7 @@ const audit = JSON.parse(fixtureD1(`SELECT COUNT(*) AS n FROM audit_events
 assert.equal(audit.n, 4);
 assert.equal((await api('/api/v1/reports/summary', owner)).data.trial_balance_balanced, true);
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'supplier_payable_contract'], {
-  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: finance, KARSA_TEST_PAYABLE_ID: id },
+  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: finance, NEWSYSTEM_POS_TEST_PAYABLE_ID: id },
 });
 process.stdout.write(rust.stdout);
 process.stderr.write(rust.stderr);

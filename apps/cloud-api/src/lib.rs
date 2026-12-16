@@ -1,4 +1,4 @@
-//! KarsaOS Cloud Edge Worker (`workers-rs 0.9.0`).
+//! New System POS Cloud Edge Worker (`workers-rs 0.9.0`).
 //! Serves:
 //! - Public Rust SSR SEO Website (`/`, `/features`, `/solutions/*`, `/blog/*`, `/learn/*`, `/tools/*`, `/sitemap.xml`, `/robots.txt`, `/rss.xml`)
 //! - Business OS Leptos CSR WASM App (`/app`) via Workers Static Assets
@@ -39,11 +39,11 @@ pub use coordinator::OutletCoordinator;
 
 use chrono::Utc;
 use db::ApiFailure;
-use karsa_mcp_tools::JsonRpcRequest;
-use karsa_security::{
+use newsystem_pos_mcp_tools::JsonRpcRequest;
+use newsystem_pos_security::{
     enforce_permission, outlet_coordinator_key, verify_session_token, SessionClaims,
 };
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, ApiErrorBody, CreateProductRequest, CreateStaffDeviceRequest,
     ForgotPasswordRequest, LoginRequest, Permission, PushCashSaleCommand, RefundSaleRequest,
     RegisterMerchantRequest, ResetPasswordRequest, StockAdjustmentRequest, SyncEventEnvelope,
@@ -82,7 +82,8 @@ fn failure_response(err: ApiFailure) -> Result<Response> {
 fn console_response(html: String) -> Result<Response> {
     use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
     let nonce = URL_SAFE_NO_PAD.encode(
-        karsa_security::random_bytes::<18>().map_err(|err| Error::RustError(err.to_string()))?,
+        newsystem_pos_security::random_bytes::<18>()
+            .map_err(|err| Error::RustError(err.to_string()))?,
     );
     let mut response = Response::from_html(
         html.replace("<style>", &format!("<style nonce=\"{nonce}\">"))
@@ -117,7 +118,7 @@ fn token_secret(env: &Env) -> std::result::Result<Vec<u8>, ApiFailure> {
         .map(|v| v.to_string())
         .unwrap_or_default();
     if app_env == "development" {
-        return Ok(b"karsa-os-local-dev-only-secret-do-not-use-prod".to_vec());
+        return Ok(b"newsystem-pos-local-dev-only-secret-do-not-use-prod".to_vec());
     }
     Err(ApiFailure::internal(
         "AUTH_TOKEN_SECRET is not configured in environment secrets",
@@ -253,7 +254,8 @@ fn qa_request_authorized(req: &Request, env: &Env) -> Result<bool> {
         return Ok(false);
     }
     let expected = Sha256::digest(secret.as_bytes());
-    let matches = |value: &str| karsa_security::constant_time_eq(&Sha256::digest(value), &expected);
+    let matches =
+        |value: &str| newsystem_pos_security::constant_time_eq(&Sha256::digest(value), &expected);
     if let Some(token) = req.headers().get("X-NewSystem-QA-Token")? {
         return Ok(matches(&token));
     }
@@ -447,7 +449,7 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
             Err(e) => {
                 return json_response(
                     400,
-                    &karsa_mcp_tools::JsonRpcResponse::err(
+                    &newsystem_pos_mcp_tools::JsonRpcResponse::err(
                         serde_json::Value::Null,
                         -32700,
                         format!("Parse error: {e}"),
@@ -458,7 +460,7 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
         if let Err(e) = serde_json::from_str::<JsonRpcRequest>(&body_text) {
             return json_response(
                 400,
-                &karsa_mcp_tools::JsonRpcResponse::err(
+                &newsystem_pos_mcp_tools::JsonRpcResponse::err(
                     serde_json::Value::Null,
                     -32700,
                     format!("Parse error: {e}"),
@@ -1476,7 +1478,7 @@ async fn handle_platform_and_studio_api(
     req: &mut Request,
     env: &Env,
     db: &D1Database,
-    actor: &karsa_platform_intelligence::PlatformSessionClaims,
+    actor: &newsystem_pos_platform_intelligence::PlatformSessionClaims,
     audit_key: &platform_api::AuditKeys<'_>,
     path: &str,
     method: &Method,
@@ -1550,7 +1552,7 @@ async fn handle_platform_and_studio_api(
             json_response(200, &res).map_err(ApiFailure::from)
         }
         (&Method::Get, "/api/v1/platform/staff") => {
-            if actor.role != karsa_platform_intelligence::PlatformRole::PlatformOwner {
+            if actor.role != newsystem_pos_platform_intelligence::PlatformRole::PlatformOwner {
                 return Err(ApiFailure::forbidden(
                     "Daftar staf hanya untuk pemilik platform",
                 ));
@@ -1692,7 +1694,7 @@ async fn handle_platform_and_studio_api(
 
         // Marketing Automation Builder
         (&Method::Post, "/api/v1/marketing/workflows") => {
-            let body: karsa_ecosystem::WorkflowDefinitionSpec = req
+            let body: newsystem_pos_ecosystem::WorkflowDefinitionSpec = req
                 .json()
                 .await
                 .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;

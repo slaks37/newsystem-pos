@@ -15,8 +15,8 @@ const result = spawnSync(command, args, { stdio: 'inherit' });
 const exitCode = result.status ?? 1;
 if (result.error) console.error(`${name}: ${result.error.message}`);
 if (result.signal) console.error(`${name}: terminated by ${result.signal}`);
-if (process.env.KARSA_TEST_REPORT) {
-  const directory = process.env.KARSA_TEST_REPORT;
+if (process.env.NEWSYSTEM_POS_TEST_REPORT) {
+  const directory = process.env.NEWSYSTEM_POS_TEST_REPORT;
   mkdirSync(directory, { recursive: true });
   writeFileSync(join(directory, `${name}.json`), JSON.stringify({
     name,

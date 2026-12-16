@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const wranglerBin = join(root, 'node_modules/.bin/wrangler');
 const localConfig = join(root, 'infrastructure/cloudflare/wrangler.local.json');
-const persistDir = mkdtempSync(join(tmpdir(), 'karsa-shard-prune-'));
+const persistDir = mkdtempSync(join(tmpdir(), 'newsystem-pos-shard-prune-'));
 const port = 8793;
 const baseUrl = `http://127.0.0.1:${port}`;
 
@@ -152,8 +152,8 @@ async function createProductAndSale(tenant, label) {
 async function main() {
   console.log('1) Generating 2-shard local wrangler config (SHARD_MAX_TENANTS=2)...');
   runCmd('node', ['scripts/local-worker-config.mjs'], {
-    KARSA_TEST_SHARDS: '1',
-    KARSA_TEST_SHARD_MAX_TENANTS: '2',
+    NEWSYSTEM_POS_TEST_SHARDS: '1',
+    NEWSYSTEM_POS_TEST_SHARD_MAX_TENANTS: '2',
   });
 
   console.log('2) Applying migrations across all local shards...');

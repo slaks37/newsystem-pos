@@ -15,12 +15,12 @@ const request = async (path, token, body) => {
 
 const register = await request('/api/v1/auth/register', null, {
   merchant_name: 'Uji transaksi serentak', outlet_name: 'Cabang uji', sector: 'retail', owner_name: 'Penguji',
-  email: `concurrent-${randomUUID()}@karsa.test`, password: 'Test-only-pass-2026!', device_name: 'Kasir A',
+  email: `concurrent-${randomUUID()}@newsystem-pos.test`, password: 'Test-only-pass-2026!', device_name: 'Kasir A',
 });
 assert.equal(register.status, 201);
 const { token, merchant_id } = register.json;
 const pair = await request('/api/v1/auth/devices/pair', token, {
-  name: 'Penguji kedua', email: `concurrent-${randomUUID()}@karsa.test`, password: 'Test-only-pass-2026!',
+  name: 'Penguji kedua', email: `concurrent-${randomUUID()}@newsystem-pos.test`, password: 'Test-only-pass-2026!',
   role: 'cashier', device_name: 'Kasir B',
 });
 assert.equal(pair.status, 201);

@@ -1,4 +1,4 @@
-//! KarsaOS Main Leptos 0.8 CSR Application Shell.
+//! New System POS Main Leptos 0.8 CSR Application Shell.
 //! Implements local-first Cashier POS, IndexedDB durable outbox & restart recovery,
 //! real-time Durable Object WebSocket synchronization, Inventory Ledger, and Owner Finance Center.
 
@@ -31,8 +31,9 @@ use suppliers::SuppliersView;
 
 use std::cell::RefCell;
 
-use karsa_domain::{price_cash_sale, CatalogItemSnapshot};
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::{price_cash_sale, CatalogItemSnapshot};
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, now_utc_rfc3339, AuthContextDto, CreateProductRequest,
     CreateStaffDeviceRequest, CustomerMembership, FinancialReportSummaryDto, ForgotPasswordRequest,
     GrowthOutlet, HeldCart, InventoryMovementDto, JournalEntryDto, LoginRequest, MoneyIdr,
@@ -41,9 +42,8 @@ use karsa_shared_types::{
     RefundSaleRequest, RegisterMerchantRequest, ResetPasswordRequest, Role, SaleLineInputDto,
     SaleTransactionDto, SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
 };
-use karsa_storage_indexeddb::LocalStore;
-use karsa_sync_engine::OutboxRecord;
-use leptos::prelude::*;
+use newsystem_pos_storage_indexeddb::LocalStore;
+use newsystem_pos_sync_engine::OutboxRecord;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
@@ -1320,10 +1320,10 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let can_shifts = auth.role.has_permission(Permission::SalesCreate);
     let can_stocktake = auth.role.has_permission(Permission::InventoryAdjust);
     let can_read_purchases = auth.role.has_permission(Permission::InventoryRead);
-    let can_approve_purchases = karsa_domain::can_approve_purchase(auth.role);
+    let can_approve_purchases = newsystem_pos_domain::can_approve_purchase(auth.role);
     let can_read_expenses = auth.role.has_permission(Permission::FinanceRead);
     let can_growth = auth.role == Role::Owner;
-    let can_crm = karsa_shared_types::can_manage_customers(auth.role);
+    let can_crm = newsystem_pos_shared_types::can_manage_customers(auth.role);
     let can_post_expenses = auth.role.has_permission(Permission::FinanceWrite);
 
     let on_logout = move |_| {
@@ -3401,7 +3401,7 @@ fn ReceiptModal() -> impl IntoView {
             view! {
                 <div class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" data-testid="receipt-modal">
                     <div class="w-full max-w-sm rounded-2xl bg-white shadow-xl overflow-hidden">
-                        <div id="karsa-printable-receipt" class="p-6 space-y-4 font-mono text-xs text-slate-800">
+                        <div id="newsystem-pos-printable-receipt" class="p-6 space-y-4 font-mono text-xs text-slate-800">
                             <div class="text-center border-b border-dashed border-slate-300 pb-3">
                                 <div class="text-sm font-bold text-slate-900">{merchant_name}</div>
                                 <div class="text-slate-500">{outlet_name}</div>

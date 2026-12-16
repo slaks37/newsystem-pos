@@ -1,8 +1,8 @@
 use chrono::{Days, FixedOffset, NaiveDate, SecondsFormat, Utc};
-use karsa_domain::{expense_text, normalize_expense};
-use karsa_finance::{accounts, BalancedJournal, JournalLineSpec};
-use karsa_security::{enforce_permission, SessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_domain::{expense_text, normalize_expense};
+use newsystem_pos_finance::{accounts, BalancedJournal, JournalLineSpec};
+use newsystem_pos_security::{enforce_permission, SessionClaims};
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, CreateExpense, ExpenseDetails, ExpenseEntry, ExpenseFunding,
     ExpensePage, MoneyIdr, PeriodFinanceSummary, Permission, ReverseExpense,
 };

@@ -16,7 +16,7 @@ export function apiFixture(request) {
 }
 
 export async function registerMerchantFixture(api, merchant_name) {
-  const email = `pos-qa-${randomUUID()}@karsa.test`;
+  const email = `pos-qa-${randomUUID()}@newsystem-pos.test`;
   const password = `QA-${randomUUID()}!a`;
   const owner = await api('/api/v1/auth/register', null, {
     merchant_name, outlet_name: 'Cabang QA', sector: 'retail',

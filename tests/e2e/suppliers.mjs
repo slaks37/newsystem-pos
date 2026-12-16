@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { testTarget } from '../support/test-target.mjs';
 
 const target = await testTarget('http://127.0.0.1:8797');
-const email = `suppliers-chrome-${randomUUID()}@karsa.test`;
+const email = `suppliers-chrome-${randomUUID()}@newsystem-pos.test`;
 const password = `QA-${randomUUID()}!a`;
 const owner = await target.request('/api/v1/auth/register', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({

@@ -53,7 +53,7 @@ assert.equal(settled['1100'],19000);
 assert.equal(settled['2200'],0);
 assert.equal((await client.getSalesSummary()).data.trial_balance_balanced,true);
 assert.equal((await client.getProductStock(ingredient)).data.stock_milli,9000);
-const second=(await api('/api/v1/auth/devices/pair',token,{name:'Kasir',email:uid()+'@karsa.test',role:'cashier',password:'QA-'+uid()+'!a',device_name:'HP2'})).data.token;
+const second=(await api('/api/v1/auth/devices/pair',token,{name:'Kasir',email:uid()+'@newsystem-pos.test',role:'cashier',password:'QA-'+uid()+'!a',device_name:'HP2'})).data.token;
 await call(undefined,403,second);
 const board='/api/v1/order-board',id=uid(),step=0;
 await call({action:'park',id,step,last_step:3,items:'Menu',note:'A',cart:command().items},200,token,board);
@@ -65,7 +65,7 @@ assert.deepEqual(await call(undefined,200,token,board),[]);
 console.log('PASS recipe stock, COGS, refund, commission, deposit redemption, balanced journal, device handoff');
 const salon=await api('/api/v1/auth/register',null,{
  merchant_name:'Salon QA',outlet_name:'QA',sector:'salon',owner_name:'Test',
- email:uid()+'@karsa.test',password:'QA-'+uid()+'!a',device_name:'Kasir'
+ email:uid()+'@newsystem-pos.test',password:'QA-'+uid()+'!a',device_name:'Kasir'
 });
 assert.equal(salon.status,201);
 const session=salon.data.token;

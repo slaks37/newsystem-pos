@@ -1,6 +1,6 @@
-# KarsaOS — Financial & Inventory Engines
+# New System POS — Financial & Inventory Engines
 
-## 1. Double-Entry Financial Engine (`karsa-finance`)
+## 1. Double-Entry Financial Engine (`newsystem-pos-finance`)
 
 Every accepted authoritative business event generates a balanced double-entry journal (`SUM(debit_idr) == SUM(credit_idr)`):
 
@@ -32,7 +32,7 @@ Proof: `Total Debit = (R + T) + C`, `Total Credit = R + T + C` -> Always balance
 ### Refund Reversal Posting Entry
 Never mutates the original journal; posts a new linked compensating journal reversing cash, contra-revenue (`4100`), tax payable, HPP, and inventory asset.
 
-## 2. Inventory Ledger Engine (`karsa-inventory`)
+## 2. Inventory Ledger Engine (`newsystem-pos-inventory`)
 
 - Quantities are stored as integer **milli-units** (`1 unit = 1000`, `0.5 kg = 500`), eliminating IEEE-754 drift.
 - Every stock mutation writes an immutable `inventory_movements` row (`OPENING`, `SALE_OUT`, `REFUND_IN`, `PURCHASE_IN`, `ADJUSTMENT`) alongside an atomic `inventory_balances` delta update inside the same D1 batch.

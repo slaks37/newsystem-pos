@@ -3,12 +3,12 @@ pub(super) mod journey_plan;
 mod operations;
 mod progression;
 
-use karsa_domain::normalize_growth_target;
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::normalize_growth_target;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, CreateGrowthTarget, GrowthProfile, GrowthTarget, MoneyIdr,
     SyncOperatingMode,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{browser_is_online, score::GrowthScorePanel, ActiveTab, AppState};

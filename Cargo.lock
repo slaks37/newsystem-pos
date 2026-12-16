@@ -1018,198 +1018,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "karsa-business-tools"
-version = "0.1.0"
-dependencies = [
- "karsa-shared-types",
- "rust_decimal",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-cloud-api"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "hmac",
- "js-sys",
- "karsa-business-tools",
- "karsa-domain",
- "karsa-ecosystem",
- "karsa-finance",
- "karsa-inventory",
- "karsa-mcp-tools",
- "karsa-platform-intelligence",
- "karsa-security",
- "karsa-shared-types",
- "karsa-website-ssr",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "url",
- "uuid",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "worker",
-]
-
-[[package]]
-name = "karsa-domain"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "karsa-shared-types",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-ecosystem"
-version = "0.1.0"
-dependencies = [
- "karsa-shared-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
-name = "karsa-finance"
-version = "0.1.0"
-dependencies = [
- "karsa-shared-types",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-inventory"
-version = "0.1.0"
-dependencies = [
- "karsa-shared-types",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-mcp-tools"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "karsa-security",
- "karsa-shared-types",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-platform-intelligence"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "hmac",
- "karsa-security",
- "karsa-shared-types",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-security"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "getrandom 0.3.4",
- "hmac",
- "karsa-shared-types",
- "pbkdf2",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-shared-types"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "getrandom 0.3.4",
- "rust_decimal",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "uuid",
-]
-
-[[package]]
-name = "karsa-storage-indexeddb"
-version = "0.1.0"
-dependencies = [
- "karsa-shared-types",
- "karsa-sync-engine",
- "rexie",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "karsa-sync-engine"
-version = "0.1.0"
-dependencies = [
- "karsa-shared-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "karsa-web"
-version = "0.1.0"
-dependencies = [
- "console_error_panic_hook",
- "csv",
- "gloo-net",
- "gloo-timers",
- "js-sys",
- "karsa-domain",
- "karsa-shared-types",
- "karsa-storage-indexeddb",
- "karsa-sync-engine",
- "leptos",
- "serde",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "karsa-website-ssr"
-version = "0.1.0"
-dependencies = [
- "karsa-business-tools",
- "karsa-shared-types",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "konst"
 version = "0.2.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1424,17 +1232,209 @@ dependencies = [
 ]
 
 [[package]]
+name = "newsystem-pos-business-tools"
+version = "0.1.0"
+dependencies = [
+ "newsystem-pos-shared-types",
+ "rust_decimal",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "newsystem-pos-cloud-api"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "hmac",
+ "js-sys",
+ "newsystem-pos-business-tools",
+ "newsystem-pos-domain",
+ "newsystem-pos-ecosystem",
+ "newsystem-pos-finance",
+ "newsystem-pos-inventory",
+ "newsystem-pos-mcp-tools",
+ "newsystem-pos-platform-intelligence",
+ "newsystem-pos-security",
+ "newsystem-pos-shared-types",
+ "newsystem-pos-website-ssr",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "url",
+ "uuid",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "worker",
+]
+
+[[package]]
+name = "newsystem-pos-domain"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "newsystem-pos-shared-types",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "newsystem-pos-ecosystem"
+version = "0.1.0"
+dependencies = [
+ "newsystem-pos-shared-types",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
+name = "newsystem-pos-finance"
+version = "0.1.0"
+dependencies = [
+ "newsystem-pos-shared-types",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "newsystem-pos-inventory"
+version = "0.1.0"
+dependencies = [
+ "newsystem-pos-shared-types",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "newsystem-pos-mcp-tools"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "newsystem-pos-security",
+ "newsystem-pos-shared-types",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "newsystem-pos-platform-intelligence"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "hmac",
+ "newsystem-pos-security",
+ "newsystem-pos-shared-types",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "newsystem-pos-sdk"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
  "httpdate",
- "karsa-shared-types",
+ "newsystem-pos-shared-types",
  "reqwest",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+]
+
+[[package]]
+name = "newsystem-pos-security"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "getrandom 0.3.4",
+ "hmac",
+ "newsystem-pos-shared-types",
+ "pbkdf2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "newsystem-pos-shared-types"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "getrandom 0.3.4",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "newsystem-pos-storage-indexeddb"
+version = "0.1.0"
+dependencies = [
+ "newsystem-pos-shared-types",
+ "newsystem-pos-sync-engine",
+ "rexie",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "newsystem-pos-sync-engine"
+version = "0.1.0"
+dependencies = [
+ "newsystem-pos-shared-types",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "newsystem-pos-web"
+version = "0.1.0"
+dependencies = [
+ "console_error_panic_hook",
+ "csv",
+ "gloo-net",
+ "gloo-timers",
+ "js-sys",
+ "leptos",
+ "newsystem-pos-domain",
+ "newsystem-pos-shared-types",
+ "newsystem-pos-storage-indexeddb",
+ "newsystem-pos-sync-engine",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "newsystem-pos-website-ssr"
+version = "0.1.0"
+dependencies = [
+ "newsystem-pos-business-tools",
+ "newsystem-pos-shared-types",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

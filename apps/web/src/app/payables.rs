@@ -1,8 +1,8 @@
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, MoneyIdr, RecordSupplierPayment, ReverseSupplierPayment,
     SupplierPayableDetail, SupplierPayablePage, SupplierPayment, SyncOperatingMode,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api;

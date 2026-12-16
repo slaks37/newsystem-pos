@@ -1,4 +1,4 @@
-# KarsaOS — Remote Personal Merchant MCP Architecture & Authorization
+# New System POS — Remote Personal Merchant MCP Architecture & Authorization
 
 ## 1. Protocol & Transport
 - **Implementation**: 100% Rust inside `apps/cloud-api` + `crates/mcp-tools` (zero TypeScript workaround needed).

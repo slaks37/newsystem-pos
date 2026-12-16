@@ -8,10 +8,10 @@ use base64::{
     Engine,
 };
 use chrono::Utc;
-use karsa_ecosystem::ContentType;
-use karsa_mcp_tools::{hash_mcp_token, verify_pkce_s256, JsonRpcRequest, JsonRpcResponse};
-use karsa_platform_intelligence::{PlatformRole, PlatformSessionClaims};
-use karsa_security::{constant_time_eq, random_bytes};
+use newsystem_pos_ecosystem::ContentType;
+use newsystem_pos_mcp_tools::{hash_mcp_token, verify_pkce_s256, JsonRpcRequest, JsonRpcResponse};
+use newsystem_pos_platform_intelligence::{PlatformRole, PlatformSessionClaims};
+use newsystem_pos_security::{constant_time_eq, random_bytes};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use worker::{D1Database, Env, Method, Request, Response};
@@ -222,7 +222,7 @@ async fn editorial(db: &D1Database, name: &str, args: &Value) -> Result<Value, A
             let category = input("category", 100)?;
             let now = Utc::now().timestamp();
             let actor = PlatformSessionClaims {
-                domain: "karsa_platform_admin".into(),
+                domain: "newsystem_pos_platform_admin".into(),
                 jti: String::new(),
                 platform_user_id: "blog-mcp".into(),
                 email: String::new(),

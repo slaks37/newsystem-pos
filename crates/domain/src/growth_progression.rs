@@ -2,7 +2,7 @@ mod missions;
 
 pub use missions::{evaluate_missions, MissionInputs};
 
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     BusinessLevel, GrowthMeasureUnit, LevelCriterion, LevelRequirements, ScoreEvidence, SectorCode,
 };
 

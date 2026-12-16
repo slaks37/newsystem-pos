@@ -1,4 +1,4 @@
-use karsa_shared_types::RecordSupplierPayment;
+use newsystem_pos_shared_types::RecordSupplierPayment;
 
 use crate::{expense_text, DomainError};
 

@@ -13,10 +13,10 @@ export WASM_BINDGEN_BIN="$(which wasm-bindgen)"
 export ESBUILD_BIN="$ROOT_DIR/node_modules/.bin/esbuild"
 export NEWSYSTEM_POS_BUILD_COMMIT="$(git -C "$ROOT_DIR" rev-parse HEAD)"
 
-echo "[karsa-cloud-api] Building Rust Cloudflare Worker via worker-build..."
+echo "[newsystem-pos-cloud-api] Building Rust Cloudflare Worker via worker-build..."
 worker-build --release
 
-echo "[karsa-cloud-api] Build output:"
+echo "[newsystem-pos-cloud-api] Build output:"
 ls -lh build/
 if [ "$NEWSYSTEM_POS_BUILD_COMMIT" = "$(git -C "$ROOT_DIR" rev-parse HEAD)" ] &&
   [ -z "$(git -C "$ROOT_DIR" status --porcelain)" ]; then

@@ -1,10 +1,10 @@
 use std::future::Future;
 
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_shared_types::{
     new_uuid_v7, CreateReceivable, Customer, CustomerContact, CustomerMembership, CustomerPage,
     CustomerReceivable, LookupMembership, MoneyIdr, ReceivablePage, Role, SaveCustomer,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{browser_is_online, score::GrowthScorePanel, AppState};

@@ -22,7 +22,7 @@ export async function verifyGrowthAndPartnership({
   };
   const getMethod = () => send(200, 'GET', methodPath);
   const createPlatformUser = async role => {
-    const credentials = {email: role + '-' + tag + '@karsa.test', password: 'QA-Only-Pass-' + randomUUID() + '!'};
+    const credentials = {email: role + '-' + tag + '@newsystem-pos.test', password: 'QA-Only-Pass-' + randomUUID() + '!'};
     const invitation = await send(201, 'POST', '/api/v1/platform/auth/users', platformOwner, {
       ...credentials, role, name: 'Test peninjau ' + tag,
     });
@@ -96,7 +96,7 @@ export async function verifyGrowthAndPartnership({
   }
 
   const register = async purpose => {
-    const credentials = {email: 'growth-' + purpose + '-' + tag + '@karsa.test', password: 'QA-Merchant-' + randomUUID() + '!'};
+    const credentials = {email: 'growth-' + purpose + '-' + tag + '@newsystem-pos.test', password: 'QA-Merchant-' + randomUUID() + '!'};
     const session = await send(201, 'POST', '/api/v1/auth/register', null, {
       ...credentials, merchant_name: 'Usaha ' + purpose + ' ' + tag, outlet_name: 'Cabang QA',
       owner_name: 'Pemilik QA', device_name: 'Browser QA', sector: 'retail',
@@ -105,7 +105,7 @@ export async function verifyGrowthAndPartnership({
   };
   const [owner, outsider] = await Promise.all([register('growth'), register('outsider')]);
   const staff = await send(201, 'POST', '/api/v1/auth/devices/pair', owner.token, {
-    role: 'cashier', name: 'Kasir QA', email: 'growth-cashier-' + tag + '@karsa.test',
+    role: 'cashier', name: 'Kasir QA', email: 'growth-cashier-' + tag + '@newsystem-pos.test',
     password: 'QA-Cashier-' + randomUUID() + '!', device_name: 'Kasir QA',
   });
   const fresh = await send(200, 'GET', growth, owner.token);

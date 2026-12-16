@@ -1,8 +1,8 @@
 pub mod review;
 
 use chrono::{DateTime, Days, Utc};
-use karsa_security::SessionClaims;
-use karsa_shared_types::{
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{
     now_utc_rfc3339, GrantPartnershipConsent, PartnershipApplication, PartnershipConsent,
     PartnershipDetail, PartnershipStatus, PartnershipTimelineItem, PartnershipWorkspace, Role,
     SavePartnershipApplication,

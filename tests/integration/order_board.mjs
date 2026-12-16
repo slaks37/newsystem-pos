@@ -8,7 +8,7 @@ const api = apiFixture(request);
 const {token} = await registerMerchantFixture(api, 'Board');
 const {token: other} = await registerMerchantFixture(api, 'Other');
 const staff = await api('/api/v1/auth/devices/pair', token, {
-  name:'Staf', role:'cashier', email:randomUUID()+'@karsa.test',
+  name:'Staf', role:'cashier', email:randomUUID()+'@newsystem-pos.test',
   password:'QA-'+randomUUID()+'!a', device_name:'HP kedua'
 });
 assert.equal(staff.status,201);

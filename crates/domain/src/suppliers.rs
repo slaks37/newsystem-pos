@@ -1,4 +1,4 @@
-use karsa_shared_types::SupplierContact;
+use newsystem_pos_shared_types::SupplierContact;
 
 use crate::DomainError;
 

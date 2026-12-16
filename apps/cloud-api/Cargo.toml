@@ -1,5 +1,5 @@
 [package]
-name = "karsa-cloud-api"
+name = "newsystem-pos-cloud-api"
 version.workspace = true
 edition.workspace = true
 
@@ -7,16 +7,16 @@ edition.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-karsa-shared-types.workspace = true
-karsa-domain.workspace = true
-karsa-finance.workspace = true
-karsa-inventory.workspace = true
-karsa-security.workspace = true
-karsa-business-tools.workspace = true
-karsa-ecosystem.workspace = true
-karsa-mcp-tools.workspace = true
-karsa-platform-intelligence.workspace = true
-karsa-website-ssr.workspace = true
+newsystem-pos-shared-types.workspace = true
+newsystem-pos-domain.workspace = true
+newsystem-pos-finance.workspace = true
+newsystem-pos-inventory.workspace = true
+newsystem-pos-security.workspace = true
+newsystem-pos-business-tools.workspace = true
+newsystem-pos-ecosystem.workspace = true
+newsystem-pos-mcp-tools.workspace = true
+newsystem-pos-platform-intelligence.workspace = true
+newsystem-pos-website-ssr.workspace = true
 
 worker = { version = "0.9.0", features = ["d1"] }
 serde.workspace = true

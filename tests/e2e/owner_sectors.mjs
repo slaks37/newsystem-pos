@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 (async()=>{const browser=await chromium.launch({channel:'chrome'});try{
 for(const sector of ['food_beverage','retail','minimarket','laundry','carwash','salon']){
 const pageA=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});pageA.setDefaultTimeout(6000);
-const BASE_URL='http://127.0.0.1:8797',suffix=Date.now().toString(36),ownerEmail=suffix+'@karsa.test',ownerPassword='Demo'+suffix+'!34';
+const BASE_URL='http://127.0.0.1:8797',suffix=Date.now().toString(36),ownerEmail=suffix+'@newsystem-pos.test',ownerPassword='Demo'+suffix+'!34';
 const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     await pageA.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
     await pageA.waitForSelector('[data-testid="input-merchant-name"]', { timeout: 15000 });

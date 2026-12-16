@@ -1,6 +1,6 @@
 use crate::DomainError;
 use chrono::{Datelike, Days, NaiveDate};
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     CreateFinancialGoal, CreateGrowthTarget, CreateOperationGoal, CreateOutcomeGoal,
     CustomerRetention, FinancialGoalMetric, OperatingProfitEvidence, OperationMetric,
     OutcomeMetric,

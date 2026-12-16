@@ -22,7 +22,7 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "Proprietary"
-authors = ["KarsaOS Engineering Team"]
+authors = ["New System POS Engineering Team"]
 
 [workspace.dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
@@ -43,18 +43,18 @@ js-sys = "0.3.107"
 web-sys = "0.3.107"
 
 # Internal workspace crates
-karsa-shared-types = { path = "crates/shared-types" }
-karsa-domain = { path = "crates/domain" }
-karsa-finance = { path = "crates/finance" }
-karsa-inventory = { path = "crates/inventory" }
-karsa-sync-engine = { path = "crates/sync-engine" }
-karsa-security = { path = "crates/security" }
-karsa-storage-indexeddb = { path = "crates/storage-indexeddb" }
-karsa-business-tools = { path = "crates/business-tools" }
-karsa-ecosystem = { path = "crates/ecosystem" }
-karsa-mcp-tools = { path = "crates/mcp-tools" }
-karsa-platform-intelligence = { path = "crates/platform-intelligence" }
-karsa-website-ssr = { path = "crates/website-ssr" }
+newsystem-pos-shared-types = { path = "crates/shared-types" }
+newsystem-pos-domain = { path = "crates/domain" }
+newsystem-pos-finance = { path = "crates/finance" }
+newsystem-pos-inventory = { path = "crates/inventory" }
+newsystem-pos-sync-engine = { path = "crates/sync-engine" }
+newsystem-pos-security = { path = "crates/security" }
+newsystem-pos-storage-indexeddb = { path = "crates/storage-indexeddb" }
+newsystem-pos-business-tools = { path = "crates/business-tools" }
+newsystem-pos-ecosystem = { path = "crates/ecosystem" }
+newsystem-pos-mcp-tools = { path = "crates/mcp-tools" }
+newsystem-pos-platform-intelligence = { path = "crates/platform-intelligence" }
+newsystem-pos-website-ssr = { path = "crates/website-ssr" }
 
 [profile.release]
 opt-level = "z"

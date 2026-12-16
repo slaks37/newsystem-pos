@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use karsa_shared_types::{MoneyError, MoneyIdr, PurchaseLineInput, QuantityMilli, Role};
+use newsystem_pos_shared_types::{MoneyError, MoneyIdr, PurchaseLineInput, QuantityMilli, Role};
 
 use crate::DomainError;
 

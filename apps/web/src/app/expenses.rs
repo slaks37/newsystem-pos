@@ -1,10 +1,10 @@
-use karsa_domain::normalize_expense;
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::normalize_expense;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, CreateExpense, ExpenseCategory, ExpenseDetails,
     ExpenseEntry, ExpenseFunding, ExpensePage, MoneyIdr, PeriodFinanceSummary, ReverseExpense,
     SyncOperatingMode,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api;

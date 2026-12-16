@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::NaiveDate;
-use karsa_domain::normalize_outcome_goal;
-use karsa_security::SessionClaims;
-use karsa_shared_types::{
+use newsystem_pos_domain::normalize_outcome_goal;
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, CreateOutcomeGoal, OutcomeAchievement, OutcomeGoal, OutcomeMetric,
 };
 use serde::{Deserialize, Serialize};
@@ -197,7 +197,7 @@ struct EvidenceWrite<'a> {
     id: &'a str,
     measured_value: i64,
     measured_through: &'a str,
-    evidence: &'a karsa_shared_types::OutcomeMeasurement,
+    evidence: &'a newsystem_pos_shared_types::OutcomeMeasurement,
 }
 
 fn completed_rows(goals: &[OutcomeGoal]) -> Vec<EvidenceWrite<'_>> {

@@ -56,7 +56,7 @@ pub fn render_platform_console() -> String {
         .replace("/* PORTAL */", include_str!("console/portal.js"))
 }
 
-use karsa_platform_intelligence::PlatformRole;
+use newsystem_pos_platform_intelligence::PlatformRole;
 use worker::{Method, Response, Result};
 
 pub const ADMIN_HOST: &str = "admin.newsystem.space";

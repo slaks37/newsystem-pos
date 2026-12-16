@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use karsa_shared_types::{MoneyError, MoneyIdr, QuantityMilli, StocktakeCount, StocktakeLine};
+use newsystem_pos_shared_types::{
+    MoneyError, MoneyIdr, QuantityMilli, StocktakeCount, StocktakeLine,
+};
 
 use crate::DomainError;
 

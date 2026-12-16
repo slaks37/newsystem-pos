@@ -55,7 +55,7 @@ async function request(method, route, { token, body, parameters = {}, query = {}
   return value;
 }
 
-const email = `contract-${randomUUID()}@karsa.test`;
+const email = `contract-${randomUUID()}@newsystem-pos.test`;
 const password = 'Test-only-pass-2026!';
 const merchant = await request('POST', '/api/v1/auth/register', {
   body: { merchant_name: 'Usaha kontrak API', outlet_name: 'Uji kontrak', sector: 'retail',
@@ -66,7 +66,7 @@ const merchant = await request('POST', '/api/v1/auth/register', {
 const token = merchant.token;
 const other = await request('POST', '/api/v1/auth/register', {
   body: { merchant_name: 'Usaha berbeda', outlet_name: 'Cabang berbeda', sector: 'retail',
-    owner_name: 'Penguji lain', email: `other-${randomUUID()}@karsa.test`, password: 'Test-only-pass-2026!',
+    owner_name: 'Penguji lain', email: `other-${randomUUID()}@newsystem-pos.test`, password: 'Test-only-pass-2026!',
     device_name: 'Perangkat lain' },
   status: 201,
 });
@@ -202,7 +202,7 @@ await request('GET', '/api/v1/reports/summary', { token });
 await request('GET', '/api/v1/inventory/ledger', { token });
 
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract'], {
-  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: connectionToken, KARSA_TEST_SALE_ID: saleIds[0] },
+  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: connectionToken, NEWSYSTEM_POS_TEST_SALE_ID: saleIds[0] },
 });
 process.stdout.write(rust.stdout);
 process.stderr.write(rust.stderr);

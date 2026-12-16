@@ -17,7 +17,7 @@ async function api(path, token, body, method = body === undefined ? 'GET' : 'POS
 async function register(name) {
   const created = await api('/api/v1/auth/register', null, {
     merchant_name: name, outlet_name: 'Cabang uji', sector: 'retail', owner_name: 'Pemilik',
-    email: `supplier-owner-${randomUUID()}@karsa.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
+    email: `supplier-owner-${randomUUID()}@newsystem-pos.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
   });
   assert.equal(created.status, 201);
   return created.data;
@@ -25,11 +25,11 @@ async function register(name) {
 const owner = await register('Merchant pemasok');
 const foreign = await register('Merchant lain');
 const cashier = await api('/api/v1/auth/devices/pair', owner.token, {
-  name: 'Kasir', role: 'cashier', email: `supplier-staff-${randomUUID()}@karsa.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
+  name: 'Kasir', role: 'cashier', email: `supplier-staff-${randomUUID()}@newsystem-pos.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
 });
 assert.equal(cashier.status, 201);
 const editor = new PosClient({ baseUrl: base.origin, accessToken: owner.token, fetch: request, maxRetries: 0 });
-const opening = { idempotency_key: randomUUID(), code: 'sup-01', name: 'Pemasok Kopi', contact_name: 'Kontak QA', email: 'vendor@karsa.test' };
+const opening = { idempotency_key: randomUUID(), code: 'sup-01', name: 'Pemasok Kopi', contact_name: 'Kontak QA', email: 'vendor@newsystem-pos.test' };
 assert.equal((await api(route, cashier.data.token, opening)).status, 403);
 assert.equal((await api(route, cashier.data.token)).status, 403);
 assert.equal((await api(route, owner.token, { ...opening, email: 'bukan email' })).status, 400);
@@ -69,7 +69,7 @@ assert.deepEqual(Object.fromEntries(audit.map(row => [row.action, row.occurrence
   SUPPLIER_CREATED: 1, SUPPLIER_UPDATED: 1, SUPPLIER_ARCHIVED: 1, SUPPLIER_REACTIVATED: 1,
 });
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'supplier_contract'], {
-  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: owner.token, KARSA_TEST_SUPPLIER_ID: supplier.id },
+  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: owner.token, NEWSYSTEM_POS_TEST_SUPPLIER_ID: supplier.id },
 });
 process.stdout.write(rust.stdout);
 process.stderr.write(rust.stderr);

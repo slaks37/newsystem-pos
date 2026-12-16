@@ -1,4 +1,4 @@
-# KarsaOS — Payment Integration, AI Architecture, Hardware & Operations Roadmap
+# New System POS — Payment Integration, AI Architecture, Hardware & Operations Roadmap
 
 ## Kesiapan QRIS dinamis
 
@@ -34,5 +34,5 @@ Kandidat 0.11.0 mendebit akun kas untuk porsi tunai dan akun bank untuk porsi tr
 ## 4. Database Migration, Backup & Cost Strategy
 - **Migrations**: Versioned forward SQL migrations in `infrastructure/migrations/` (`0001_initial_schema.sql`). Destructive migrations are prohibited without explicit authorization and backup verification.
 - **Backup & Restore**: Cloudflare D1 includes 7-day Time Travel on Free Tier (30-day on Paid). Phase 2+ adds scheduled R2 logical SQL/JSON export backups and automated restore drills.
-- **PostgreSQL Exit Path**: All DDL uses ANSI-compatible relational types and isolated repository methods in `apps/cloud-api/src/db.rs` so a PostgreSQL adapter (`karsa-storage-postgres`) can replace D1 without rewriting `crates/*`.
+- **PostgreSQL Exit Path**: All DDL uses ANSI-compatible relational types and isolated repository methods in `apps/cloud-api/src/db.rs` so a PostgreSQL adapter (`newsystem-pos-storage-postgres`) can replace D1 without rewriting `crates/*`.
 - **Cost Estimation**: See [FREE_TIER_LIMITS.md](FREE_TIER_LIMITS.md) and `infrastructure/cloudflare/capacity-model.json`. Pilot UMKM (<6,000 sales/day) = **$0/month (Cloudflare Free)**; Light/Moderate 1,000 DAU (10k–50k sales/day) = **~$5–$15/month (Workers Paid + D1 usage)**.

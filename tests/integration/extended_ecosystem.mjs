@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * KarsaOS Section 53 Extended Ecosystem Acceptance Suite
+ * New System POS Section 53 Extended Ecosystem Acceptance Suite
  * Verifies against the real compiled Rust Cloudflare Worker (workerd + D1 + SQLite DO):
  *  1. Public Rust SSR Website, Technical SEO, Sitemap, Robots, RSS, 301 Redirects, Calculators & CSV Templates
  *  2. Content Studio CMS, Editorial RBAC, Revisions/Restore, Unpublish & Marketing Isolation
@@ -65,7 +65,7 @@ async function step(name, fn) {
 }
 
 async function main() {
-  console.log(`\n=== KarsaOS Section 53 Extended Ecosystem Acceptance Suite (${BASE_URL}) ===\n`);
+  console.log(`\n=== New System POS Section 53 Extended Ecosystem Acceptance Suite (${BASE_URL}) ===\n`);
   const tag = Date.now().toString(36);
 
   // ==========================================================================
@@ -77,7 +77,7 @@ async function main() {
     assert.match(home.text, /Semua bisnis besar pernah dimulai dari kecil\./);
     assert.match(home.text, /<link rel="canonical"/);
     assert.match(home.text, /application\/ld\+json/);
-    assert.ok(!home.text.includes("karsa_web_bg.wasm"), "Public homepage must not depend on client WASM");
+    assert.ok(!home.text.includes("newsystem_pos_web_bg.wasm"), "Public homepage must not depend on client WASM");
 
     const fnb = await reqRaw("GET", "/solutions/restoran");
     assert.equal(fnb.status, 200);
@@ -174,9 +174,9 @@ async function main() {
   let ownerTok, writerTok, editorTok, publisherTok, supportTok, supportUserId, marketingTok, researchTok;
 
   await step("3. Bootstrap/login isolated Platform Owner & provision segregated platform/marketing roles", async () => {
-    const bootstrapSecret = process.env.KARSA_TEST_BOOTSTRAP_SECRET;
+    const bootstrapSecret = process.env.NEWSYSTEM_POS_TEST_BOOTSTRAP_SECRET;
     assert.ok(bootstrapSecret, "Run this suite on an isolated D1 with a local operator bootstrap secret");
-    const ownerFile = hosted ? process.env.KARSA_QA_OWNER_FILE : null;
+    const ownerFile = hosted ? process.env.NEWSYSTEM_POS_QA_OWNER_FILE : null;
     if (ownerFile && existsSync(ownerFile)) {
       assert.equal(statSync(ownerFile).mode & 0o077, 0, 'Fixture account file must have mode 0600');
       const { credentials, seed } = JSON.parse(readFileSync(ownerFile, 'utf8'));
@@ -185,12 +185,12 @@ async function main() {
       assert.equal(signedIn.status, 200, 'Existing QA owner must complete MFA');
       ownerAccount = { ...signedIn.json, credentials, seed };
     } else {
-      const owner = { email: `plat-owner-${tag}@karsa.test`, password: 'QA-' + crypto.randomBytes(18).toString('hex') + '!a' };
+      const owner = { email: `plat-owner-${tag}@newsystem-pos.test`, password: 'QA-' + crypto.randomBytes(18).toString('hex') + '!a' };
       const ownerBody = { ...owner, name: "Platform Owner" };
       assert.equal((await reqRaw("POST", "/api/v1/platform/auth/bootstrap", null, ownerBody)).status, 401);
       const bootstrap = await Promise.all([1, 2].map((index) =>
         reqRaw("POST", "/api/v1/platform/auth/bootstrap", bootstrapSecret, {
-          ...ownerBody, email: `plat-owner-${tag}-${index}@karsa.test`,
+          ...ownerBody, email: `plat-owner-${tag}-${index}@newsystem-pos.test`,
         }),
       ));
       assert.deepEqual(bootstrap.map((result) => result.status).sort(), [201, 409], "Exactly one first owner is created");
@@ -211,7 +211,7 @@ async function main() {
     assert.ok(ownerTok.startsWith("kpa."), "Platform tokens must be domain-separated");
 
     const mkUser = async (role, prefix) => {
-      const credentials = { email: `${prefix}-${tag}@karsa.test`, password: "StaffPassword2026!" };
+      const credentials = { email: `${prefix}-${tag}@newsystem-pos.test`, password: "StaffPassword2026!" };
       const cr = await reqRaw("POST", "/api/v1/platform/auth/users", ownerTok, {
         ...credentials, name: `Staf ${prefix}`, role,
       });
@@ -478,7 +478,7 @@ async function main() {
       outlet_name: "Outlet Senopati",
       sector: "food_beverage",
       owner_name: "Rina Owner",
-      email: `mcp-a-${tag}@karsa.test`,
+      email: `mcp-a-${tag}@newsystem-pos.test`,
       password: "MerchantPassword2026!",
       device_name: "Kasir MCP A",
     });
@@ -504,7 +504,7 @@ async function main() {
 
     const pairCashier = await reqRaw("POST", "/api/v1/auth/devices/pair", merchantA.token, {
       name: "Doni Kasir",
-      email: `mcp-cashier-${tag}@karsa.test`,
+      email: `mcp-cashier-${tag}@newsystem-pos.test`,
       password: "CashierPassword2026!",
       role: "cashier",
       device_name: "Kasir 2",
@@ -517,7 +517,7 @@ async function main() {
       outlet_name: "Outlet Rahasia",
       sector: "food_beverage",
       owner_name: "Tono Kompetitor",
-      email: `mcp-b-${tag}@karsa.test`,
+      email: `mcp-b-${tag}@newsystem-pos.test`,
       password: "MerchantPassword2026!",
       device_name: "Kasir MCP B",
     });
@@ -598,7 +598,7 @@ async function main() {
     assert.deepEqual(disc2.json.code_challenge_methods_supported, ["S256"]);
 
     // Owner A authorizes AI client with PKCE S256
-    const verifier = "karsa_pkce_verifier_secret_random_string_0123456789abcdef";
+    const verifier = "newsystem_pos_pkce_verifier_secret_random_string_0123456789abcdef";
     const challenge = sha256B64Url(verifier);
     const authz = await reqRaw("POST", "/api/v1/mcp/oauth/authorize", merchantA.token, {
       client_id: "claude-desktop-test",
@@ -750,7 +750,7 @@ async function main() {
     );
     assert.equal(exp.status, 200, JSON.stringify(exp.json));
     assert.equal(exp.json.transactions.length, 1);
-    assert.match(exp.json.transactions[0].cashier_email_masked, /\*\*\*@karsa\.test/);
+    assert.match(exp.json.transactions[0].cashier_email_masked, /\*\*\*@newsystem-pos\.test/);
     assert.equal(exp.json.transactions[0].note_masked, "Catatan disembunyikan");
     assert.deepEqual(exp.json.transactions[0].timeline.map((event) => event.action), ['CASH_SALE_ACCEPTED']);
     const saleId = exp.json.transactions[0].id;
@@ -838,7 +838,7 @@ async function main() {
       assert.equal((await reqRaw('GET', '/api/v1/platform/overview', supportTok)).status, 401);
     }
 
-    if (process.env.KARSA_LOCAL_D1) {
+    if (process.env.NEWSYSTEM_POS_LOCAL_D1) {
       const ownerId = sqlString(ownerAccount.platform_user_id);
       localD1(`UPDATE platform_sessions SET step_up_at = 0 WHERE platform_user_id = ${ownerId}`);
       const ownerExplorer = `/api/v1/platform/transactions?merchant_id=${merchantA.merchant_id}&purpose=Tiket1042`;
@@ -916,7 +916,7 @@ async function main() {
         outlet_name: "Utama",
         sector: "food_beverage",
         owner_name: `Pemilik ${i}`,
-        email: `cohort-${i}-${tag}@karsa.test`,
+        email: `cohort-${i}-${tag}@newsystem-pos.test`,
         password: "MerchantPassword2026!",
         device_name: "Kasir 1",
       })).json;
@@ -1057,7 +1057,7 @@ async function main() {
   });
 
   }
-  if (process.env.KARSA_LOCAL_D1 || process.env.KARSA_QA_ENV === 'staging') {
+  if (process.env.NEWSYSTEM_POS_LOCAL_D1 || process.env.NEWSYSTEM_POS_QA_ENV === 'staging') {
     await step('Growth Score sources, publishing and private partnership consent in POS and Capital', () =>
       verifyGrowthAndPartnership({
         request: reqRaw, base, grantBrowserAccess, platformOwner: ownerTok, writer: writerTok,
@@ -1065,7 +1065,7 @@ async function main() {
       }));
   }
 
-  if (process.env.KARSA_LOCAL_D1 || hosted) {
+  if (process.env.NEWSYSTEM_POS_LOCAL_D1 || hosted) {
     fixtureD1(`UPDATE platform_users SET role = 'content_editor' WHERE id = ${sqlString(researchAccount.platform_user_id)}`);
     assert.equal((await reqRaw('GET', '/api/v1/content', researchTok)).status, 401);
     console.log('Platform role-change revocation passed.');

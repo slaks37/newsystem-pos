@@ -1,9 +1,9 @@
-use karsa_domain::{normalize_growth_target, normalize_operation_goal};
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::{normalize_growth_target, normalize_operation_goal};
+use newsystem_pos_shared_types::{
     CreateGrowthTarget, CreateOperationGoal, MoneyIdr, OperationGoal, OperationMetric, Role,
     SectorCode,
 };
-use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen_futures::spawn_local;
 

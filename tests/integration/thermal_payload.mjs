@@ -6,7 +6,7 @@ const ctx={
  structuredClone,ImageData:class{},HTMLElement:class{},customElements:{define(){}},navigator:{userAgent:'Android'},
  location:{},confirm:()=>true,btoa,
  document:{
-  getElementById:id=>id==='karsa-printable-receipt'?{innerText:'Toko QA\nNSP-000001\n'+('A'.repeat(43))+'\n2 × Rp5.000\nTOTAL Rp10.000\n\x1b\x1d'}:null,
+  getElementById:id=>id==='newsystem-pos-printable-receipt'?{innerText:'Toko QA\nNSP-000001\n'+('A'.repeat(43))+'\n2 × Rp5.000\nTOTAL Rp10.000\n\x1b\x1d'}:null,
   addEventListener:(type,callback)=>{if(type==='click')handler=callback;}
  }
 };

@@ -43,7 +43,7 @@ jobs:
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
           printf 'RUSTUP_TOOLCHAIN=%s\n' "$RUST_VERSION" >> "$GITHUB_ENV"
-          printf 'KARSA_TEST_REPORT=%s\n' "$RUNNER_TEMP/lint-checks" >> "$GITHUB_ENV"
+          printf 'NEWSYSTEM_POS_TEST_REPORT=%s\n' "$RUNNER_TEMP/lint-checks" >> "$GITHUB_ENV"
           npm ci
           if ! cargo audit --version 2>/dev/null | grep -Fxq 'cargo-audit 0.23.0'; then
             cargo +"$RUST_VERSION" install cargo-audit --locked --version 0.23.0 --no-default-features
@@ -51,8 +51,8 @@ jobs:
       - name: Format, Clippy, units and contract
         run: |
           node scripts/run-check.mjs rustfmt cargo fmt --all -- --check
-          node scripts/run-check.mjs clippy-native cargo clippy --locked --workspace --exclude karsa-web --all-targets -- -D clippy::correctness
-          node scripts/run-check.mjs clippy-wasm cargo clippy --locked -p karsa-web -p karsa-cloud-api --target wasm32-unknown-unknown -- -D clippy::correctness
+          node scripts/run-check.mjs clippy-native cargo clippy --locked --workspace --exclude newsystem-pos-web --all-targets -- -D clippy::correctness
+          node scripts/run-check.mjs clippy-wasm cargo clippy --locked -p newsystem-pos-web -p newsystem-pos-cloud-api --target wasm32-unknown-unknown -- -D clippy::correctness
           node scripts/run-check.mjs rust-unit npm run test:rust
           node scripts/run-check.mjs openapi npm run check:contract
           node scripts/run-check.mjs typescript npm run build:sdk
@@ -99,7 +99,7 @@ jobs:
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32-unknown-unknown
           printf 'RUSTUP_TOOLCHAIN=%s\n' "$RUST_VERSION" >> "$GITHUB_ENV"
-          printf 'KARSA_TEST_REPORT=%s\n' "$RUNNER_TEMP/p0-checks" >> "$GITHUB_ENV"
+          printf 'NEWSYSTEM_POS_TEST_REPORT=%s\n' "$RUNNER_TEMP/p0-checks" >> "$GITHUB_ENV"
           if ! wasm-bindgen --version 2>/dev/null | grep -Fxq 'wasm-bindgen 0.2.130'; then
             cargo +"$RUST_VERSION" install wasm-bindgen-cli --locked --version 0.2.130
           fi

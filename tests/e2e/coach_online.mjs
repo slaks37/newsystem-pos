@@ -7,7 +7,7 @@ const browser=await chromium.launch({channel:'chrome'});
 try{
  const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
  await p.goto(base+'/app');
- for(const [key,value] of Object.entries({'merchant-name':'Simulasi toko','outlet-name':'QA','owner-name':'Uji',email:randomUUID()+'@karsa.test',password:'Qa-'+randomUUID()+'!a','device-name':'HP QA'}))await p.getByTestId('input-'+key).fill(value);
+ for(const [key,value] of Object.entries({'merchant-name':'Simulasi toko','outlet-name':'QA','owner-name':'Uji',email:randomUUID()+'@newsystem-pos.test',password:'Qa-'+randomUUID()+'!a','device-name':'HP QA'}))await p.getByTestId('input-'+key).fill(value);
  await p.getByTestId('btn-auth-submit').click();
  await p.locator('.coach-tile details summary').filter({hasText:'Tanya AI'}).click();
  await p.getByLabel('Pertanyaan untuk AI').fill('Bagaimana mengurangi roti terbuang di toko kecil? Berikan dua langkah ringkas.');

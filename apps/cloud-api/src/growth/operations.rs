@@ -3,9 +3,9 @@ mod evidence;
 use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::NaiveDate;
-use karsa_domain::normalize_operation_goal;
-use karsa_security::SessionClaims;
-use karsa_shared_types::{
+use newsystem_pos_domain::normalize_operation_goal;
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, CreateOperationGoal, GrowthOperationsWorkspace,
     OperationAchievement, OperationEvidence, OperationGoal, OperationMetric,
 };

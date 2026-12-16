@@ -20,11 +20,11 @@ def expect_error(status, operation):
 
 
 def run():
-    origin = os.environ.get("KARSA_BASE_URL", "http://127.0.0.1:8797")
+    origin = os.environ.get("NEWSYSTEM_POS_BASE_URL", "http://127.0.0.1:8797")
     parsed = urlsplit(origin)
-    environment = os.environ.get("KARSA_QA_ENV")
-    revision = os.environ.get("KARSA_QA_REVISION")
-    qa_token = os.environ.get("KARSA_QA_ACCESS_SECRET")
+    environment = os.environ.get("NEWSYSTEM_POS_QA_ENV")
+    revision = os.environ.get("NEWSYSTEM_POS_QA_REVISION")
+    qa_token = os.environ.get("NEWSYSTEM_POS_QA_ACCESS_SECRET")
     if parsed.scheme == "https":
         assert environment in {"staging", "sandbox"}
         assert origin == f"https://{environment}-pos.newsystem.space"
@@ -51,7 +51,7 @@ def run():
 
     merchant = public.register_merchant({
         "merchant_name": "SDK Python QA", "outlet_name": "Cabang QA", "sector": "retail", "owner_name": "Pemilik QA",
-        "email": f"python-sdk-{uuid4()}@karsa.test", "password": f"QA-{uuid4()}!a", "device_name": "SDK Python",
+        "email": f"python-sdk-{uuid4()}@newsystem-pos.test", "password": f"QA-{uuid4()}!a", "device_name": "SDK Python",
     }).data
     owner = client(merchant["token"])
     product_input = {

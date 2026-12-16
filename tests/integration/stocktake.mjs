@@ -19,7 +19,7 @@ async function api(path, token, data) {
 async function register(name) {
   const result = await api('/api/v1/auth/register', null, {
     merchant_name: name, outlet_name: 'Cabang', sector: 'retail', owner_name: name,
-    email: `stocktake-${randomUUID()}@karsa.test`, password: `QA-${randomUUID()}!a`, device_name: 'Opname',
+    email: `stocktake-${randomUUID()}@newsystem-pos.test`, password: `QA-${randomUUID()}!a`, device_name: 'Opname',
   });
   assert.equal(result.status, 201);
   return result.data;
@@ -41,7 +41,7 @@ const second = await createProduct(ownToken, 'COUNT-B', 5000, 2000);
 const external = await createProduct(outsider.token, 'OTHER-COUNT', 1000, 1000);
 
 const cashier = await api('/api/v1/auth/devices/pair', ownToken, {
-  role: 'cashier', name: 'Kasir', email: `stocktake-staff-${randomUUID()}@karsa.test`,
+  role: 'cashier', name: 'Kasir', email: `stocktake-staff-${randomUUID()}@newsystem-pos.test`,
   password: `QA-${randomUUID()}!a`, device_name: 'Kasir',
 });
 assert.equal(cashier.status, 201);
@@ -105,7 +105,7 @@ const financial = await api('/api/v1/reports/summary', ownToken);
 assert.equal(financial.data.trial_balance_balanced, true);
 assert.equal(financial.data.inventory_ledger_reconciled, true);
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'stocktake_contract'], {
-  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: ownToken, KARSA_TEST_STOCKTAKE_ID: id },
+  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: ownToken, NEWSYSTEM_POS_TEST_STOCKTAKE_ID: id },
 });
 process.stdout.write(rust.stdout);
 process.stderr.write(rust.stderr);

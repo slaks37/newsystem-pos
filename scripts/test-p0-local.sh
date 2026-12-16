@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
-PORT="${KARSA_TEST_PORT:-8799}"
+PORT="${NEWSYSTEM_POS_TEST_PORT:-8799}"
 TEST_DIR="$(mktemp -d "${TMPDIR:-/tmp}/newsystem-pos-p0.XXXXXXXX")"
 WORKER_PID=""
 cleanup() {
@@ -16,46 +16,46 @@ cleanup() {
 trap cleanup EXIT
 umask 077
 
-export KARSA_LOCAL_D1="$TEST_DIR/state"
-export KARSA_BASE_URL="http://127.0.0.1:$PORT"
-export KARSA_TEST_WEBHOOK_PORT="$((PORT+1))"
-KARSA_TEST_BOOTSTRAP_SECRET="$(openssl rand -hex 32)"
-export KARSA_TEST_BOOTSTRAP_SECRET
+export NEWSYSTEM_POS_LOCAL_D1="$TEST_DIR/state"
+export NEWSYSTEM_POS_BASE_URL="http://127.0.0.1:$PORT"
+export NEWSYSTEM_POS_TEST_WEBHOOK_PORT="$((PORT+1))"
+NEWSYSTEM_POS_TEST_BOOTSTRAP_SECRET="$(openssl rand -hex 32)"
+export NEWSYSTEM_POS_TEST_BOOTSTRAP_SECRET
 {
-  printf 'PLATFORM_BOOTSTRAP_SECRET=%s\n' "$KARSA_TEST_BOOTSTRAP_SECRET"
+  printf 'PLATFORM_BOOTSTRAP_SECRET=%s\n' "$NEWSYSTEM_POS_TEST_BOOTSTRAP_SECRET"
   printf 'PLATFORM_MFA_SECRET='
   openssl rand -hex 32
   printf 'PARTNERSHIP_INTAKE_ENABLED=true\n'
   printf 'WEBHOOK_ENCRYPTION_SECRET='
   openssl rand -hex 32
-  printf 'WEBHOOK_ALLOWED_ORIGINS=http://127.0.0.1:%s\n' "$KARSA_TEST_WEBHOOK_PORT"
+  printf 'WEBHOOK_ALLOWED_ORIGINS=http://127.0.0.1:%s\n' "$NEWSYSTEM_POS_TEST_WEBHOOK_PORT"
 } > "$TEST_DIR/worker.env"
 
-if curl -fsS --connect-timeout 1 "$KARSA_BASE_URL/api/v1/health" >/dev/null 2>&1; then
-  echo "Port $PORT already serves a Worker. Use a different KARSA_TEST_PORT." >&2
+if curl -fsS --connect-timeout 1 "$NEWSYSTEM_POS_BASE_URL/api/v1/health" >/dev/null 2>&1; then
+  echo "Port $PORT already serves a Worker. Use a different NEWSYSTEM_POS_TEST_PORT." >&2
   exit 1
 fi
 
-CI=true ./node_modules/.bin/wrangler d1 migrations apply karsa-os-db --local \
-  --config infrastructure/cloudflare/wrangler.jsonc --persist-to "$KARSA_LOCAL_D1"
+CI=true ./node_modules/.bin/wrangler d1 migrations apply DB --local \
+  --config infrastructure/cloudflare/wrangler.jsonc --persist-to "$NEWSYSTEM_POS_LOCAL_D1"
 if [[ "${1:-}" == "--admin" ]]; then
-  export KARSA_TEST_SHARDS=1 KARSA_TEST_SHARD_MAX_TENANTS=2
+  export NEWSYSTEM_POS_TEST_SHARDS=1 NEWSYSTEM_POS_TEST_SHARD_MAX_TENANTS=2
 fi
 node scripts/local-worker-config.mjs
 if [[ "${1:-}" == "--admin" ]]; then
   CI=true ./node_modules/.bin/wrangler d1 migrations apply DB_SHARD_1 --local \
-    --config infrastructure/cloudflare/wrangler.local.json --persist-to "$KARSA_LOCAL_D1"
+    --config infrastructure/cloudflare/wrangler.local.json --persist-to "$NEWSYSTEM_POS_LOCAL_D1"
 fi
 CI=true ./node_modules/.bin/wrangler dev --local --test-scheduled --config infrastructure/cloudflare/wrangler.local.json \
-  --port "$PORT" --var APP_ENV:development --persist-to "$KARSA_LOCAL_D1" \
+  --port "$PORT" --var APP_ENV:development --persist-to "$NEWSYSTEM_POS_LOCAL_D1" \
   --env-file "$TEST_DIR/worker.env" > "$TEST_DIR/wrangler.log" 2>&1 &
 WORKER_PID=$!
 for _ in {1..40}; do
-  if curl -fsS --connect-timeout 1 "$KARSA_BASE_URL/api/v1/health" >/dev/null 2>&1; then break; fi
+  if curl -fsS --connect-timeout 1 "$NEWSYSTEM_POS_BASE_URL/api/v1/health" >/dev/null 2>&1; then break; fi
   if ! kill -0 "$WORKER_PID" 2>/dev/null; then tail -20 "$TEST_DIR/wrangler.log"; exit 1; fi
   sleep 0.5
 done
-curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
+curl -fsS "$NEWSYSTEM_POS_BASE_URL/api/v1/health" >/dev/null
 
 if [[ "${1:-}" == "--admin" ]]; then
   node scripts/run-check.mjs admin-portal node tests/e2e/admin_portal.mjs
@@ -72,7 +72,7 @@ node scripts/run-check.mjs retail-operations node tests/integration/retail_opera
 node scripts/run-check.mjs retail-operations-browser node tests/e2e/retail_operations.mjs
 node scripts/run-check.mjs multi-device npm run test:integration
 node scripts/run-check.mjs platform-security npm run test:extended
-KARSA_TEST_SW_UPGRADE=1 node scripts/run-check.mjs offline-browser npm run test:e2e
+NEWSYSTEM_POS_TEST_SW_UPGRADE=1 node scripts/run-check.mjs offline-browser npm run test:e2e
 node scripts/run-check.mjs pos-concurrency node tests/integration/pos_concurrency.mjs
 node scripts/run-check.mjs cashier-contention node tests/integration/cashier_contention.mjs
 node scripts/run-check.mjs sdk-contract npm run test:contract
@@ -99,8 +99,8 @@ node scripts/run-check.mjs webhooks node tests/integration/webhooks.mjs
 kill "$WORKER_PID"
 wait "$WORKER_PID" 2>/dev/null || true
 WORKER_PID=""
-cp -R "$KARSA_LOCAL_D1" "$TEST_DIR/restored"
-export KARSA_LOCAL_D1="$TEST_DIR/restored"
+cp -R "$NEWSYSTEM_POS_LOCAL_D1" "$TEST_DIR/restored"
+export NEWSYSTEM_POS_LOCAL_D1="$TEST_DIR/restored"
 node --input-type=module - "$TEST_DIR/no-broadcast.json" <<'NODE'
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -119,13 +119,13 @@ delete config.$schema;
 writeFileSync(process.argv[2], JSON.stringify(config));
 NODE
 CI=true ./node_modules/.bin/wrangler dev --local --config "$TEST_DIR/no-broadcast.json" \
-  --port "$PORT" --var APP_ENV:development --persist-to "$KARSA_LOCAL_D1" \
+  --port "$PORT" --var APP_ENV:development --persist-to "$NEWSYSTEM_POS_LOCAL_D1" \
   --env-file "$TEST_DIR/worker.env" > "$TEST_DIR/restore.log" 2>&1 &
 WORKER_PID=$!
 for _ in {1..40}; do
-  if curl -fsS --connect-timeout 1 "$KARSA_BASE_URL/api/v1/health" >/dev/null 2>&1; then break; fi
+  if curl -fsS --connect-timeout 1 "$NEWSYSTEM_POS_BASE_URL/api/v1/health" >/dev/null 2>&1; then break; fi
   if ! kill -0 "$WORKER_PID" 2>/dev/null; then tail -20 "$TEST_DIR/restore.log"; exit 1; fi
   sleep 0.5
 done
-curl -fsS "$KARSA_BASE_URL/api/v1/health" >/dev/null
+curl -fsS "$NEWSYSTEM_POS_BASE_URL/api/v1/health" >/dev/null
 node scripts/run-check.mjs d1-restore-and-outbox node tests/integration/broadcast_recovery.mjs

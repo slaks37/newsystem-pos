@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use karsa_domain::{parse_stocktake_quantity, MAX_STOCKTAKE_PRODUCTS};
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_domain::{parse_stocktake_quantity, MAX_STOCKTAKE_PRODUCTS};
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, FinalizeStocktake, QuantityMilli, SaveStocktake,
     StartStocktake, Stocktake, StocktakeCount, StocktakePage, StocktakeStatus,
 };
-use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api;
@@ -262,7 +262,7 @@ pub(super) fn StocktakeView() -> impl IntoView {
                     if let Some(report) = state.selected.get_untracked() { state.show(report.summary.id); }
                 }>"Muat ulang"</button>
             </header>
-            <Show when=move || matches!(app.sync_mode.get(), karsa_shared_types::SyncOperatingMode::Offline)>
+            <Show when=move || matches!(app.sync_mode.get(), newsystem_pos_shared_types::SyncOperatingMode::Offline)>
                 <p role="status" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">"Untuk mencatat hasil hitung dan menerapkan penyesuaian, hubungkan perangkat ke cloud."</p>
             </Show>
             <div class="grid gap-4 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,2fr)]">
@@ -310,7 +310,7 @@ pub(super) fn StocktakeView() -> impl IntoView {
                         <input id="stocktake-note" required maxlength="300" class="w-full rounded-lg border border-slate-300 p-2"
                             prop:value=move || note.get() on:input=move |event| note.set(event_target_value(&event)) />
                         <button data-testid="stocktake-start" type="submit"
-                            disabled=move || state.busy.get() || state.selected_products.get().is_empty() || matches!(app.sync_mode.get(), karsa_shared_types::SyncOperatingMode::Offline)
+                            disabled=move || state.busy.get() || state.selected_products.get().is_empty() || matches!(app.sync_mode.get(), newsystem_pos_shared_types::SyncOperatingMode::Offline)
                             class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">"Ambil saldo awal"</button>
                     </form>
                     <section class="rounded-xl border border-slate-200 bg-white p-4" aria-label="Riwayat opname">
@@ -357,7 +357,7 @@ fn StocktakeSheet(report: Stocktake, state: StocktakeState) -> impl IntoView {
         state.busy.get()
             || matches!(
                 state.app.sync_mode.get(),
-                karsa_shared_types::SyncOperatingMode::Offline
+                newsystem_pos_shared_types::SyncOperatingMode::Offline
             )
     };
     let action_report = report.clone();

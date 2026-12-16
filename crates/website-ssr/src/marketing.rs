@@ -489,7 +489,7 @@ fn render_info_page_with_sections(origin: &str, slug: &str, sections: &str) -> O
 
 pub fn render_growth_score_page(
     origin: &str,
-    method: Option<&karsa_shared_types::PublishedScoreMethod>,
+    method: Option<&newsystem_pos_shared_types::PublishedScoreMethod>,
     guide: Option<(&str, &str)>,
 ) -> String {
     let mut sections = String::new();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * KarsaOS Phase 1 Real Browser End-to-End Verification (Device A & Device B in Google Chrome)
+ * New System POS Phase 1 Real Browser End-to-End Verification (Device A & Device B in Google Chrome)
  * Proves the complete offline-first Leptos CSR WASM + IndexedDB + Service Worker +
  * Cloudflare Worker D1 + Durable Object WebSocket Hibernation user journey.
  */
@@ -15,12 +15,12 @@ const CHROME_PATH =
   process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 async function main() {
-  const upgrade = !hosted && process.env.KARSA_TEST_SW_UPGRADE === '1';
+  const upgrade = !hosted && process.env.NEWSYSTEM_POS_TEST_SW_UPGRADE === '1';
   const proxy = upgrade ? await serviceWorkerUpgradeProxy(base) : null;
   const BASE_URL = proxy?.origin ?? base.origin;
-  console.log(`\n=== KarsaOS Phase 1 Dual-Device Chrome E2E Suite (${BASE_URL}) ===\n`);
+  console.log(`\n=== New System POS Phase 1 Dual-Device Chrome E2E Suite (${BASE_URL}) ===\n`);
   const suffix = Date.now().toString(36);
-  const ownerEmail = `e2e-${suffix}@karsa.test`;
+  const ownerEmail = `e2e-${suffix}@newsystem-pos.test`;
   const ownerPassword = "E2ePassword2026!";
 
   const browser = await chromium.launch({
@@ -39,7 +39,7 @@ async function main() {
   pageB.on("pageerror", (e) => consoleErrors.push(`B: ${e.message}`));
 
   try {
-    // 1. Device A opens KarsaOS Leptos WASM app (/app) & registers merchant outlet
+    // 1. Device A opens New System POS Leptos WASM app (/app) & registers merchant outlet
     console.log("  [1/7] Device A loads Leptos WASM app and registers merchant...");
     await pageA.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
     await pageA.waitForSelector('[data-testid="input-merchant-name"]', { timeout: 15000 });
@@ -186,12 +186,12 @@ async function main() {
       });
       await pageA.waitForFunction(async () => {
         const names = await caches.keys();
-        return names.includes('new-system-pos-shell-v8') && !names.includes('new-system-pos-shell-v3');
+        return names.includes('new-system-pos-shell-v9') && !names.includes('new-system-pos-shell-v3');
       });
       await pageA.reload({ waitUntil: 'domcontentloaded' });
       await pageA.getByTestId('outbox-pending-badge').waitFor();
       assert.match(await pageA.getByTestId('outbox-pending-badge').textContent(), /1 menunggu sync/);
-      console.log('        Service Worker v3-to-v8 update retained the IndexedDB queue.');
+      console.log('        Service Worker v3-to-v9 update retained the IndexedDB queue.');
     }
     await pageA.unroute('**/api/v1/sync/push');
     await pageA.evaluate(() => window.dispatchEvent(new Event("online")));

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * KarsaOS Phase 1 Multi-Device Integration & Security Verification Suite
+ * New System POS Phase 1 Multi-Device Integration & Security Verification Suite
  * Runs against the real compiled Rust Cloudflare Worker (workerd / wrangler dev --local)
  * with real D1 SQLite migrations and SQLite-backed Durable Objects WebSocket Hibernation.
  */
@@ -93,7 +93,7 @@ async function step(name, fn) {
 }
 
 async function main() {
-  console.log(`\n=== KarsaOS Phase 1 Multi-Device Integration Suite (${BASE_URL}) ===\n`);
+  console.log(`\n=== New System POS Phase 1 Multi-Device Integration Suite (${BASE_URL}) ===\n`);
   const runSuffix = Date.now().toString(36);
 
   let authA, authB, authTenant2;
@@ -111,12 +111,12 @@ async function main() {
 
   await step("2. Register Merchant A (Owner Device A) & Merchant B (Isolated Tenant)", async () => {
     const regA = await api("POST", "/api/v1/auth/register", null, {
-      merchant_name: `Kopi Karsa ${runSuffix}`,
+      merchant_name: `Kopi New System POS ${runSuffix}`,
       outlet_name: "Cabang Sudirman",
       sector: "food_beverage",
       owner_name: "Budi Pemilik",
-      email: `owner-a-${runSuffix}@karsa.test`,
-      password: "KarsaPassword2026!",
+      email: `owner-a-${runSuffix}@newsystem-pos.test`,
+      password: "NewSystemPosPassword2026!",
       device_name: "Device A - Kasir Utama",
     });
     assert.equal(regA.status, 201, JSON.stringify(regA.json));
@@ -127,8 +127,8 @@ async function main() {
       outlet_name: "Cabang Terpisah",
       sector: "retail",
       owner_name: "Andi Kompetitor",
-      email: `owner-b-${runSuffix}@karsa.test`,
-      password: "KarsaPassword2026!",
+      email: `owner-b-${runSuffix}@newsystem-pos.test`,
+      password: "NewSystemPosPassword2026!",
       device_name: "Device Merchant B",
     });
     assert.equal(regB.status, 201, JSON.stringify(regB.json));
@@ -141,7 +141,7 @@ async function main() {
   await step("3. Pair Device B (Cashier) to Merchant A same outlet", async () => {
     const pair = await api("POST", "/api/v1/auth/devices/pair", authA.token, {
       name: "Sari Kasir",
-      email: `cashier-b-${runSuffix}@karsa.test`,
+      email: `cashier-b-${runSuffix}@newsystem-pos.test`,
       password: "CashierPassword2026!",
       role: "cashier",
       device_name: "Device B - Tablet Kasir 2",

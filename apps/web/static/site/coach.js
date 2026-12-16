@@ -77,7 +77,7 @@ document.addEventListener("click",async event=>{
   if (!button) return;
   if (button.dataset.scan) return scanCode(button.parentElement.querySelector("input"));
   const box=button.closest("details");
-  const receipt=document.getElementById("karsa-printable-receipt");
+  const receipt=document.getElementById("newsystem-pos-printable-receipt");
   const text=button.dataset.share ? receipt?.innerText : box.querySelector("textarea").value+
     (box.querySelector("input").checked ? "\n"+box.closest(".owners").querySelector("[data-summary]").textContent : "");
   if (!text?.trim()) return;

@@ -1,6 +1,8 @@
-use karsa_domain::{can_supervise_cashier_shifts, validate_cashier_amount, validate_cashier_note};
-use karsa_security::{enforce_permission, SessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_domain::{
+    can_supervise_cashier_shifts, validate_cashier_amount, validate_cashier_note,
+};
+use newsystem_pos_security::{enforce_permission, SessionClaims};
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, ApproveCashierShift, CashierEntryKind, CashierShift,
     CashierShiftDetail, CashierShiftEntry, CashierShiftList, CashierShiftStatus, CloseCashierShift,
     OpenCashierShift, Permission, RecordCashierMovement,

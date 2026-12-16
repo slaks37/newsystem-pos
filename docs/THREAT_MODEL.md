@@ -1,4 +1,4 @@
-# KarsaOS — Security Threat Model
+# New System POS — Security Threat Model
 
 See [SECURITY.md](SECURITY.md) for active Phase 1 controls and STRIDE mitigation table.
 

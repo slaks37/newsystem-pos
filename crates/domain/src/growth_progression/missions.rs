@@ -1,4 +1,4 @@
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     BusinessLevel, GrowthMission, MissionVerification, ScoreEvidence, SectorCode,
 };
 

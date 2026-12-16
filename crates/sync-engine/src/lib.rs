@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     OfflineTxState, PushCashSaleCommand, SaleTransactionDto, SyncEventEnvelope,
 };
 use serde::{Deserialize, Serialize};
@@ -145,7 +145,7 @@ pub fn compute_retry_backoff_ms(attempt: u32, jitter_seed: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use karsa_shared_types::{new_uuid_v7, PaymentMethod, PaymentVerificationState};
+    use newsystem_pos_shared_types::{new_uuid_v7, PaymentMethod, PaymentVerificationState};
 
     fn sample_outbox() -> OutboxRecord {
         let tx_id = new_uuid_v7();

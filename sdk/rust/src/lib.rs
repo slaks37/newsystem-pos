@@ -4,33 +4,33 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-pub use karsa_shared_types::{
+pub use newsystem_pos_shared_types::{
     ApproveCashierShift, CashierEntryKind, CashierMovementKind, CashierShift, CashierShiftDetail,
     CashierShiftList, CatalogResponse, CloseCashierShift, CreateProductRequest,
     FinancialReportSummaryDto, InventoryMovementDto, JournalEntryDto, OpenCashierShift, ProductDto,
     ProductStockSnapshot, RecordCashierMovement, SaleTransactionDto,
 };
-pub use karsa_shared_types::{
+pub use newsystem_pos_shared_types::{
     BankTender, PaymentMethod, PaymentVerificationState, PushCashSaleCommand, PushSaleResponse,
     RefundSaleRequest, RefundSaleResponse, SaleLineInputDto,
 };
-pub use karsa_shared_types::{
+pub use newsystem_pos_shared_types::{
     CreateExpense, ExpenseCategory, ExpenseDetails, ExpenseEntry, ExpenseFunding, ExpensePage,
     PeriodFinanceSummary, ReverseExpense,
 };
-pub use karsa_shared_types::{
+pub use newsystem_pos_shared_types::{
     CreateGrowthTarget, FirstSaleAchievement, GrowthProfile, GrowthTarget, GrowthTargetArchive,
 };
-pub use karsa_shared_types::{
+pub use newsystem_pos_shared_types::{
     CreatePurchase, CreateSupplier, PurchaseLine, PurchaseLineInput, PurchaseOrder, PurchasePage,
     PurchaseStatus, PurchaseSummary, ReceivePurchase, Supplier, SupplierContact, SupplierPage,
     UpdatePurchaseStatus, UpdateSupplier,
 };
-pub use karsa_shared_types::{
+pub use newsystem_pos_shared_types::{
     FinalizeStocktake, SaveStocktake, StartStocktake, Stocktake, StocktakeCount, StocktakeLine,
     StocktakePage, StocktakeStatus, StocktakeSummary,
 };
-pub use karsa_shared_types::{
+pub use newsystem_pos_shared_types::{
     RecordSupplierPayment, ReverseSupplierPayment, SupplierPayable, SupplierPayableDetail,
     SupplierPayablePage, SupplierPayment,
 };

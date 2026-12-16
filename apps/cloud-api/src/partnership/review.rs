@@ -1,5 +1,5 @@
-use karsa_platform_intelligence::{PlatformRole, PlatformSessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_platform_intelligence::{PlatformRole, PlatformSessionClaims};
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, PartnershipApplication, PartnershipScope, PartnershipStatus,
     PartnershipWorkspace, ScoreReport,
 };

@@ -1,11 +1,11 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use chrono::{Duration, Utc};
 use hmac::{Hmac, Mac};
-use karsa_platform_intelligence::{
+use newsystem_pos_platform_intelligence::{
     sign_platform_token, verify_platform_token, PlatformRole, PlatformSessionClaims,
 };
-use karsa_security::{constant_time_eq, random_bytes};
-use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339};
+use newsystem_pos_security::{constant_time_eq, random_bytes};
+use newsystem_pos_shared_types::{new_uuid_v7, now_utc_rfc3339};
 use serde::{Deserialize, Serialize};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
@@ -635,7 +635,7 @@ pub async fn login_platform_user(
             Duration::minutes(10)
         };
     let claims = PlatformSessionClaims {
-        domain: "karsa_platform_admin".into(),
+        domain: "newsystem_pos_platform_admin".into(),
         jti: new_uuid_v7(),
         platform_user_id: account.id,
         email: account.email,

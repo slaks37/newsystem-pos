@@ -1,8 +1,8 @@
-# KarsaOS — Offline-First, Real-Time Sync & Conflict Resolution
+# New System POS — Offline-First, Real-Time Sync & Conflict Resolution
 
 ## 1. Local Persistence (Browser IndexedDB / Future Native SQLite)
 
-Browser PWA (`karsa-storage-indexeddb`) maintains versioned object stores in IndexedDB (`karsa_os_local_v1`):
+Browser PWA (`newsystem-pos-storage-indexeddb`) maintains versioned object stores in IndexedDB:
 - `kv_meta`: Auth session metadata (scoped, time-bounded, never secrets), active device ID, `last_outlet_seq`, `last_sync_at`, operating mode.
 - `products`: Authorized outlet product catalog + cached authoritative stock balance + pending local stock delta estimate.
 - `tx_outbox`: Durable queue of offline/pending transactions with explicit lifecycle state.

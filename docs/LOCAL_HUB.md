@@ -1,4 +1,4 @@
-# KarsaOS — Optional Local Hub Architecture (Phase 3 Design)
+# New System POS — Optional Local Hub Architecture (Phase 3 Design)
 
 ## 1. Purpose
 Optional outlet-level LAN coordinator for merchants needing multi-device cashier-to-kitchen/queue sync during internet outages (Mode B), deployable on an existing laptop, mini PC, or merchant hardware. Not mandatory for standard cloud-connected merchants.

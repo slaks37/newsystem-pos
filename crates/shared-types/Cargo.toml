@@ -1,5 +1,5 @@
 [package]
-name = "karsa-shared-types"
+name = "newsystem-pos-shared-types"
 version.workspace = true
 edition.workspace = true
 

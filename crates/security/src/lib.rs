@@ -1,5 +1,5 @@
 //! Cryptographic authentication, constant-time token verification, RBAC guards,
-//! and multi-tenant isolation helpers for KarsaOS.
+//! and multi-tenant isolation helpers for New System POS.
 //!
 //! Password hash format: `pbkdf2_sha256$<iterations>$<salt_b64url>$<derived_32b_b64url>`
 //! Wire-compatible with Cloudflare Workers native Web Crypto PBKDF2-HMAC-SHA256 (ADR-005).
@@ -7,7 +7,7 @@
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use hmac::{Hmac, Mac};
-use karsa_shared_types::{Permission, Role};
+use newsystem_pos_shared_types::{Permission, Role};
 use pbkdf2::pbkdf2_hmac;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -220,9 +220,9 @@ mod tests {
 
     #[test]
     fn pbkdf2_hash_and_constant_time_verify() {
-        let stored = hash_password_rust("KarsaAman2026!", 10_000).unwrap();
+        let stored = hash_password_rust("NewSystemPosAman2026!", 10_000).unwrap();
         assert!(stored.starts_with("pbkdf2_sha256$10000$"));
-        assert!(verify_password_rust("KarsaAman2026!", &stored).unwrap());
+        assert!(verify_password_rust("NewSystemPosAman2026!", &stored).unwrap());
         assert!(!verify_password_rust("WrongPassword!", &stored).unwrap());
     }
 

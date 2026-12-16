@@ -1,8 +1,8 @@
-//! Typed browser HTTP API client for KarsaOS Cloud Edge Worker.
+//! Typed browser HTTP API client for New System POS Cloud Edge Worker.
 //! Clearly separates network/offline errors from authoritative server validation errors.
 
 use gloo_net::http::Request;
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     ApiErrorBody, ApproveCashierShift, AuthContextDto, CashierShift, CashierShiftDetail,
     CashierShiftList, CatalogResponse, CloseCashierShift, CreateGrowthTarget, CreateProductRequest,
     CreateStaffDeviceRequest, FinancialReportSummaryDto, ForgotPasswordRequest,
@@ -367,7 +367,7 @@ pub async fn approve_cashier_shift(
 pub async fn stocktake_list(
     token: &str,
     before: Option<&str>,
-) -> Result<karsa_shared_types::StocktakePage, ApiError> {
+) -> Result<newsystem_pos_shared_types::StocktakePage, ApiError> {
     let path = cursor_path("/api/v1/inventory/stocktakes", before);
     send_json::<(), _>("GET", &path, Some(token), None).await
 }
@@ -375,7 +375,7 @@ pub async fn stocktake_list(
 pub async fn stocktake_detail(
     token: &str,
     id: &str,
-) -> Result<karsa_shared_types::Stocktake, ApiError> {
+) -> Result<newsystem_pos_shared_types::Stocktake, ApiError> {
     send_json::<(), _>(
         "GET",
         &format!("/api/v1/inventory/stocktakes/{id}"),
@@ -387,8 +387,8 @@ pub async fn stocktake_detail(
 
 pub async fn start_stocktake(
     token: &str,
-    input: &karsa_shared_types::StartStocktake,
-) -> Result<karsa_shared_types::Stocktake, ApiError> {
+    input: &newsystem_pos_shared_types::StartStocktake,
+) -> Result<newsystem_pos_shared_types::Stocktake, ApiError> {
     send_json(
         "POST",
         "/api/v1/inventory/stocktakes",
@@ -403,7 +403,7 @@ pub async fn stocktake_command<Payload: Serialize>(
     id: &str,
     action: &str,
     input: &Payload,
-) -> Result<karsa_shared_types::Stocktake, ApiError> {
+) -> Result<newsystem_pos_shared_types::Stocktake, ApiError> {
     send_json(
         "POST",
         &format!("/api/v1/inventory/stocktakes/{id}/{action}"),
@@ -418,7 +418,7 @@ const SUPPLIER_PAYABLES: &str = "/api/v1/finance/supplier-payables";
 pub async fn list_supplier_payables(
     token: &str,
     before: Option<&str>,
-) -> Result<karsa_shared_types::SupplierPayablePage, ApiError> {
+) -> Result<newsystem_pos_shared_types::SupplierPayablePage, ApiError> {
     send_json::<(), _>(
         "GET",
         &cursor_path(SUPPLIER_PAYABLES, before),
@@ -432,7 +432,7 @@ pub async fn supplier_payable(
     token: &str,
     id: &str,
     before: Option<&str>,
-) -> Result<karsa_shared_types::SupplierPayableDetail, ApiError> {
+) -> Result<newsystem_pos_shared_types::SupplierPayableDetail, ApiError> {
     send_json::<(), _>(
         "GET",
         &cursor_path(&format!("{SUPPLIER_PAYABLES}/{id}"), before),
@@ -445,8 +445,8 @@ pub async fn supplier_payable(
 pub async fn record_supplier_payment(
     token: &str,
     id: &str,
-    input: &karsa_shared_types::RecordSupplierPayment,
-) -> Result<karsa_shared_types::SupplierPayableDetail, ApiError> {
+    input: &newsystem_pos_shared_types::RecordSupplierPayment,
+) -> Result<newsystem_pos_shared_types::SupplierPayableDetail, ApiError> {
     send_json(
         "POST",
         &format!("{SUPPLIER_PAYABLES}/{id}/payments"),
@@ -460,8 +460,8 @@ pub async fn reverse_supplier_payment(
     token: &str,
     id: &str,
     payment: &str,
-    input: &karsa_shared_types::ReverseSupplierPayment,
-) -> Result<karsa_shared_types::SupplierPayableDetail, ApiError> {
+    input: &newsystem_pos_shared_types::ReverseSupplierPayment,
+) -> Result<newsystem_pos_shared_types::SupplierPayableDetail, ApiError> {
     send_json(
         "POST",
         &format!("{SUPPLIER_PAYABLES}/{id}/payments/{payment}/reverse"),
@@ -476,22 +476,22 @@ const EXPENSES: &str = "/api/v1/finance/expenses";
 pub async fn list_expenses(
     token: &str,
     before: Option<&str>,
-) -> Result<karsa_shared_types::ExpensePage, ApiError> {
+) -> Result<newsystem_pos_shared_types::ExpensePage, ApiError> {
     send_json::<(), _>("GET", &cursor_path(EXPENSES, before), Some(token), None).await
 }
 
 pub async fn create_expense(
     token: &str,
-    input: &karsa_shared_types::CreateExpense,
-) -> Result<karsa_shared_types::ExpenseEntry, ApiError> {
+    input: &newsystem_pos_shared_types::CreateExpense,
+) -> Result<newsystem_pos_shared_types::ExpenseEntry, ApiError> {
     send_json("POST", EXPENSES, Some(token), Some(input)).await
 }
 
 pub async fn reverse_expense(
     token: &str,
     id: &str,
-    input: &karsa_shared_types::ReverseExpense,
-) -> Result<karsa_shared_types::ExpenseEntry, ApiError> {
+    input: &newsystem_pos_shared_types::ReverseExpense,
+) -> Result<newsystem_pos_shared_types::ExpenseEntry, ApiError> {
     send_json(
         "POST",
         &format!("{EXPENSES}/{id}/reverse"),
@@ -505,7 +505,7 @@ pub async fn period_finance(
     token: &str,
     from: &str,
     through: &str,
-) -> Result<karsa_shared_types::PeriodFinanceSummary, ApiError> {
+) -> Result<newsystem_pos_shared_types::PeriodFinanceSummary, ApiError> {
     let path = format!(
         "/api/v1/finance/period-summary?from={}&through={}",
         js_sys::encode_uri_component(from),
@@ -520,7 +520,7 @@ pub async fn purchase_orders(
     token: &str,
     before: Option<&str>,
     by_due_date: bool,
-) -> Result<karsa_shared_types::PurchasePage, ApiError> {
+) -> Result<newsystem_pos_shared_types::PurchasePage, ApiError> {
     let mut path = cursor_path(PURCHASES, before);
     if by_due_date {
         path.push_str(if before.is_some() {
@@ -535,14 +535,14 @@ pub async fn purchase_orders(
 pub async fn get_purchase(
     token: &str,
     id: &str,
-) -> Result<karsa_shared_types::PurchaseOrder, ApiError> {
+) -> Result<newsystem_pos_shared_types::PurchaseOrder, ApiError> {
     send_json::<(), _>("GET", &format!("{PURCHASES}/{id}"), Some(token), None).await
 }
 
 pub async fn create_purchase(
     token: &str,
-    input: &karsa_shared_types::CreatePurchase,
-) -> Result<karsa_shared_types::PurchaseOrder, ApiError> {
+    input: &newsystem_pos_shared_types::CreatePurchase,
+) -> Result<newsystem_pos_shared_types::PurchaseOrder, ApiError> {
     send_json("POST", PURCHASES, Some(token), Some(input)).await
 }
 
@@ -551,7 +551,7 @@ pub async fn purchase_command<T: Serialize>(
     id: &str,
     action: &str,
     input: &T,
-) -> Result<karsa_shared_types::PurchaseOrder, ApiError> {
+) -> Result<newsystem_pos_shared_types::PurchaseOrder, ApiError> {
     send_json(
         "POST",
         &format!("{PURCHASES}/{id}/{action}"),
@@ -566,7 +566,7 @@ pub async fn list_suppliers(
     query: &str,
     status: &str,
     after: Option<&str>,
-) -> Result<karsa_shared_types::SupplierPage, ApiError> {
+) -> Result<newsystem_pos_shared_types::SupplierPage, ApiError> {
     let mut path = format!(
         "/api/v1/inventory/suppliers?status={}&q={}",
         js_sys::encode_uri_component(status),
@@ -581,7 +581,10 @@ pub async fn list_suppliers(
     send_json::<(), _>("GET", &path, Some(token), None).await
 }
 
-pub async fn get_supplier(token: &str, id: &str) -> Result<karsa_shared_types::Supplier, ApiError> {
+pub async fn get_supplier(
+    token: &str,
+    id: &str,
+) -> Result<newsystem_pos_shared_types::Supplier, ApiError> {
     send_json::<(), _>(
         "GET",
         &format!("/api/v1/inventory/suppliers/{id}"),
@@ -593,8 +596,8 @@ pub async fn get_supplier(token: &str, id: &str) -> Result<karsa_shared_types::S
 
 pub async fn create_supplier(
     token: &str,
-    input: &karsa_shared_types::CreateSupplier,
-) -> Result<karsa_shared_types::Supplier, ApiError> {
+    input: &newsystem_pos_shared_types::CreateSupplier,
+) -> Result<newsystem_pos_shared_types::Supplier, ApiError> {
     send_json(
         "POST",
         "/api/v1/inventory/suppliers",
@@ -607,8 +610,8 @@ pub async fn create_supplier(
 pub async fn update_supplier(
     token: &str,
     id: &str,
-    input: &karsa_shared_types::UpdateSupplier,
-) -> Result<karsa_shared_types::Supplier, ApiError> {
+    input: &newsystem_pos_shared_types::UpdateSupplier,
+) -> Result<newsystem_pos_shared_types::Supplier, ApiError> {
     send_json(
         "PUT",
         &format!("/api/v1/inventory/suppliers/{id}"),

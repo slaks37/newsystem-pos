@@ -5,14 +5,14 @@
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use chrono::{DateTime, Duration, Utc};
-use karsa_business_tools::{calculate_break_even_target, BreakEvenInput};
-use karsa_mcp_tools::{
+use newsystem_pos_business_tools::{calculate_break_even_target, BreakEvenInput};
+use newsystem_pos_mcp_tools::{
     filter_scopes_for_role, hash_mcp_token, list_authorized_mcp_tools, validate_mcp_permission,
     verify_pkce_s256, JsonRpcRequest, JsonRpcResponse, McpAnalyticalEnvelope, McpScope,
     MCP_PROTOCOL_VERSION,
 };
-use karsa_security::{random_bytes, SessionClaims};
-use karsa_shared_types::{new_uuid_v7, now_utc_rfc3339, Role};
+use newsystem_pos_security::{random_bytes, SessionClaims};
+use newsystem_pos_shared_types::{new_uuid_v7, now_utc_rfc3339, Role};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
 use worker::D1Database;

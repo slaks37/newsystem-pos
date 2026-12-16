@@ -1,8 +1,8 @@
-use karsa_shared_types::{
+use leptos::prelude::*;
+use newsystem_pos_shared_types::{
     format_wib_timestamp, new_uuid_v7, BusinessBaseline, BusinessCondition, BusinessPriority,
     MoneyIdr, OwnerBaselineContext, SaveBusinessBaseline,
 };
-use leptos::prelude::*;
 
 use super::{BusinessWorkspace, RetentionEvidence};
 use crate::{

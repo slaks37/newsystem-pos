@@ -1,10 +1,10 @@
 [package]
-name = "karsa-domain"
+name = "newsystem-pos-domain"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-karsa-shared-types.workspace = true
+newsystem-pos-shared-types.workspace = true
 chrono.workspace = true
 serde.workspace = true
 thiserror.workspace = true

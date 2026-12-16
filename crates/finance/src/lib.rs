@@ -1,8 +1,8 @@
-//! Auditable double-entry accounting engine for KarsaOS.
+//! Auditable double-entry accounting engine for New System POS.
 //! Enforces balanced journal construction (`SUM(debit_idr) == SUM(credit_idr)`),
 //! immutability via reversal entries, and zero floating-point arithmetic.
 
-use karsa_shared_types::{MoneyError, MoneyIdr};
+use newsystem_pos_shared_types::{MoneyError, MoneyIdr};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 

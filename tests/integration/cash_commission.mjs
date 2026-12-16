@@ -15,7 +15,7 @@ const ops=async(body,expected=200,t=token)=>{
 };
 const product=(await client.createProduct({sku:'TEST',name:'Layanan',unit:'pcs',category:'Uji',idempotency_key:uid(),price_idr:19010,cost_idr:0,is_service:true,opening_stock_milli:0,min_stock_milli:0})).data.product;
 const owner=(await ops()).staff[0].id;
-const employee=(await api('/api/v1/auth/devices/pair',token,{name:'Staf',email:uid()+'@karsa.test',role:'cashier',password:'QA-'+uid()+'!a',device_name:'HP2'})).data;
+const employee=(await api('/api/v1/auth/devices/pair',token,{name:'Staf',email:uid()+'@newsystem-pos.test',role:'cashier',password:'QA-'+uid()+'!a',device_name:'HP2'})).data;
 const staff=(await ops()).staff.find(s=>s.id!==owner).id;
 const foreign=(await ops(undefined,200,other)).staff[0].id;
 await ops({action:'rate',id:owner,bps:1000});

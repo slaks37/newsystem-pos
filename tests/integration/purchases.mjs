@@ -24,7 +24,7 @@ async function api(path, token, body, method = body === undefined ? 'GET' : 'POS
 async function register(merchant_name) {
   const result = await api('/api/v1/auth/register', null, {
     merchant_name, outlet_name: 'Cabang uji', sector: 'retail', owner_name: 'Pemilik',
-    email: `purchasing-${randomUUID()}@karsa.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
+    email: `purchasing-${randomUUID()}@newsystem-pos.test`, password: `QA-${randomUUID()}!a`, device_name: 'QA',
   });
   assert.equal(result.status, 201);
   return result.data.token;
@@ -32,7 +32,7 @@ async function register(merchant_name) {
 
 async function pair(token, role) {
   const result = await api('/api/v1/auth/devices/pair', token, {
-    role, name: role, email: `receiving-${randomUUID()}@karsa.test`,
+    role, name: role, email: `receiving-${randomUUID()}@newsystem-pos.test`,
     password: `QA-${randomUUID()}!a`, device_name: 'QA',
   });
   assert.equal(result.status, 201);
@@ -144,7 +144,7 @@ const report = await api('/api/v1/reports/summary', owner);
 assert.equal(report.data.trial_balance_balanced, true);
 assert.equal(report.data.inventory_ledger_reconciled, true);
 const rust = await promisify(execFile)('cargo', ['test', '--locked', '-p', 'newsystem-pos-sdk', '--test', 'merchant_contract', 'purchase_contract'], {
-  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: owner, KARSA_TEST_PURCHASE_ID: id },
+  env: { ...process.env, NEWSYSTEM_POS_BASE_URL: base.origin, NEWSYSTEM_POS_TOKEN: owner, NEWSYSTEM_POS_TEST_PURCHASE_ID: id },
 });
 process.stdout.write(rust.stdout);
 process.stderr.write(rust.stderr);

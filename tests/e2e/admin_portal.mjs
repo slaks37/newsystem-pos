@@ -7,7 +7,7 @@ import { testTarget } from '../support/test-target.mjs';
 
 const {base, request, grantBrowserAccess} = await testTarget('http://127.0.0.1:8797');
 assert.equal((await (await request('/api/v1/health')).json()).environment, 'development');
-const bootstrapSecret = process.env.KARSA_TEST_BOOTSTRAP_SECRET;
+const bootstrapSecret = process.env.NEWSYSTEM_POS_TEST_BOOTSTRAP_SECRET;
 assert.ok(bootstrapSecret, 'Use a disposable local D1 with a bootstrap secret');
 
 async function api(method, path, token, body) {
@@ -20,7 +20,7 @@ async function api(method, path, token, body) {
 }
 
 function staffCredentials(name) {
-  return {email: name + '-' + randomUUID() + '@karsa.test', password: 'QA-' + randomUUID() + '!a'};
+  return {email: name + '-' + randomUUID() + '@newsystem-pos.test', password: 'QA-' + randomUUID() + '!a'};
 }
 
 const owner = staffCredentials('owner');
@@ -35,7 +35,7 @@ const merchant = await registerMerchantFixture(apiFixture(request), 'Merchant QA
 assert.equal((await api('GET', '/api/v1/platform/console/access', merchant.token)).status, 401);
 assert.equal((await api('GET', '/api/v1/auth/me', ownerSession.token)).status, 401);
 
-if (process.env.KARSA_TEST_SHARDS === '1') {
+if (process.env.NEWSYSTEM_POS_TEST_SHARDS === '1') {
   await registerMerchantFixture(apiFixture(request), 'Kedai Teratai');
   const other = await registerMerchantFixture(apiFixture(request), 'Toko Nusantara');
   const product = await api('POST','/api/v1/catalog/products',other.token,{
@@ -102,7 +102,7 @@ try {
   await page.locator('#exp-purpose').fill('Pemeriksaan transaksi lokal');
   await page.locator('#btn-explore-tx').click();
   await page.getByText('Belum ada transaksi yang sesuai.').waitFor();
-  if (process.env.KARSA_TEST_SHARDS === '1') {
+  if (process.env.NEWSYSTEM_POS_TEST_SHARDS === '1') {
     await page.getByRole('link',{name:'Klien',exact:true}).click();
     await page.locator('#search-client').fill('Toko Nusantara');
     await page.locator('#client-list button').click();

@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use karsa_shared_types::{
+use newsystem_pos_shared_types::{
     ScoreComponent, ScoreCriterion, ScoreDimension, ScoreEvidence, ScoreReport, ScoreRules,
 };
 

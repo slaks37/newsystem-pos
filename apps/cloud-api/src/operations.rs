@@ -3,8 +3,8 @@ use crate::{
     json_response,
 };
 use chrono::Utc;
-use karsa_security::SessionClaims;
-use karsa_shared_types::{now_utc_rfc3339, Role};
+use newsystem_pos_security::SessionClaims;
+use newsystem_pos_shared_types::{now_utc_rfc3339, Role};
 use serde_json::{json, Value as V};
 use worker::{D1Database, Env, Method, Request, Response};
 

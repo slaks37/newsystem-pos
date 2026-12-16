@@ -1,8 +1,8 @@
 use chrono::{Days, NaiveDate};
-use karsa_domain::{
+use newsystem_pos_domain::{
     operating_profit_evidence, retention_bps, RETENTION_MINIMUM_COHORT, RETENTION_MINIMUM_LINK_BPS,
 };
-use karsa_shared_types::{CustomerRetention, OutcomeMeasurement, OutcomeMetric};
+use newsystem_pos_shared_types::{CustomerRetention, OutcomeMeasurement, OutcomeMetric};
 use serde::Deserialize;
 use worker::{D1Database, D1PreparedStatement, D1Result};
 

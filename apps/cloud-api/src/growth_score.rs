@@ -1,8 +1,8 @@
 pub mod rules;
 
 use chrono::{Days, FixedOffset, NaiveDate, TimeZone, Utc};
-use karsa_domain::{evaluate_score, score_changes};
-use karsa_shared_types::{
+use newsystem_pos_domain::{evaluate_score, score_changes};
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, GrowthScoreProfile, ScoreEvidence, ScoreHistoryPoint, ScoreReport,
 };
 use serde::{de::DeserializeOwned, Deserialize};

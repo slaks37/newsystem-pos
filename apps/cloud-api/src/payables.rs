@@ -1,7 +1,7 @@
-use karsa_domain::{expense_text, normalize_supplier_payment};
-use karsa_finance::{accounts, BalancedJournal, JournalLineSpec};
-use karsa_security::{enforce_permission, SessionClaims};
-use karsa_shared_types::{
+use newsystem_pos_domain::{expense_text, normalize_supplier_payment};
+use newsystem_pos_finance::{accounts, BalancedJournal, JournalLineSpec};
+use newsystem_pos_security::{enforce_permission, SessionClaims};
+use newsystem_pos_shared_types::{
     new_uuid_v7, now_utc_rfc3339, MoneyIdr, Permission, RecordSupplierPayment,
     ReverseSupplierPayment, SupplierPayable, SupplierPayableDetail, SupplierPayablePage,
     SupplierPayment,
