@@ -34,12 +34,12 @@ use std::cell::RefCell;
 use karsa_domain::{price_cash_sale, CatalogItemSnapshot};
 use karsa_shared_types::{
     format_wib_timestamp, new_uuid_v7, now_utc_rfc3339, AuthContextDto, CreateProductRequest,
-    CreateStaffDeviceRequest, CustomerMembership, FinancialReportSummaryDto, GrowthOutlet,
-    HeldCart, InventoryMovementDto, JournalEntryDto, LoginRequest, MoneyIdr, OfflineTxState,
-    PaymentMethod, PaymentVerificationState, Permission, ProductDto, ProductStockSnapshot,
-    PushCashSaleCommand, QuantityMilli, RealtimeServerMessage, RefundSaleRequest,
-    RegisterMerchantRequest, Role, SaleLineInputDto, SaleTransactionDto, SectorCode,
-    StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
+    CreateStaffDeviceRequest, CustomerMembership, FinancialReportSummaryDto, ForgotPasswordRequest,
+    GrowthOutlet, HeldCart, InventoryMovementDto, JournalEntryDto, LoginRequest, MoneyIdr,
+    OfflineTxState, PaymentMethod, PaymentVerificationState, Permission, ProductDto,
+    ProductStockSnapshot, PushCashSaleCommand, QuantityMilli, RealtimeServerMessage,
+    RefundSaleRequest, RegisterMerchantRequest, ResetPasswordRequest, Role, SaleLineInputDto,
+    SaleTransactionDto, SectorCode, StockAdjustmentRequest, SyncEventEnvelope, SyncOperatingMode,
 };
 use karsa_storage_indexeddb::LocalStore;
 use karsa_sync_engine::OutboxRecord;
@@ -770,9 +770,9 @@ pub fn App() -> impl IntoView {
                         if ws_state == 0 {
                             let now_ms = js_sys::Date::now();
                             if WS_DISABLED_BY_PROXY.with(|c| *c.borrow()) {
-                                // Lightweight cursor poll only when tab is visible (every 30s)
+                                // Lightweight cursor poll only when tab is visible (every 5 minutes)
                                 let poll_due =
-                                    LAST_POLL_MS.with(|c| now_ms - *c.borrow() >= 30_000.0);
+                                    LAST_POLL_MS.with(|c| now_ms - *c.borrow() >= 300_000.0);
                                 if page_is_visible() && poll_due {
                                     LAST_POLL_MS.with(|c| *c.borrow_mut() = now_ms);
                                     let cur_seq = state.last_outlet_seq.get_untracked();
@@ -868,6 +868,11 @@ fn AuthScreen() -> impl IntoView {
     let signup_counted = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let error_msg = RwSignal::new(Option::<String>::None);
+    let info_msg = RwSignal::new(Option::<String>::None);
+    let forgot_open = RwSignal::new(false);
+    let reset_sent = RwSignal::new(false);
+    let reset_code = RwSignal::new(String::new());
+    let new_password = RwSignal::new(String::new());
 
     let merchant_name = RwSignal::new(String::new());
     let outlet_name = RwSignal::new("Outlet Utama".to_string());
@@ -885,6 +890,7 @@ fn AuthScreen() -> impl IntoView {
     let on_submit = move |ev: web_sys::SubmitEvent| {
         ev.prevent_default();
         error_msg.set(None);
+        info_msg.set(None);
         busy.set(true);
 
         let is_reg = mode_register.get_untracked();
@@ -981,7 +987,7 @@ fn AuthScreen() -> impl IntoView {
                         } else {
                             "rounded-lg py-2 text-slate-600 hover:text-slate-900"
                         }
-                        on:click=move |_| { mode_register.set(true); error_msg.set(None); }
+                        on:click=move |_| { mode_register.set(true); forgot_open.set(false); error_msg.set(None); info_msg.set(None); }
                     >
                         {move || state.lang.get().t("Daftar Bisnis Baru", "Register Business")}
                     </button>
@@ -993,7 +999,7 @@ fn AuthScreen() -> impl IntoView {
                         } else {
                             "rounded-lg py-2 text-slate-600 hover:text-slate-900"
                         }
-                        on:click=move |_| { mode_register.set(false); error_msg.set(None); }
+                        on:click=move |_| { mode_register.set(false); forgot_open.set(false); error_msg.set(None); info_msg.set(None); }
                     >
                         {move || state.lang.get().t("Masuk Perangkat", "Device Sign In")}
                     </button>
@@ -1005,6 +1011,13 @@ fn AuthScreen() -> impl IntoView {
                     </div>
                 })}
 
+                {move || info_msg.get().map(|msg| view! {
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800" data-testid="auth-info">
+                        {msg}
+                    </div>
+                })}
+
+                <Show when=move || forgot_open.get() fallback=move || view! {
                 <form class="space-y-4" on:submit=on_submit>
                     {move || mode_register.get().then(|| view! {
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1119,7 +1132,179 @@ fn AuthScreen() -> impl IntoView {
                             "Masuk ke Outlet"
                         }}
                     </button>
+
+                    {move || (!mode_register.get()).then(|| view! {
+                        <div class="text-center">
+                            <button
+                                type="button"
+                                data-testid="btn-forgot-password"
+                                class="text-xs font-semibold text-teal-700 hover:text-teal-900 underline"
+                                on:click=move |_| {
+                                    forgot_open.set(true);
+                                    reset_sent.set(false);
+                                    reset_code.set(String::new());
+                                    new_password.set(String::new());
+                                    error_msg.set(None);
+                                    info_msg.set(None);
+                                }
+                            >
+                                {move || state.lang.get().t("Lupa kata sandi?", "Forgot password?")}
+                            </button>
+                        </div>
+                    })}
                 </form>
+                }>
+                    <div class="space-y-4">
+                        <div class="space-y-1">
+                            <h2 class="text-base font-bold text-slate-900">
+                                {move || state.lang.get().t("Reset Kata Sandi", "Reset Password")}
+                            </h2>
+                            <p class="text-xs text-slate-600">
+                                {move || state.lang.get().t(
+                                    "Masukkan email akun Anda. Kami akan mengirim kode verifikasi 6 digit yang berlaku 15 menit.",
+                                    "Enter your account email. We will send a 6-digit verification code valid for 15 minutes."
+                                )}
+                            </p>
+                        </div>
+
+                        <form
+                            class="space-y-3"
+                            on:submit=move |ev: web_sys::SubmitEvent| {
+                                ev.prevent_default();
+                                error_msg.set(None);
+                                info_msg.set(None);
+                                busy.set(true);
+                                let req_email = email.get_untracked();
+                                spawn_local(async move {
+                                    let res = api::forgot_password(&ForgotPasswordRequest {
+                                        email: req_email,
+                                    })
+                                    .await;
+                                    busy.set(false);
+                                    match res {
+                                        Ok(resp) => {
+                                            reset_sent.set(true);
+                                            info_msg.set(Some(resp.message));
+                                        }
+                                        Err(e) => error_msg.set(Some(e.display_message())),
+                                    }
+                                });
+                            }
+                        >
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">"Email Akun"</label>
+                                <input
+                                    type="email"
+                                    required=true
+                                    data-testid="input-forgot-email"
+                                    placeholder="pemilik@usaha.id"
+                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                                    prop:value=move || email.get()
+                                    on:input=move |ev| email.set(event_target_value(&ev))
+                                />
+                            </div>
+                            <button
+                                type="submit"
+                                data-testid="btn-send-reset-code"
+                                disabled=move || busy.get()
+                                class="w-full rounded-xl bg-teal-700 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50 transition"
+                            >
+                                {move || if busy.get() {
+                                    "Mengirim kode..."
+                                } else if reset_sent.get() {
+                                    "Kirim ulang kode ke email"
+                                } else {
+                                    "Kirim kode reset ke email"
+                                }}
+                            </button>
+                        </form>
+
+                        <Show when=move || reset_sent.get()>
+                            <form
+                                class="space-y-3 border-t border-slate-200 pt-4"
+                                on:submit=move |ev: web_sys::SubmitEvent| {
+                                    ev.prevent_default();
+                                    error_msg.set(None);
+                                    info_msg.set(None);
+                                    busy.set(true);
+                                    let req_email = email.get_untracked();
+                                    let req_code = reset_code.get_untracked();
+                                    let req_pw = new_password.get_untracked();
+                                    spawn_local(async move {
+                                        let res = api::reset_password(&ResetPasswordRequest {
+                                            email: req_email,
+                                            code: req_code,
+                                            new_password: req_pw,
+                                        })
+                                        .await;
+                                        busy.set(false);
+                                        match res {
+                                            Ok(resp) => {
+                                                forgot_open.set(false);
+                                                reset_sent.set(false);
+                                                reset_code.set(String::new());
+                                                new_password.set(String::new());
+                                                password.set(String::new());
+                                                info_msg.set(Some(resp.message));
+                                            }
+                                            Err(e) => error_msg.set(Some(e.display_message())),
+                                        }
+                                    });
+                                }
+                            >
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">"Kode 6 Digit dari Email"</label>
+                                    <input
+                                        type="text"
+                                        required=true
+                                        inputmode="numeric"
+                                        maxlength="6"
+                                        data-testid="input-reset-code"
+                                        placeholder="123456"
+                                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono tracking-widest focus:border-teal-600 focus:outline-none"
+                                        prop:value=move || reset_code.get()
+                                        on:input=move |ev| reset_code.set(event_target_value(&ev))
+                                    />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">"Kata Sandi Baru (min. 8)"</label>
+                                    <input
+                                        type="password"
+                                        required=true
+                                        minlength="8"
+                                        data-testid="input-new-password"
+                                        placeholder="••••••••"
+                                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                                        prop:value=move || new_password.get()
+                                        on:input=move |ev| new_password.set(event_target_value(&ev))
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    data-testid="btn-confirm-reset"
+                                    disabled=move || busy.get()
+                                    class="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition"
+                                >
+                                    {move || if busy.get() { "Menyimpan..." } else { "Simpan Kata Sandi Baru" }}
+                                </button>
+                            </form>
+                        </Show>
+
+                        <div class="text-center">
+                            <button
+                                type="button"
+                                class="text-xs font-semibold text-slate-600 hover:text-slate-900"
+                                on:click=move |_| {
+                                    forgot_open.set(false);
+                                    error_msg.set(None);
+                                    info_msg.set(None);
+                                }
+                            >
+                                "← Kembali ke halaman masuk"
+                            </button>
+                        </div>
+                    </div>
+                </Show>
             </div>
         </div>
     }

@@ -23,6 +23,7 @@ mod mcp_api;
 mod operations;
 mod order_board;
 mod partnership;
+mod password_reset;
 mod payables;
 mod platform_api;
 mod platform_auth;
@@ -736,6 +737,24 @@ async fn handle_api_request(
         let secret = token_secret(env)?;
         let auth = db::login_user(&db, body, &secret).await?;
         return json_response(200, &auth).map_err(ApiFailure::from);
+    }
+
+    if method == &Method::Post && path == "/api/v1/auth/forgot-password" {
+        let body = req
+            .json()
+            .await
+            .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
+        let result = password_reset::handle_forgot_password(&db, env, req, body).await?;
+        return json_response(200, &result).map_err(ApiFailure::from);
+    }
+
+    if method == &Method::Post && path == "/api/v1/auth/reset-password" {
+        let body = req
+            .json()
+            .await
+            .map_err(|e| ApiFailure::bad_request(format!("Invalid JSON: {e}")))?;
+        let result = password_reset::handle_reset_password(&db, env, req, body).await?;
+        return json_response(200, &result).map_err(ApiFailure::from);
     }
 
     // Isolated platform login and second-factor enrollment.

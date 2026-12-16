@@ -5,10 +5,11 @@ use gloo_net::http::Request;
 use karsa_shared_types::{
     ApiErrorBody, ApproveCashierShift, AuthContextDto, CashierShift, CashierShiftDetail,
     CashierShiftList, CatalogResponse, CloseCashierShift, CreateGrowthTarget, CreateProductRequest,
-    CreateStaffDeviceRequest, FinancialReportSummaryDto, GrowthProfile, GrowthTarget,
-    InventoryMovementDto, JournalEntryDto, LoginRequest, OpenCashierShift, ProductDto,
-    ProductStockSnapshot, PushCashSaleCommand, PushSaleResponse, RecordCashierMovement,
-    RefundSaleRequest, RefundSaleResponse, RegisterMerchantRequest, SaleTransactionDto,
+    CreateStaffDeviceRequest, FinancialReportSummaryDto, ForgotPasswordRequest,
+    ForgotPasswordResponse, GrowthProfile, GrowthTarget, InventoryMovementDto, JournalEntryDto,
+    LoginRequest, OpenCashierShift, ProductDto, ProductStockSnapshot, PushCashSaleCommand,
+    PushSaleResponse, RecordCashierMovement, RefundSaleRequest, RefundSaleResponse,
+    RegisterMerchantRequest, ResetPasswordRequest, ResetPasswordResponse, SaleTransactionDto,
     StockAdjustmentRequest, SyncPullResponse,
 };
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -116,6 +117,16 @@ pub async fn register_merchant(req: &RegisterMerchantRequest) -> Result<AuthCont
 
 pub async fn login_user(req: &LoginRequest) -> Result<AuthContextDto, ApiError> {
     send_json("POST", "/api/v1/auth/login", None, Some(req)).await
+}
+
+pub async fn forgot_password(
+    req: &ForgotPasswordRequest,
+) -> Result<ForgotPasswordResponse, ApiError> {
+    send_json("POST", "/api/v1/auth/forgot-password", None, Some(req)).await
+}
+
+pub async fn reset_password(req: &ResetPasswordRequest) -> Result<ResetPasswordResponse, ApiError> {
+    send_json("POST", "/api/v1/auth/reset-password", None, Some(req)).await
 }
 
 pub async fn pair_staff_device(
