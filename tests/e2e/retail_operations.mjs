@@ -199,7 +199,7 @@ try {
   previews.set('Palu Besi', await preview.getAttribute('src'));
   await proof('manual', page.locator('form:has(.photo-entry)'));
   await create.click();
-  await page.locator('tbody tr').filter({hasText:'Palu Besi'}).waitFor();
+  await page.locator('tbody tr:has(.product-actions)').filter({hasText:'Palu Besi'}).waitFor();
   await page.reload();
   await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-catalog').click();
