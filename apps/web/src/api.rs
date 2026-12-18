@@ -660,3 +660,13 @@ pub(crate) async fn record_signup_start() {
         let _ = request.send().await;
     }
 }
+
+pub async fn inactive_products(token: &str) -> Result<CatalogResponse, ApiError> {
+    send_json::<(), CatalogResponse>("GET", "/api/v1/catalog/inactive", Some(token), None).await
+}
+pub async fn change_product(
+    token: &str,
+    req: &newsystem_pos_shared_types::ProductChange,
+) -> Result<bool, ApiError> {
+    send_json("POST", "/api/v1/catalog/change", Some(token), Some(req)).await
+}

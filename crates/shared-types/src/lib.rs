@@ -585,6 +585,8 @@ pub struct AuthContextDto {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProductDto {
     #[serde(default)]
+    pub has_photo: bool,
+    #[serde(default)]
     pub is_service: bool,
     pub id: String,
     pub merchant_id: String,
@@ -609,6 +611,8 @@ pub struct ProductDto {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateProductRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_jpeg: Option<String>,
     #[serde(default)]
     pub is_service: bool,
     pub idempotency_key: String,
@@ -947,4 +951,20 @@ mod tests {
             "09/12/2026 00:30:00 WIB"
         );
     }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct ProductChange {
+    pub id: String,
+    pub version: i64,
+    pub action: ProductAction,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+pub enum ProductAction {
+    Photo(Option<String>),
+    Rename(String),
+    Activate,
+    Deactivate,
+    Delete,
 }

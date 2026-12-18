@@ -36,6 +36,9 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await target.grantBrowserAccess(context);
   const page = await context.newPage();
+  const proof = async (name, locator) => {
+    if (process.env.PHOTO_PROOF_DIR) await locator.screenshot({style:'.phone-dock {visibility:hidden}',path:process.env.PHOTO_PROOF_DIR+'/'+name+'.png'});
+  };
   page.on('pageerror', (error) => failures.push(error.message));
   await page.goto(new URL('/demo?sector=retail', target.base).href);
   await page.getByRole('button', { name: 'Masukkan Semen Merek A 50 kg ke keranjang' }).waitFor();
@@ -50,6 +53,7 @@ try {
   await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-catalog').click();
   await page.getByText('Impor katalog, menu, atau layanan', { exact: true }).click();
+  await page.getByText(/Pilihan lain · Impor CSV/).click();
   const csv = page.getByLabel('Data CSV', { exact: true });
   const review = page.getByRole('button', { name: 'Pratinjau katalog' });
   const save = page.getByRole('button', { name: 'Simpan katalog' });
@@ -95,12 +99,15 @@ try {
   await page.getByText('2 baris tersimpan.', { exact: true }).waitFor();
   assert.ok((await catalog()).products.some((product) => product.name === 'NASI GORENG' && product.price_idr === 25000));
 
-  await page.getByLabel(/Foto barang berdasarkan nama file/).setInputFiles({ ...menuPhoto, name: 'Gagang_Pintu.png' });
-  await page.getByText(/Lengkapi harga tiap barang/).waitFor();
-  assert.match(await csv.inputValue(), /"Gagang Pintu",/);
-  await review.click();
-  await page.getByText(/Periksa kolom dan harga Rupiah bulat/).waitFor();
-
+  await page.getByLabel('Pilih dari perangkat').setInputFiles(await photo('BGN-001.png',['GAGANG PINTU']));
+  await page.getByText('Saran dari tulisan di foto').waitFor({timeout:60000});
+  assert.match(await page.locator('.photo-card input').first().inputValue(),/GAGANG PINTU/i);
+  await page.getByText('Keluarkan foto').click();
+  for (const [id,title] of [['one','ENGSEL PINTU'],['two','KUNCI PAGAR']]) {
+    const image=await photo(id+'.png',[title]);
+    await page.route('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',route=>route.fulfill({body:image.buffer,contentType:'image/png'}));
+  }
+  await page.route('https://www.googleapis.com/drive/v3/about**',route=>route.fulfill({json:{}}));
   await page.route('**/api/v1/public/catalog-drive/config', (route) => route.fulfill({
     json: { client_id: 'qa.apps.googleusercontent.com', api_key: 'browser-key-fixture', project_number: '12345' },
   }));
@@ -129,8 +136,8 @@ try {
         setCallback(callback) { this.callback = callback; return this; }
         build() { return this; }
         setVisible() { this.callback({ action: 'picked', docs: [
-          { name: 'Engsel_Pintu.jpg', mimeType: 'image/jpeg' },
-          { name: 'Kunci_Pagar.png', mimeType: 'image/png' },
+          { id:'one', name:'BGN-007.png', mimeType:'image/png' },
+          { id:'two',name:'BGN-008.png', mimeType: 'image/png' },
           { name: 'Dilewati.pdf', mimeType: 'application/pdf' },
         ]}); }
       }
@@ -148,23 +155,64 @@ try {
   }));
   await page.getByRole('button', { name: 'Siapkan Google Drive' }).click();
   await page.getByRole('button', { name: 'Pilih foto di Google Drive' }).click();
-  await page.getByText(/Lengkapi harga tiap foto pilihan dari Google Drive/).waitFor();
-  assert.match(await csv.inputValue(), /"Engsel Pintu"/);
-  assert.match(await csv.inputValue(), /"Kunci Pagar"/);
-  assert.doesNotMatch(await csv.inputValue(), /Dilewati/);
-  const driveRows = (await csv.inputValue()).split('\n');
-  for (let index = 1; index < driveRows.length; index++) {
-    driveRows[index] = driveRows[index].replace(/^([^,]+,"[^"]+",),/, (_match, start) => start + '25000,');
+  await page.getByText(/Periksa nama setiap produk/).waitFor({timeout:90000});
+  const cards=page.locator('.photo-card');
+  const previews = new Map();
+  await page.getByText(/Pilihan lain · Impor CSV/).click();
+  assert.equal(await csv.isVisible(), false);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await cards.count(),2);
+  for (const [index,title] of ['Engsel Pintu','Kunci Pagar'].entries()) {
+    const card=cards.nth(index);
+    const input=card.getByLabel('Nama produk');
+    assert.equal((await input.inputValue()).toUpperCase(),title.toUpperCase());
+    previews.set(title, await card.locator('img').getAttribute('src'));
+    await input.fill(title);
+    await card.getByLabel('Harga jual (Rp)').fill('25.000');
   }
-  await csv.fill(driveRows.join('\n'));
-  await review.click();
-  await page.getByText('2 baris siap disimpan.').waitFor();
-  await save.click();
-  await page.getByText('2 baris tersimpan.', {exact: true}).waitFor();
+  await proof('impor', page.locator('.photo-grid'));
+  await page.getByRole('button',{name:'Simpan 2 produk'}).click();
+  await page.getByText('2 produk dan foto tersimpan.').waitFor();
   const importedDriveItems = (await catalog()).products.filter(item => ['Kunci Pagar', 'Engsel Pintu'].includes(item.name));
   assert.equal(importedDriveItems.length, 2);
-  assert.ok(importedDriveItems.every(item => item.price_idr === 25000));
+  assert.ok(importedDriveItems.every(item => item.has_photo && item.price_idr === 25000));
 
+  assert.equal(new Set(previews.values()).size, 2);
+  await page.getByText('Impor katalog, menu, atau layanan', { exact: true }).click();
+  await page.locator('.phone-add').click();
+  const create = page.getByTestId('btn-create-product');
+  await page.getByTestId('input-prod-name').fill('Palu Besi');
+  await page.getByTestId('input-prod-price').fill('32000');
+  await page.getByTestId('input-prod-cost').fill('15000');
+  await page.getByTestId('input-prod-stock').fill('5');
+  assert.equal(await create.isDisabled(), true);
+  const upload = page.locator('.photo-entry input[type=file]');
+  await upload.setInputFiles(menuPhoto);
+  const preview = page.getByAltText('Pratinjau produk', {exact:true});
+  await preview.waitFor();
+  const before = await preview.getAttribute('src');
+  await upload.setInputFiles(await photo('palu.png', ['PALU BESI']));
+  await page.waitForFunction(old => {
+    const img = document.querySelector('.photo-entry img');
+    return img?.naturalWidth > 0 && img.src !== old;
+  }, before);
+  previews.set('Palu Besi', await preview.getAttribute('src'));
+  await proof('manual', page.locator('form:has(.photo-entry)'));
+  await create.click();
+  await page.locator('tbody tr').filter({hasText:'Palu Besi'}).waitFor();
+  await page.reload();
+  await page.locator('.desk-toggle').click();
+  await page.getByTestId('tab-catalog').click();
+  await page.getByRole('button', {name:'Buku menu',exact:true}).click();
+  for (const [title,src] of previews) {
+    const img=page.locator('dialog article').filter({hasText:title}).locator('img');
+    await img.waitFor();
+    assert.equal(await img.evaluate(el=>getComputedStyle(el).objectFit),'contain');
+    assert.ok((await img.getAttribute('src')) === src, 'Saved photo mismatch for '+title);
+  }
+  await proof('menu', page.locator('dialog[open]'));
+  await page.locator('dialog').getByText('Tutup',{exact:true}).click();
+  console.log('Photo upload, mandatory manual photo, replacement and menu reload passed');
   await page.locator('.desk-toggle').click();
   await page.getByTestId('tab-purchases').click();
   await page.getByTestId('purchase-supplier').selectOption(supplier.id);

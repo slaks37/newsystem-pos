@@ -898,7 +898,9 @@ async fn handle_api_request(
 
         // Wildcard proxies may append a slash to the collection. Keep RBAC and dispatch aligned.
         let path = match path {
-            "/api/v1/content/" if matches!(method, &Method::Get | &Method::Post) => "/api/v1/content",
+            "/api/v1/content/" if matches!(method, &Method::Get | &Method::Post) => {
+                "/api/v1/content"
+            }
             _ => path,
         };
         actor.authorize_route(path, method.clone())?;
@@ -1297,6 +1299,34 @@ async fn handle_api_request(
         }
 
         // Core POS, Catalog, Inventory, Finance & Sync APIs (Phase 1 — 100% preserved!)
+        (&Method::Post, "/api/v1/catalog/photo") => {
+            enforce_permission(&claims, Permission::CatalogRead)
+                .map_err(|e| ApiFailure::forbidden(e.to_string()))?;
+            let id: String = req
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("ID produk tidak valid"))?;
+            let data=db.prepare("SELECT photo_jpeg FROM products WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3 AND deleted_at IS NULL AND photo_jpeg IS NOT NULL")
+                .bind(&[db::d1_str(&claims.merchant_id),db::d1_str(&claims.outlet_id),db::d1_str(&id)])?
+                .first::<String>(Some("photo_jpeg")).await?;
+            json_response(200, &data).map_err(ApiFailure::from)
+        }
+        (&Method::Get, "/api/v1/catalog/inactive") => {
+            enforce_permission(&claims, Permission::CatalogWrite)
+                .map_err(|e| ApiFailure::forbidden(e.to_string()))?;
+            json_response(200, &db::catalog_by_status(&db, &claims, false).await?)
+                .map_err(ApiFailure::from)
+        }
+        (&Method::Post, "/api/v1/catalog/change") => {
+            enforce_permission(&claims, Permission::CatalogWrite)
+                .map_err(|e| ApiFailure::forbidden(e.to_string()))?;
+            let change = req
+                .json()
+                .await
+                .map_err(|_| ApiFailure::bad_request("Periksa perubahan produk"))?;
+            db::change_product(&db, &claims, change).await?;
+            json_response(200, &true).map_err(ApiFailure::from)
+        }
         (&Method::Get, "/api/v1/catalog/products") => {
             enforce_permission(&claims, Permission::CatalogRead)
                 .map_err(|e| ApiFailure::forbidden(e.to_string()))?;

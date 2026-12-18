@@ -1,3 +1,4 @@
+import { attachProductPhoto } from '../support/product-photo.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 (async()=>{const browser=await chromium.launch({channel:'chrome'});try{
@@ -79,6 +80,7 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     assert.equal(await pageA.getByTestId("product-kind").inputValue(),isService?"service":"goods");
     if(!isService) await pageA.fill('[data-testid="input-prod-cost"]', "10000");
     if(!isService) await pageA.fill('[data-testid="input-prod-stock"]', "10");
+    await attachProductPhoto(pageA);
     await pageA.click('[data-testid="btn-create-product"]');
 
 await pageA.locator('tbody tr').first().waitFor();

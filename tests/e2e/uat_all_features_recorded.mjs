@@ -1,3 +1,4 @@
+import { attachProductPhoto } from '../support/product-photo.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -155,6 +156,7 @@ try {
     await page.getByTestId('input-prod-price').fill('25000');
     await page.getByTestId('input-prod-cost').fill('10000');
     await page.getByTestId('input-prod-stock').fill('20');
+    await attachProductPhoto(page);
     await page.getByTestId('btn-create-product').click();
     await page.getByText('KOPI-UAT', { exact: true }).waitFor();
 
@@ -163,6 +165,7 @@ try {
     await page.getByTestId('input-prod-name').fill('Jasa Antar Lokal');
     await page.getByTestId('input-prod-sku').fill('JASA-UAT');
     await page.getByTestId('input-prod-price').fill('15000');
+    await attachProductPhoto(page);
     await page.getByTestId('btn-create-product').click();
     await page.getByText('JASA-UAT', { exact: true }).waitFor();
     await page.getByTestId('product-kind').selectOption('goods');

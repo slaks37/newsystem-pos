@@ -11,7 +11,9 @@ mod expenses;
 mod growth;
 mod held_carts;
 mod home;
+mod menu;
 mod orders;
+use menu::{MenuBook, Picture};
 mod partnership;
 mod payables;
 mod purchases;
@@ -1334,6 +1336,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             );
             return;
         }
+        catalog_bulk::reset_drive(state, false);
         close_active_ws();
         spawn_local(async move {
             if let Ok(store) = LocalStore::open().await {
@@ -2121,6 +2124,7 @@ fn CashierView() -> impl IntoView {
                                                 class="group text-left rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs hover:border-teal-600 hover:shadow-xs transition flex flex-col justify-between min-h-[116px]"
                                                 on:click=move |_| add_to_cart(p_click.clone())
                                             >
+                                                {p.has_photo.then(||view!{<Picture id=p.id.clone()/>})}
                                                 <div>
                                                     <div class="flex items-center justify-between gap-2">
                                                         <span class="text-[11px] text-slate-500">{p.brand.clone().map(|brand| format!("{brand} · {}", p.sku)).unwrap_or_else(|| p.sku.clone())}</span>
@@ -2418,12 +2422,48 @@ fn CatalogInventoryView() -> impl IntoView {
     let query = RwSignal::new(String::new());
     let adding = RwSignal::new(false);
     let low_only = RwSignal::new(false);
+    use newsystem_pos_shared_types::{ProductAction::*, ProductChange};
+    let inactive = RwSignal::new(None::<Vec<ProductDto>>);
+    let toggle = move |_| {
+        if inactive.get_untracked().is_some() {
+            inactive.set(None);
+            return;
+        }
+        let Some(auth) = state.auth.get_untracked() else {
+            return;
+        };
+        busy.set(true);
+        spawn_local(async move {
+            match api::inactive_products(&auth.token).await {
+                Ok(cat) => inactive.set(Some(cat.products)),
+                Err(e) => state.notify(e.display_message(), true),
+            }
+            busy.set(false);
+        });
+    };
+    let save = move |req: ProductChange| {
+        let Some(auth) = state.auth.get_untracked() else {
+            return;
+        };
+        busy.set(true);
+        spawn_local(async move {
+            match api::change_product(&auth.token, &req).await {
+                Ok(_) => {
+                    inactive.set(None);
+                    state.notify("Perubahan produk tersimpan", false);
+                    refresh_cloud_views(state, auth);
+                }
+                Err(e) => state.notify(e.display_message(), true),
+            }
+            busy.set(false);
+        });
+    };
     let visible = Memo::new(move |_| {
         let q = query.get().trim().to_lowercase();
         let low = low_only.get();
-        state
-            .products
+        inactive
             .get()
+            .unwrap_or_else(|| state.products.get())
             .into_iter()
             .filter(|p| {
                 (!low || !p.is_service && p.stock_milli <= p.min_stock_milli)
@@ -2431,13 +2471,22 @@ fn CatalogInventoryView() -> impl IntoView {
             })
             .collect::<Vec<_>>()
     });
+    let photo = RwSignal::new(None::<String>);
     let on_create = move |ev: web_sys::SubmitEvent| {
         ev.prevent_default();
         let Some(auth) = state.auth.get_untracked() else {
             return;
         };
+        if busy.get_untracked() {
+            return;
+        }
+        let Some(jpeg) = photo.get_untracked() else {
+            state.notify("Pilih foto produk terlebih dahulu.", true);
+            return;
+        };
         busy.set(true);
         let req = CreateProductRequest {
+            photo_jpeg: Some(jpeg),
             is_service: service.get_untracked(),
             idempotency_key: new_uuid_v7(),
             sku: if sku.get_untracked().trim().is_empty() {
@@ -2473,6 +2522,8 @@ fn CatalogInventoryView() -> impl IntoView {
             busy.set(false);
             match res {
                 Ok(created) => {
+                    photo.set(None);
+                    inactive.set(None);
                     adding.set(false);
                     query.set(String::new());
                     low_only.set(false);
@@ -2506,6 +2557,27 @@ fn CatalogInventoryView() -> impl IntoView {
                     </button>
                     <h2 class="font-bold hidden sm:block">"Tambah produk"</h2>
                     <form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" on:submit=on_create>
+                        <div class="photo-entry">
+                            {move ||photo.get().map(|data|view!{<img alt="Pratinjau produk" src=format!("data:image/jpeg;base64,{data}")/>})}
+                            <div><strong>"Foto produk (wajib)"</strong>
+                                <p class="text-xs">"JPG, PNG atau WebP hingga 16 MB"</p>
+                                <label class="photo-choice">{move ||if photo.with(Option::is_some){"Ganti foto"}else{"Pilih foto"}}
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled=move ||busy.get() on:change=move |ev|{
+                                        let Some(file)=catalog_bulk::files(&ev).and_then(|l|l.item(0)) else{return};
+                                        event_target::<web_sys::HtmlInputElement>(&ev).set_value("");
+                                        busy.set(true);
+                                        photo.set(None);
+                                        spawn_local(async move{
+                                            match menu::compress(file).await{
+                                                Ok(data)=>{let _=photo.try_set(Some(data));},
+                                                Err(_)=>state.notify("Foto tidak terbaca. Pilih foto lain hingga 16 MB.",true)
+                                            }
+                                            let _=busy.try_set(false);
+                                        });
+                                    }/>
+                                </label>
+                            </div>
+                        </div>
                         <label class="grid gap-1 text-xs">"Jenis"<select class="rounded-xl border p-2" data-testid="product-kind" on:change=move |ev|service.set(event_target_value(&ev)=="service")>
                             <option value="goods" selected=move ||!service.get()>"Barang / menu"</option>
                             <option value="service" selected=move ||service.get()>"Jasa tanpa stok"</option>
@@ -2585,7 +2657,7 @@ fn CatalogInventoryView() -> impl IntoView {
                         <button
                             type="submit"
                             data-testid="btn-create-product"
-                            disabled=move || busy.get()
+                            disabled=move || busy.get() || photo.with(Option::is_none)
                             class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                         >
                             {move || if busy.get() { "Menyimpan..." } else { "+ Simpan Produk" }}
@@ -2596,10 +2668,12 @@ fn CatalogInventoryView() -> impl IntoView {
 
             <section class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
                 <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-slate-900">"Daftar produk"</h3>
-                    <span class="text-xs text-slate-500 tabular-nums">{move || format!("{} SKU", state.products.get().len())}</span>
+                    <h3 class="text-sm font-bold text-slate-900">{move || if inactive.get().is_some() {"Produk nonaktif"}else{"Daftar produk"}}</h3>
+                    {can_write.then(||view!{<button class="rounded-xl border px-3 py-2" disabled=move ||busy.get() on:click=toggle>{move || if inactive.get().is_some() {"Lihat aktif"}else{"Lihat nonaktif"}}</button>})}
+                    <span class="text-xs text-slate-500 tabular-nums">{move || format!("{} SKU", visible.get().len())}</span>
                 </div>
                 <div class="flex flex-wrap gap-3 px-5 py-3 items-center text-sm">
+                    <MenuBook/>
                     <input type="search" class="min-w-0 flex-1 border rounded-xl px-3 py-2" placeholder="Cari nama, SKU, merek atau barcode" aria-label="Cari produk" prop:value=move || query.get() on:input=move |ev| query.set(event_target_value(&ev)) />
                     <button class="rounded-xl border px-3 py-2" aria-pressed=move || low_only.get().to_string()
                         on:click=move |_| low_only.update(|v| *v = !*v)>
@@ -2607,7 +2681,7 @@ fn CatalogInventoryView() -> impl IntoView {
                     </button>
                 </div>
                 <Show when=move || visible.get().is_empty()>
-                    <p class="text-sm text-slate-600 px-5 pb-5">{move || if state.products.get().is_empty() { "Belum ada produk di katalog." } else { "Tidak ada produk yang cocok dengan pencarian dan filter." }}</p>
+                    <p class="text-sm text-slate-600 px-5 pb-5">{move || if inactive.get().is_none() && state.products.get().is_empty() { "Belum ada produk di katalog." } else { "Tidak ada produk yang cocok dengan pencarian dan filter." }}</p>
                 </Show>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
@@ -2619,13 +2693,13 @@ fn CatalogInventoryView() -> impl IntoView {
                                 <th class="px-4 py-2.5 text-right">"HPP"</th>
                                 <th class="px-4 py-2.5 text-right">"Margin"</th>
                                 <th class="px-4 py-2.5 text-right">"Stok"</th>
-                                {can_write.then(|| view! { <th class="px-4 py-2.5 text-right">"Aksi Stok"</th> })}
+                                {can_write.then(|| view! { <th class="px-4 py-2.5 text-right">"Kelola"</th> })}
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <For
                                 each=move || visible.get()
-                                key=|p| format!("{}-{}", p.id, p.stock_milli)
+                                key=|p| format!("{}-{}-{}", p.id, p.stock_milli,p.version)
                                 children=move |p| {
                                     let pid = p.id.clone();
                                     let margin = p.price_idr - p.cost_idr;
@@ -2636,6 +2710,7 @@ fn CatalogInventoryView() -> impl IntoView {
                                                 {p.item_code.clone().map(|code| view! { <span class="block">{code}</span> })}
                                             </td>
                                             <td class="px-4 py-2.5 font-medium text-slate-900">
+                                                {p.has_photo.then(||view!{<Picture id=p.id.clone()/>})}
                                                 {p.name.clone()}
                                                 <span class="block text-xs font-normal text-slate-600">
                                                     {[p.brand.clone().unwrap_or_default(), p.category.clone()].into_iter()
@@ -2648,35 +2723,67 @@ fn CatalogInventoryView() -> impl IntoView {
                                             <td class="px-4 py-2.5 text-right tabular-nums font-semibold">
                                                 {if p.is_service {"Jasa".to_string()}else{format!("{} {}", QuantityMilli(p.stock_milli).format_display(), p.unit)}}
                                             </td>
-                                            {(can_write && !p.is_service).then(|| {
-                                                let pid_plus = pid.clone();
+                                            {can_write.then(|| {
+                                                let title=p.name.clone();
+                                                let deletion= format!("Hapus {} dari katalog? Riwayat transaksi tetap tersimpan. Produk tidak bisa diaktifkan kembali dan SKU tetap terpakai.",title);
+                                                let request=move |action|save(ProductChange{id:pid.clone(),version:p.version,action});
+                                                let rename=request.clone();
+                                                let upload=request.clone();
+                                                let remove=request.clone();
+                                                let switch=request.clone();
+                                                let stock_id=p.id.clone();
+                                                let adjust=move |incoming:bool|{
+                                                    let Some(auth)=state.auth.get_untracked() else{return};
+                                                    let reason=if incoming {"Stok masuk manual"}else{"Stok keluar manual"};
+                                                    let Some(raw)=web_sys::window().and_then(|w|w.prompt_with_message(reason).ok().flatten()) else{return};
+                                                    let Some(qty)=orders::quantity(&raw.replace(',',".")).filter(|q|*q>0) else{state.notify("Periksa jumlah stok",true);return};
+                                                    let req=StockAdjustmentRequest{idempotency_key:new_uuid_v7(),product_id:stock_id.clone(),delta_milli:if incoming {qty}else{-qty},reason:reason.into(),unit_cost_idr:None};
+                                                    busy.set(true);
+                                                    spawn_local(async move{
+                                                        match api::adjust_stock(&auth.token,&req).await{
+                                                            Ok(_)=>{state.notify(format!("{} · {}",reason,QuantityMilli(qty).format_display()),false);refresh_cloud_views(state,auth);}
+                                                            Err(e)=>state.notify(e.display_message(),true),
+                                                        }
+                                                        busy.set(false);
+                                                    });
+                                                };
+                                                let add=adjust.clone();
                                                 view! {
-                                                    <td class="px-4 py-2.5 text-right">
-                                                        <button
-                                                            type="button"
-                                                            class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50"
-                                                            on:click=move |_| {
-                                                                let Some(auth) = state.auth.get_untracked() else { return; };
-                                                                let Some(raw)=web_sys::window().and_then(|w|w.prompt_with_message("Jumlah stok masuk").ok().flatten()) else{return;};
-                                                                let Some(qty)=orders::quantity(&raw.replace(',',".")) else{state.notify("Periksa jumlah stok",true);return;};
-                                                                let req = StockAdjustmentRequest {
-                                                                    idempotency_key: new_uuid_v7(),
-                                                                    product_id: pid_plus.clone(),
-                                                                    delta_milli: qty,
-                                                                    reason: "Stok masuk manual".into(),
-                                                                    unit_cost_idr: None,
-                                                                };
-                                                                spawn_local(async move {
-                                                                    match api::adjust_stock(&auth.token, &req).await {
-                                                                        Ok(_) => {
-                                                                            state.notify("Stok bertambah +5 via buku mutasi", false);
-                                                                            refresh_cloud_views(state, auth);
-                                                                        }
-                                                                        Err(e) => state.notify(e.display_message(), true),
+                                                    <td class="product-actions px-4 py-2.5">
+                                                      <fieldset disabled=move ||busy.get()>
+                                                        <label class="photo-choice">
+                                                            {if p.has_photo {"Ganti foto"}else{"Tambah foto"}}
+                                                            <input type="file" accept="image/jpeg,image/png,image/webp" on:change=move |ev|{
+                                                                let input=event_target::<web_sys::HtmlInputElement>(&ev);
+                                                                let Some(file)=input.files().and_then(|f|f.item(0)) else{return};
+                                                                input.set_value("");
+                                                                busy.set(true);
+                                                                let send=upload.clone();
+                                                                spawn_local(async move{
+                                                                    match menu::compress(file).await{
+                                                                        Ok(data)=>send(Photo(Some(data))),
+                                                                        Err(_)=>{busy.set(false);state.notify("Pilih foto JPG, PNG atau WebP hingga 16 MB yang bisa dibuka.",true);}
                                                                     }
                                                                 });
+                                                            }/>
+                                                        </label>
+                                                        {p.has_photo.then(||view!{<button on:click=move |_|{
+                                                            if web_sys::window().is_some_and(|w|w.confirm_with_message("Hapus foto produk ini?").unwrap_or(false)){remove(Photo(None));}
+                                                        }>"Hapus foto"</button>})}
+                                                        {(!p.is_service && p.active).then(||view!{
+                                                            <button on:click=move |_|add(true)>"+ Stok"</button>
+                                                            <button on:click=move |_|adjust(false)>"− Stok"</button>
+                                                        })}
+                                                        <button on:click=move |_|{
+                                                            if let Some(n)=web_sys::window().and_then(|w|w.prompt_with_message_and_default("Nama produk",&title).ok().flatten()){
+                                                                if n.trim()!=title {rename(Rename(n));}
                                                             }
-                                                        >"+ Stok"</button>
+                                                        }>"Ubah nama"</button>
+                                                        <button on:click=move |_|switch(if p.active {Deactivate}else{Activate})>{if p.active {"Nonaktifkan"}else{"Aktifkan"}}</button>
+                                                        <button class="text-red-700" on:click=move |_|{
+                                                            if web_sys::window().is_some_and(|w|w.confirm_with_message(&deletion).unwrap_or(false)){request(Delete);}
+                                                        }>"Hapus"</button>
+                                                      </fieldset>
                                                     </td>
                                                 }
                                             })}

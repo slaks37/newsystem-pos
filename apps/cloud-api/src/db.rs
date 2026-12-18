@@ -225,6 +225,8 @@ struct SessionCheckRow {
 
 #[derive(Deserialize)]
 struct ProductDbRow {
+    #[serde(default)]
+    has_photo: i64,
     is_service: i64,
     id: String,
     merchant_id: String,
@@ -248,6 +250,7 @@ struct ProductDbRow {
 impl From<ProductDbRow> for ProductDto {
     fn from(r: ProductDbRow) -> Self {
         Self {
+            has_photo: r.has_photo == 1,
             id: r.id,
             merchant_id: r.merchant_id,
             outlet_id: r.outlet_id,
@@ -814,6 +817,71 @@ pub async fn list_catalog(
     db: &D1Database,
     claims: &SessionClaims,
 ) -> Result<CatalogResponse, ApiFailure> {
+    catalog_by_status(db, claims, true).await
+}
+
+fn validate_photo(data: &str) -> Result<(), ApiFailure> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    if data.len() > 96000
+        || !STANDARD
+            .decode(data)
+            .is_ok_and(|b| b.starts_with(&[255, 216, 255]) && b.ends_with(&[255, 217]))
+    {
+        return Err(ApiFailure::bad_request(
+            "Foto JPEG tidak valid atau terlalu besar",
+        ));
+    }
+    Ok(())
+}
+
+pub async fn change_product(
+    db: &D1Database,
+    claims: &SessionClaims,
+    change: newsystem_pos_shared_types::ProductChange,
+) -> Result<(), ApiFailure> {
+    use newsystem_pos_shared_types::ProductAction::*;
+    let (action, value) = match change.action {
+        Photo(None) => ("photo", String::new()),
+        Photo(Some(data)) => {
+            validate_photo(&data)?;
+            ("photo", data)
+        }
+        Rename(n) if (1..=150).contains(&n.trim().chars().count()) => {
+            ("rename", n.trim().to_owned())
+        }
+        Rename(_) => return Err(ApiFailure::bad_request("Nama harus 1–150 karakter")),
+        Activate => ("activate", String::new()),
+        Deactivate => ("deactivate", String::new()),
+        Delete => ("delete", String::new()),
+    };
+    db.prepare(
+        "UPDATE products SET name=CASE WHEN ?5='rename' THEN ?6 ELSE name END,
+        photo_jpeg=CASE WHEN ?5='photo' THEN NULLIF(?6,'') WHEN ?5='delete' THEN NULL ELSE photo_jpeg END,
+        active=CASE WHEN ?5 IN ('rename','photo') THEN active WHEN ?5='activate' THEN 1 ELSE 0 END,
+        deleted_at=CASE WHEN ?5='delete' THEN ?7 END, updated_at=?7,version=version+1
+        WHERE merchant_id=?1 AND outlet_id=?2 AND id=?3 AND version=?4 AND deleted_at IS NULL
+        RETURNING id",
+    )
+    .bind(&[
+        d1_str(&claims.merchant_id),
+        d1_str(&claims.outlet_id),
+        d1_str(&change.id),
+        d1_i64(change.version)?,
+        d1_str(action),
+        d1_str(&value),
+        d1_str(&Utc::now().to_rfc3339()),
+    ])?
+    .first::<IdRow>(None)
+    .await?
+    .ok_or_else(|| ApiFailure::conflict("Produk berubah. Muat ulang katalog."))?;
+    Ok(())
+}
+
+pub async fn catalog_by_status(
+    db: &D1Database,
+    claims: &SessionClaims,
+    active: bool,
+) -> Result<CatalogResponse, ApiFailure> {
     let seq = db
         .prepare(
             "SELECT last_seq FROM outlet_sync_state WHERE outlet_id = ?1 AND merchant_id = ?2 LIMIT 1",
@@ -828,14 +896,14 @@ pub async fn list_catalog(
         .prepare(
             "SELECT p.id, p.is_service, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                     p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
-                    p.min_stock_milli, p.active, p.version, p.updated_at \
+                    p.min_stock_milli, p.active, p.version, p.updated_at, (p.photo_jpeg IS NOT NULL) AS has_photo \
              FROM products p \
              LEFT JOIN inventory_balances b \
                ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \
-             WHERE p.merchant_id = ?1 AND p.outlet_id = ?2 AND p.active = 1 \
+             WHERE p.merchant_id = ?1 AND p.outlet_id = ?2 AND p.active = ?3 AND p.deleted_at IS NULL \
              ORDER BY p.name ASC",
         )
-        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id)])?
+        .bind(&[d1_str(&claims.merchant_id), d1_str(&claims.outlet_id),d1_i64(active as i64)?])?
         .all()
         .await?
         .results::<ProductDbRow>()?;
@@ -911,6 +979,9 @@ pub async fn create_product(
     req: CreateProductRequest,
 ) -> Result<(ProductDto, Option<SyncEventEnvelope>, bool), ApiFailure> {
     validate_create_product(&req)?;
+    if let Some(photo) = &req.photo_jpeg {
+        validate_photo(photo)?;
+    }
     if req.is_service
         && (req.cost_idr != 0 || req.opening_stock_milli != 0 || req.min_stock_milli != 0)
     {
@@ -967,6 +1038,7 @@ pub async fn create_product(
         let next_seq = last_seq + 1;
 
         let dto = ProductDto {
+            has_photo: req.photo_jpeg.is_some(),
             is_service: req.is_service,
             id: product_id.clone(),
             merchant_id: claims.merchant_id.clone(),
@@ -1026,8 +1098,8 @@ pub async fn create_product(
         );
         stmts.push(
             db.prepare(
-                "INSERT INTO products (id, merchant_id, outlet_id, sku, barcode, name, category, unit, price_idr, cost_idr, min_stock_milli, active, version, created_at, updated_at, brand, item_code, is_service) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, 1, ?12, ?12, ?13, ?14, ?15)",
+                "INSERT INTO products (id, merchant_id, outlet_id, sku, barcode, name, category, unit, price_idr, cost_idr, min_stock_milli, active, version, created_at, updated_at, brand, item_code, is_service, photo_jpeg) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, 1, ?12, ?12, ?13, ?14, ?15, ?16)",
             )
             .bind(&[
                 d1_str(&dto.id),
@@ -1045,6 +1117,7 @@ pub async fn create_product(
                 d1_opt_str(dto.brand.as_deref()),
                 d1_opt_str(dto.item_code.as_deref()),
                 d1_i64(i64::from(dto.is_service))?,
+                d1_opt_str(req.photo_jpeg.as_deref()),
             ])?,
         );
         stmts.push(
@@ -1232,7 +1305,7 @@ pub async fn adjust_stock(
             .prepare(
                 "SELECT p.id, p.is_service, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                         p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
-                        p.min_stock_milli, p.active, p.version, p.updated_at \
+                        p.min_stock_milli, p.active, p.version, p.updated_at, (p.photo_jpeg IS NOT NULL) AS has_photo \
                  FROM products p \
                  LEFT JOIN inventory_balances b \
                    ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \
@@ -1611,7 +1684,7 @@ pub async fn push_cash_sale(
             .prepare(
                 "SELECT p.id, p.is_service, p.merchant_id, p.outlet_id, p.sku, p.barcode, p.name, p.category, p.brand, p.item_code, p.unit, \
                         p.price_idr, p.cost_idr, COALESCE(b.quantity_milli, 0) AS stock_milli, \
-                        p.min_stock_milli, p.active, p.version, p.updated_at \
+                        p.min_stock_milli, p.active, p.version, p.updated_at, (p.photo_jpeg IS NOT NULL) AS has_photo \
                  FROM products p \
                  LEFT JOIN inventory_balances b \
                    ON b.merchant_id = p.merchant_id AND b.outlet_id = p.outlet_id AND b.product_id = p.id \

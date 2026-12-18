@@ -241,3 +241,28 @@
 .booking-page small {font-weight:800;letter-spacing:.08em;color:#386e46}
 [data-testid="receipt-modal"]>div {max-height:92dvh;overflow-y:auto}
 @media print {[data-testid="receipt-modal"]>div {max-height:none;overflow:visible}}
+
+.product-actions {grid-column:1/-1}
+.product-actions fieldset {display:flex;flex-wrap:wrap;gap:6px;min-width:180px}
+.product-actions button {border:1px solid #ddd6c6;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600}
+.product-actions button:disabled {opacity:.5}
+.menu-book {margin:auto;width:min(94vw,820px);max-height:90dvh;padding:18px;border-radius:20px;background:#fffdf6;color:#193e2e;overflow:auto;overflow-wrap:anywhere}
+.menu-book::backdrop {background:#10261ccc}
+.menu-photo {width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:12px;margin-bottom:8px}
+td .menu-photo {max-width:84px}
+.photo-choice {position:relative;display:inline-flex;align-items:center;border:1px solid #ddd6c6;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;overflow:hidden;min-height:44px}
+.photo-choice:focus-within {outline:2px solid #28513c}
+.photo-choice input[type=file] {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.photo-entry {grid-column:1/-1;display:flex;align-items:center;gap:16px;background:#f4f6ed;padding:14px;border-radius:16px}
+.photo-entry img {width:min(40%,180px);aspect-ratio:4/3;object-fit:contain;background:white;border-radius:12px}
+@media(max-width:480px){
+  .photo-entry:has(img) {flex-direction:column;align-items:stretch;gap:10px}
+  .photo-entry img {width:100%;max-height:180px}
+  .photo-entry:has(img) .photo-choice {width:100%;justify-content:center}
+}
+.photo-entry label,.photo-choice {background:white;color:#185239;margin-top:6px}
+.photo-grid {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.photo-card {display:grid;gap:10px;padding:14px;border-radius:16px;background:#f8f8f2;min-width:0;font-size:14px}
+.photo-card img {width:100%;height:190px;object-fit:contain;background:white;border-radius:12px}
+.photo-card input {display:block;width:100%;min-width:0;padding:10px;border:1px solid #bdbab0;border-radius:10px;background:white;font-size:16px}
+.photo-card button {color:#973a29;min-height:44px}

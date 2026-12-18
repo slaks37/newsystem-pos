@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { attachProductPhoto } from '../support/product-photo.mjs';
 /**
  * New System POS Phase 1 Real Browser End-to-End Verification (Device A & Device B in Google Chrome)
  * Proves the complete offline-first Leptos CSR WASM + IndexedDB + Service Worker +
@@ -83,6 +84,7 @@ async function main() {
     await pageA.fill('[data-testid="input-prod-price"]', "25000");
     await pageA.fill('[data-testid="input-prod-cost"]', "10000");
     await pageA.fill('[data-testid="input-prod-stock"]', "10");
+    await attachProductPhoto(pageA);
     await pageA.click('[data-testid="btn-create-product"]');
     const row = pageA.locator("section").filter({ hasText: "Daftar produk" }).locator("tbody tr").filter({ hasText: "KOPI-E2E" });
     await row.first().waitFor();

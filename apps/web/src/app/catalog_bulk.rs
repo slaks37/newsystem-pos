@@ -36,6 +36,31 @@ pub(super) fn files(event: &web_sys::Event) -> Option<FileList> {
     event.target()?.dyn_into::<HtmlInputElement>().ok()?.files()
 }
 
+fn drive_scope(auth: &newsystem_pos_shared_types::AuthContextDto) -> String {
+    serde_json::json!([
+        auth.merchant_id,
+        auth.outlet_id,
+        auth.user_id,
+        auth.device_id
+    ])
+    .to_string()
+}
+
+pub(super) fn reset_drive(app: AppState, switch: bool) {
+    let value = if switch {
+        JsValue::TRUE
+    } else {
+        app.auth
+            .get_untracked()
+            .map(|auth| JsValue::from_str(&drive_scope(&auth)))
+            .unwrap_or(JsValue::FALSE)
+    };
+    let task = browser_task("resetPosDrive", &value);
+    spawn_local(async move {
+        let _ = task.await;
+    });
+}
+
 fn browser_task(
     method: &str,
     value: &JsValue,
@@ -69,19 +94,111 @@ pub(super) async fn scan_photo(photo: File) -> Result<String, String> {
         .ok_or_else(|| "OCR tidak menghasilkan teks".into())
 }
 
-fn names_to_csv(names: impl Iterator<Item = String>) -> String {
-    suggested_csv(names.map(|name| {
-        let stem = name
+#[derive(Clone)]
+struct Draft {
+    key: String,
+    data: std::sync::Arc<String>,
+    name: String,
+    price: String,
+    detected: bool,
+}
+
+fn suggested_name(text: &str) -> Option<String> {
+    text.lines()
+        .filter_map(|line| {
+            let mut label = line.trim_matches(|c: char| !c.is_alphanumeric());
+            let lower = label.to_lowercase();
+            if [
+                "komposisi",
+                "diproduksi",
+                "distributor",
+                "berat bersih",
+                "netto",
+                "bpom",
+                "exp",
+                "halal",
+                "harga",
+                "www.",
+                "kode produksi",
+                "simpan di",
+                "made in",
+                "informasi nilai",
+            ]
+            .iter()
+            .any(|prefix| lower.starts_with(prefix))
+            {
+                return None;
+            }
+            if let Some((name, amount)) = label.rsplit_once(char::is_whitespace) {
+                if rupiah(amount).is_some_and(|n| n >= 1000) {
+                    label = name.trim_end_matches("Rp").trim();
+                }
+            }
+            let letters = label.chars().filter(|c| c.is_alphabetic()).count();
+            (letters >= 3 && label.len() <= 100 && label.split_whitespace().count() <= 9)
+                .then(|| label.to_owned())
+        })
+        .next()
+}
+
+type Photos = RwSignal<Vec<Draft>>;
+async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<String>) {
+    let total = items.len();
+    let mut failed = 0;
+    for (i, item) in items.into_iter().enumerate() {
+        if status
+            .try_set(format!("Membaca foto {} dari {total}…", i + 1))
+            .is_some()
+        {
+            return;
+        }
+        let file = if let Some(load) = item.dyn_ref::<js_sys::Function>() {
+            let Ok(promise) = load.call0(&JsValue::UNDEFINED) else {
+                failed += 1;
+                continue;
+            };
+            JsFuture::from(js_sys::Promise::resolve(&promise))
+                .await
+                .ok()
+                .and_then(|v| v.dyn_into::<File>().ok())
+        } else {
+            item.dyn_into::<File>().ok()
+        };
+        let Some(file) = file else {
+            failed += 1;
+            continue;
+        };
+        let Ok(data) = super::menu::compress(file.clone()).await else {
+            failed += 1;
+            continue;
+        };
+        let filename = file.name();
+        let fallback = filename
             .rsplit_once('.')
-            .filter(|(_, ext)| {
-                matches!(
-                    ext.to_ascii_lowercase().as_str(),
-                    "jpg" | "jpeg" | "png" | "webp"
-                )
+            .map_or(filename.as_str(), |(stem, _)| stem)
+            .replace('_', " ");
+        let name = scan_photo(file)
+            .await
+            .ok()
+            .and_then(|text| suggested_name(&text));
+        let detected = name.is_some();
+        photos.try_update(|rows| {
+            rows.push(Draft {
+                key: new_uuid_v7(),
+                data: data.into(),
+                name: name.unwrap_or(fallback),
+                price: String::new(),
+                detected,
             })
-            .map_or(name.as_str(), |(stem, _)| stem);
-        (stem.replace(['_', '–'], " "), None)
-    }))
+        });
+    }
+    let _ = status.try_set(if failed > 0 {
+        format!("{failed} foto gagal dibaca. Coba lagi dengan JPG, PNG atau WebP hingga 16 MB.")
+    } else if total > 0 {
+        "Periksa nama setiap produk dan isi harga jual.".into()
+    } else {
+        String::new()
+    });
 }
 
 pub(super) fn rupiah(raw: &str) -> Option<i64> {
@@ -179,6 +296,7 @@ fn parse(content: &str, default_unit: &str) -> Result<Vec<CreateProductRequest>,
         }
         let optional = |value: String| (!value.is_empty()).then_some(value);
         rows.push(CreateProductRequest {
+            photo_jpeg: None,
             is_service: false,
             idempotency_key: new_uuid_v7(),
             sku: row.sku,
@@ -206,12 +324,118 @@ pub(super) fn CatalogBulk() -> impl IntoView {
     let csv = RwSignal::new(HEADERS.to_owned());
     let drafts = RwSignal::new(Vec::<CreateProductRequest>::new());
     let busy = RwSignal::new(false);
+    let photos = Photos::new(Vec::new());
+    let saving = RwSignal::new(false);
     let drive_ready = RwSignal::new(false);
     let status = RwSignal::new(String::new());
 
     view! {
         <details class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             <summary class="cursor-pointer font-bold">"Impor katalog, menu, atau layanan"</summary>
+            <h3 class="font-bold">"1. Pilih foto produk"</h3>
+            <p class="text-sm">"Satu foto untuk satu produk. Pilih hingga 60 foto. Kami akan membaca tulisan di foto untuk menyarankan nama."</p>
+            <label class="photo-choice">"Pilih dari perangkat"
+                <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled=move ||busy.get() on:change=move |event|{
+                    let Some(list)=files(&event) else{return};
+                    let items:Vec<_>=(0..list.length()).filter_map(|i|list.item(i)).map(JsValue::from).collect();
+                    event_target::<HtmlInputElement>(&event).set_value("");
+                    if items.len()+photos.with_untracked(Vec::len)>LIMIT {status.set("Maksimal 60 foto dalam satu kelompok.".into());return;}
+                    busy.set(true);
+                    spawn_local(async move{read_photos(items,photos,status).await;let _=busy.try_set(false);});
+                }/>
+            </label>
+            <p class="text-xs">"Foto Drive yang dipilih akan diunduh ke browser untuk dibaca. Foto dikirim ke katalog setelah Anda menyimpan. " <a class="underline" href="/privacy#privacy-drive" target="_blank">"Privasi Drive"</a></p>
+            <button type="button" class=BUTTON disabled=move || busy.get() on:click=move |_| {
+                busy.set(true);
+                if drive_ready.get_untracked() {
+                    let remaining=LIMIT-photos.with_untracked(Vec::len);
+                    if remaining==0{busy.set(false);status.set("Maksimal 60 foto.".into());return;}
+                    let file_picker = browser_task("pickPosDrivePhotos", &JsValue::from_f64(remaining as f64));
+                    spawn_local(async move {
+                        match file_picker.await {
+                            Ok(value) => {
+                                read_photos(js_sys::Array::from(&value).iter().collect(),photos,status).await;
+                            }
+                            Err(error) => { let _ = status.try_set(error); }
+                        }
+                        let _ = busy.try_set(false);
+                    });
+                } else {
+                    spawn_local(async move {
+                        let Some(auth)=app.auth.get_untracked() else {let _=busy.try_set(false); return};
+                        let scope=drive_scope(&auth);
+                        let message = match browser_task("preparePosDrive", &JsValue::from_str(&scope)).await {
+                            Ok(value) if value.as_bool() == Some(true) => {
+                                let _ = drive_ready.try_set(true);
+                                "Google Drive siap. Buka pemilih untuk melanjutkan.".into()
+                            }
+                            Ok(_) => "Impor langsung belum aktif. Anda bisa memilih foto yang diunduh dari Google Drive.".into(),
+                            Err(error) => error,
+                        };
+                        let _ = status.try_set(message);
+                        let _ = busy.try_set(false);
+                    });
+                }
+            }>{move || if drive_ready.get() { "Pilih foto di Google Drive" } else { "Siapkan Google Drive" }}</button>
+            <Show when=move ||drive_ready.get()>
+                <p class="text-xs">"Browser ini mengingat akun Drive sampai Anda keluar dari POS atau mengganti akun."</p>
+                <button type="button" class=BUTTON disabled=move ||busy.get() on:click=move |_|{
+                    reset_drive(app,true);
+                    status.set("Pilihan akun dihapus. Tekan Pilih foto di Google Drive untuk memilih akun lain.".into());
+                }>"Ganti akun Google Drive"</button>
+            </Show>
+            <p role="status" class="text-sm">{move ||status.get()}</p>
+            <Show when=move ||photos.with(|rows|!rows.is_empty())>
+                <h3 class="font-bold">"2. Periksa nama dan isi harga"</h3>
+                <p class="text-sm">"SKU dibuat otomatis. Stok awal 0. Tambahkan stok setelah produk disimpan."</p>
+                <div class="photo-grid">
+                    <For each=move ||photos.get() key=|row|row.key.clone() children=move |row|{
+                        let key=row.key;
+                        let nk=key.clone();
+                        let pk=key.clone();
+                        view!{
+                            <div class="photo-card">
+                                <img src=format!("data:image/jpeg;base64,{}",row.data) alt="Pratinjau foto produk"/>
+                                <small>{if row.detected{"Saran dari tulisan di foto"}else{"Nama dari file · periksa kembali"}}</small>
+                                <label>"Nama produk"<input required maxlength="100" value=row.name disabled=move ||saving.get() on:input=move |e|photos.update(|rows|if let Some(r)=rows.iter_mut().find(|r|r.key==nk){r.name=event_target_value(&e);})/></label>
+                                <label>"Harga jual (Rp)"<input required inputmode="numeric" placeholder="Contoh 25.000" disabled=move ||saving.get() on:input=move |e|photos.update(|rows|if let Some(r)=rows.iter_mut().find(|r|r.key==pk){r.price=event_target_value(&e);})/></label>
+                                <button type="button" disabled=move ||busy.get() on:click=move |_|photos.update(|rows|rows.retain(|r|r.key!=key))>"Keluarkan foto"</button>
+                            </div>
+                        }
+                    }/>
+                </div>
+                <button class="rounded-xl bg-teal-700 text-white px-4 py-3 disabled:opacity-50" disabled=move ||busy.get() on:click=move |_|{
+                    let Some(auth)=app.auth.get_untracked() else{return};
+                    let mut requests=Vec::new();
+                    for (i,r) in photos.get_untracked().into_iter().enumerate(){
+                        let Some(price)=rupiah(&r.price).filter(|p|(1..=1_000_000_000_000).contains(p) && !r.name.trim().is_empty()) else{
+                            status.set(format!("Periksa nama dan harga jual foto ke-{}.",i+1));return
+                        };
+                        requests.push(CreateProductRequest{
+                            sku:format!("NS-{}",&r.key[24..]),idempotency_key:r.key,name:r.name.trim().into(),price_idr:price,
+                            photo_jpeg:Some((*r.data).clone()),is_service:false,category:"Utama".into(),
+                            unit:auth.sector.profile().default_unit.into(),brand:None,barcode:None,item_code:None,
+                            cost_idr:0,opening_stock_milli:0,min_stock_milli:0,
+                        });
+                    }
+                    busy.set(true);saving.set(true);
+                    spawn_local(async move{
+                        let mut saved=0;
+                        for req in requests{
+                            let _=status.try_set(format!("Menyimpan {}…",req.name));
+                            if let Err(e)=api::create_product(&auth.token,&req).await{
+                                let _=status.try_set(format!("{saved} tersimpan. {} gagal disimpan. {}",req.name,e.display_message()));break
+                            }
+                            saved+=1;
+                            if photos.try_update(|rows|rows.retain(|r|r.key!=req.idempotency_key)).is_none(){break}
+                            let _=status.try_set(format!("{saved} produk dan foto tersimpan."));
+                        }
+                        let _=busy.try_set(false);let _=saving.try_set(false);
+                        refresh_cloud_views(app,auth);
+                    });
+                }>{move ||photos.with(|rows|format!("Simpan {} produk",rows.len()))}</button>
+            </Show>
+            <details class="space-y-3"><summary class="cursor-pointer">"Pilihan lain · Impor CSV atau pindai daftar harga"</summary>
             <p class="text-sm text-slate-700">"Gunakan CSV atau baca foto di perangkat. Periksa SKU, nama dan harga sebelum menyimpan. Stok awal dicatat melalui penerimaan atau penyesuaian stok."</p>
             <label class="grid gap-1 text-sm">"Berkas CSV"
                 <input type="file" accept=".csv,text/csv" disabled=move || busy.get() on:change=move |event| {
@@ -249,52 +473,6 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                     });
                 } />
             </label>
-            <label class="grid gap-1 text-sm">"Foto barang berdasarkan nama file"
-                <span class="text-xs text-slate-600">"Pilih foto dari perangkat, termasuk foto yang sudah diunduh dari Google Drive. Isi harga pada tiap baris."</span>
-                <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled=move || busy.get() on:change=move |event| {
-                    let Some(list) = files(&event) else { return };
-                    if list.length() as usize > LIMIT { status.set(format!("Pilih maksimal {LIMIT} foto.")); return; }
-                    csv.set(names_to_csv((0..list.length()).filter_map(|index| list.get(index)).map(|file| file.name())));
-                    drafts.set(Vec::new());
-                    status.set("Lengkapi harga tiap barang sebelum pratinjau.".into());
-                } />
-            </label>
-            <div class="grid gap-2 text-sm">
-                <p class="text-slate-700">"Pilih hingga 60 foto dari Google Drive. Nama file menjadi draf nama produk. Periksa nama, SKU, dan harga sebelum menyimpan." <a class="underline text-teal-800" href="/privacy#privacy-drive" target="_blank" rel="noopener">"Penggunaan data Drive"</a></p>
-            </div>
-            <button type="button" class=BUTTON disabled=move || busy.get() on:click=move |_| {
-                busy.set(true);
-                if drive_ready.get_untracked() {
-                    let file_picker = browser_task("pickPosDriveNames", &JsValue::from_f64(LIMIT as f64));
-                    spawn_local(async move {
-                        match file_picker.await {
-                            Ok(value) => {
-                                let names = js_sys::Array::from(&value);
-                                if names.length() > 0 {
-                                    let _ = csv.try_set(names_to_csv(names.iter().filter_map(|value| value.as_string())));
-                                    let _ = drafts.try_set(Vec::new());
-                                    let _ = status.try_set("Lengkapi harga tiap foto pilihan dari Google Drive.".into());
-                                }
-                            }
-                            Err(error) => { let _ = status.try_set(error); }
-                        }
-                        let _ = busy.try_set(false);
-                    });
-                } else {
-                    spawn_local(async move {
-                        let message = match browser_task("preparePosDrive", &JsValue::UNDEFINED).await {
-                            Ok(value) if value.as_bool() == Some(true) => {
-                                let _ = drive_ready.try_set(true);
-                                "Google Drive siap. Buka pemilih untuk melanjutkan.".into()
-                            }
-                            Ok(_) => "Impor langsung belum aktif. Anda bisa memilih foto yang diunduh dari Google Drive.".into(),
-                            Err(error) => error,
-                        };
-                        let _ = status.try_set(message);
-                        let _ = busy.try_set(false);
-                    });
-                }
-            }>{move || if drive_ready.get() { "Pilih foto di Google Drive" } else { "Siapkan Google Drive" }}</button>
             <label class="grid gap-1 text-sm">"Data CSV"
                 <textarea class="w-full rounded-lg border border-slate-300 p-2 font-mono text-sm" rows="6" maxlength="96000"
                     disabled=move || busy.get() prop:value=move || csv.get()
@@ -338,7 +516,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                     });
                 }>"Simpan katalog"</button>
             </Show>
-            <p role="status" class="text-sm">{move || status.get()}</p>
+            </details>
         </details>
     }
 }
