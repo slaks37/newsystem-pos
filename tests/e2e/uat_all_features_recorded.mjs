@@ -192,6 +192,7 @@ try {
 
   // 5. Cashier Shift Open & Cash Movements
   await runStep(page, 5, 'Shift Kasir (Buka Shift, Setor & Tarik Laci)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-shifts').click();
     await page.getByTestId('shift-opening-cash').fill('200000');
     await page.getByTestId('shift-open').click();
@@ -209,6 +210,7 @@ try {
 
   // 6. Suppliers
   await runStep(page, 6, 'Pemasok (Tambah, Sunting, Arsip & Aktifkan Kembali)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-suppliers').click();
     await page.getByLabel('Kode pemasok', { exact: true }).fill('SUP-KOPI');
     await page.getByLabel('Nama pemasok', { exact: true }).fill('PT Roastery Nusantara');
@@ -247,6 +249,7 @@ try {
 
   // 8. Supplier Payables (Partial Bank Payment + Audited Reversal)
   await runStep(page, 8, 'Utang Pemasok (Bayar Transfer Parsial & Jurnal Pembalik)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-supplier-payables').click();
     await page.getByRole('button', { name: /SJ-UAT-001/ }).click();
     const due = page.getByTestId('payable-outstanding');
@@ -263,6 +266,7 @@ try {
 
   // 9. Stocktake (Atomic Inventory Count & Adjustment)
   await runStep(page, 9, 'Stok Opname (Hitung Fisik & Penyesuaian Atomik)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-stocktake').click();
     await page.getByLabel(/KOPI-UAT · Kopi Susu/).check();
     await page.getByLabel('Catatan opname').fill('Opname mingguan UAT');
@@ -380,6 +384,7 @@ try {
 
   // 14. Operating Expenses + Reversal
   await runStep(page, 14, 'Biaya Operasional (Catat Beban & Jurnal Pembalik)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-expenses').click();
     await page.getByLabel('Deskripsi', { exact: true }).fill('Listrik Outlet Bulan Ini');
     await page.getByLabel('Nominal (Rp)', { exact: true }).fill('50000');
@@ -405,6 +410,7 @@ try {
 
   // 16. Growth (Level Up / Naik Kelas)
   await runStep(page, 16, 'Level Up / Growth (Skor, Progresi & Target Omzet)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-growth').click();
     await page.getByTestId('growth-first-sale').waitFor();
     const due = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
@@ -417,12 +423,14 @@ try {
 
   // 17. Partnership
   await runStep(page, 17, 'Kemitraan (Portal Kesiapan & Pengajuan Usaha)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-partnership').click();
     await page.getByRole('heading', { name: /Pengajuan/i }).first().waitFor();
   }, '17-partnership.png');
 
   // 18. Devices & Team (Add Outlet + Pair Cashier Staff)
   await runStep(page, 18, 'Perangkat & Tim (Tambah Outlet Baru & Pasangkan Kasir)', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-devices').click();
     await page.getByLabel('Nama outlet baru').fill('Cabang Kemang UAT');
     await page.getByLabel('Alamat (opsional)').fill('Jl. Kemang Raya No. 8');
@@ -432,12 +440,15 @@ try {
 
   // 19. Training, Connect AI & Close Cashier Shift + Verify UUIDs across all APIs
   await runStep(page, 19, 'Pelatihan, Hubungkan AI, Tutup Shift & Verifikasi Semua UUID', async () => {
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-training').click();
     await page.getByTestId('team-training').waitFor();
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-connect-ai').click();
     await page.getByText('/mcp', { exact: false }).first().waitFor();
 
     // Close open cashier shift
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-shifts').click();
     const expectedText = await page.getByTestId('shift-expected').textContent();
     const expectedNum = expectedText.replace(/[^\d]/g, '');

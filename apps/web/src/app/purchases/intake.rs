@@ -14,35 +14,52 @@ use crate::app::catalog_bulk::{files, rupiah, scan_photo};
 
 const CODES: &str = "/api/v1/inventory/supplier-product-codes";
 
-fn receipt_line(line: &str) -> Option<(&str, &str, i64)> {
-    let mut tokens = line
+fn receipt_line(line: &str) -> Option<(String, &str, i64)> {
+    let tokens: Vec<_> = line
         .split_whitespace()
-        .filter(|token| !token.eq_ignore_ascii_case("rp"));
-    let code = tokens.next()?;
-    let tail: Vec<_> = tokens.collect();
-    if code.len() > 80
-        || matches!(
-            code.to_ascii_lowercase().as_str(),
-            "total" | "subtotal" | "diskon" | "pajak" | "kembali"
-        )
-    {
+        .filter(|t| !t.eq_ignore_ascii_case("rp"))
+        .collect();
+    if matches!(
+        tokens.first()?.to_ascii_lowercase().as_str(),
+        "total" | "subtotal" | "diskon" | "pajak" | "kembali" | "tunai" | "bayar"
+    ) {
         return None;
     }
-    let (quantity, price, line_total) = match tail.as_slice() {
-        [quantity, price] => (*quantity, *price, None),
-        [.., quantity, "x" | "X" | "×", price] => (*quantity, *price, None),
-        [.., quantity, "x" | "X" | "×", price, total] => (*quantity, *price, Some(*total)),
-        [.., quantity, price, total] => (*quantity, *price, Some(*total)),
-        _ => return None,
-    };
-    let qty = QuantityMilli(parse_stocktake_quantity(quantity)?);
-    let unit_price = rupiah(price)?;
-    if let Some(total) = line_total {
-        if qty.line_total(MoneyIdr(unit_price)).ok()? != MoneyIdr(rupiah(total)?) {
+    for total in [true, false] {
+        let n = tokens.len();
+        if n < 3 + usize::from(total) {
+            continue;
+        }
+        let price_index = n - 1 - usize::from(total);
+        let Some(price) = rupiah(tokens[price_index]).filter(|v| *v <= MAX_PURCHASE_UNIT_COST_IDR)
+        else {
+            continue;
+        };
+        let mut q = price_index - 1;
+        if matches!(
+            tokens[q].to_ascii_lowercase().as_str(),
+            "x" | "×" | "pcs" | "unit" | "kg" | "sak" | "dus" | "botol"
+        ) {
+            q -= 1;
+        }
+        if q == 0 {
+            continue;
+        }
+        let Some(qty) = parse_stocktake_quantity(tokens[q]).filter(|v| *v > 0) else {
+            continue;
+        };
+        if total
+            && QuantityMilli(qty).line_total(MoneyIdr(price)).ok()
+                != rupiah(tokens[n - 1]).map(MoneyIdr)
+        {
             return None;
         }
+        let name = tokens[..q].join(" ");
+        if name.len() <= 150 && tokens[0].len() <= 80 {
+            return Some((name, tokens[q], price));
+        }
     }
-    (unit_price <= MAX_PURCHASE_UNIT_COST_IDR).then_some((code, quantity, unit_price))
+    None
 }
 
 #[component]
@@ -56,14 +73,15 @@ pub(super) fn ReceiptCapture(
     let raw = RwSignal::new(String::new());
     let status = RwSignal::new(String::new());
     view! {
-        <details class="space-y-2 rounded-lg border border-slate-200 p-3">
-            <summary class="cursor-pointer text-sm font-semibold">"Baca foto nota pemasok"</summary>
-            <p class="text-sm text-slate-700">"Pilih pemasok dulu. Hasil foto akan mengisi ulang draf. Periksa tiap kode, jumlah, dan harga satuan sebelum menerima stok. Contoh baris pada nota adalah PIPA-12 2 x 35.000."</p>
+        <section class="space-y-2 rounded-lg border border-teal-200 bg-teal-50 p-3">
+            <strong class="text-sm">"Foto nota kulakan"</strong>
+            <p class="text-sm text-slate-700">"Foto nota mengganti isi draf. Contoh baris yang bisa dibaca “Beras Premium 2 x 35.000”."</p>
             <label class="grid gap-1 text-sm">"Foto nota"
                 <input type="file" accept="image/jpeg,image/png,image/webp"
                     disabled=move || supplier.with(|id| id.is_empty()) || reading.get()
                     on:change=move |event| {
                         let Some(photo) = files(&event).and_then(|list| list.get(0)) else { return };
+                        event_target::<web_sys::HtmlInputElement>(&event).set_value("");
                         let Some(auth) = app.auth.get_untracked() else { return };
                         let supplier_id = supplier.get_untracked();
                         reading.set(true);
@@ -76,7 +94,7 @@ pub(super) fn ReceiptCapture(
                                 if !(1..=MAX_PURCHASE_LINES).contains(&lines.len()) {
                                     return Err("Periksa teks hasil OCR dan isi barang secara manual. Satu draf memuat hingga 20 baris.".into());
                                 }
-                                let codes = lines.iter().map(|(code,_,_)| (*code).to_owned()).collect();
+                                let codes = lines.iter().map(|(code,_,_)| code.split_whitespace().next().unwrap_or_default().to_owned()).collect();
                                 let matches: Vec<PurchaseCodeMatch> = api::send_json("POST", &format!("{CODES}/match"), Some(&auth.token),
                                     Some(&MatchPurchaseCodes { supplier_id, codes })).await.map_err(|error| error.display_message())?;
                                 if rows.try_get_untracked().is_none() {
@@ -84,15 +102,25 @@ pub(super) fn ReceiptCapture(
                                 }
                                 let mut needs_selection = 0;
                                 let draft = lines.into_iter().map(|(code, quantity, price)| {
-                                    let mut candidates = matches.iter().filter(|item| item.code == code);
+                                    let key=code.split_whitespace().next().unwrap_or_default();
+                                    let mut candidates = matches.iter().filter(|item| item.code == key);
                                     let first = candidates.next();
-                                    let product = first.filter(|_| candidates.next().is_none());
+                                    let product = app.products.with_untracked(|ps|{
+                                        let mut names=ps.iter().filter(|p|p.active&&!p.is_service&&p.name.split_whitespace().collect::<Vec<_>>().join(" ").eq_ignore_ascii_case(&code));
+                                        let named=names.next();
+                                        if candidates.next().is_some() || names.next().is_some(){return None}
+                                        match(first,named){
+                                          (Some(a),Some(b)) if a.product_id!=b.id=>None,
+                                          (Some(a),_)=>ps.iter().find(|p|p.active&&!p.is_service&&p.id==a.product_id).map(|p|p.id.clone()),
+                                          (_,b)=>b.map(|p|p.id.clone())
+                                        }
+                                    });
                                     let mut draft = DraftLine::new();
                                     draft.source_code = Some(code.to_owned());
                                     draft.quantity.set(quantity.to_owned());
                                     draft.cost.set(price.to_string());
                                     if let Some(product) = product {
-                                        draft.product_id.set(product.product_id.clone());
+                                        draft.product_id.set(product);
                                     } else {
                                         needs_selection += 1;
                                     }
@@ -115,7 +143,7 @@ pub(super) fn ReceiptCapture(
                     <pre class="max-h-40 overflow-auto whitespace-pre-wrap break-words">{move || raw.get()}</pre>
                 </details>
             </Show>
-        </details>
+        </section>
     }
 }
 

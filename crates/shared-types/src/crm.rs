@@ -73,3 +73,38 @@ pub struct CustomerMembership {
 pub struct LookupMembership {
     pub member_code: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct OutletPromo {
+    pub code: String,
+    pub amount: i64,
+    pub minimum: i64,
+    pub first_product: Option<String>,
+    pub second_product: Option<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContactLog {
+    pub id: String,
+    pub message: String,
+    pub follow_up: Option<String>,
+    #[serde(default)]
+    pub recorded_at: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CustomerSale {
+    pub receipt_number: String,
+    pub grand_total_idr: i64,
+    pub accepted_at: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CustomerHistory {
+    pub sales: Vec<CustomerSale>,
+    pub contacts: Vec<ContactLog>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FollowUp {
+    pub customer_id: String,
+    pub name: String,
+    pub follow_up: String,
+    pub message: String,
+}

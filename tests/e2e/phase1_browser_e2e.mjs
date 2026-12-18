@@ -242,6 +242,7 @@ async function main() {
     assert.match(gpText, /Rp45\.000/);
     assert.match(tbText, /SEIMBANG/);
     assert.match(invText, /TERREKONSILIASI/);
+    if (await pageA.locator('.nav-more:not([open])').count()) await pageA.locator('.nav-more > summary').click();
     await pageA.getByTestId('tab-growth').click();
     await pageA.getByTestId('growth-first-sale').waitFor();
     assert.match(await pageA.getByTestId('growth-net-sales').innerText(), /75\.000/);

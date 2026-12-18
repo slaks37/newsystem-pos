@@ -27,6 +27,7 @@ try {
   await page.getByTestId('input-device-name').fill('Chrome Supplier');
   await page.getByTestId('btn-auth-submit').click();
   await page.locator('.desk-toggle').click();
+  if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
   await page.getByTestId('tab-suppliers').click();
   await page.getByLabel('Kode pemasok', { exact: true }).fill('qa-coffee');
   await page.getByLabel('Nama pemasok', { exact: true }).fill('Pemasok Kopi Browser');

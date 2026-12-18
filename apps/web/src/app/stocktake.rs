@@ -1,3 +1,4 @@
+mod incoming;
 use std::collections::BTreeMap;
 
 use leptos::prelude::*;
@@ -262,15 +263,19 @@ pub(super) fn StocktakeView() -> impl IntoView {
                     if let Some(report) = state.selected.get_untracked() { state.show(report.summary.id); }
                 }>"Muat ulang"</button>
             </header>
+            <button class="rounded-xl bg-teal-800 text-white p-3" type="button" on:click=move |_|{
+                app.active_tab.set(super::ActiveTab::Purchases);
+            }>"Barang baru datang? Foto nota kulakan →"</button>
+            <incoming::Incoming app=app />
             <div class="rounded-xl bg-teal-50 p-4 text-sm space-y-2">
                 <strong>"Cocokkan stok sistem dengan barang di rak dan gudang"</strong>
                 <p>"Contoh: sistem mencatat 20 botol, tetapi hanya ada 17. Isi 17 pada hitung fisik. Selisihnya −3 botol."</p>
-                <ol class="list-decimal pl-5 space-y-1">
+                <details><summary class="cursor-pointer">"Cara menghitung stok"</summary><ol class="list-decimal pl-5 space-y-1">
                     <li>"Pilih produk, isi catatan, lalu tekan Ambil saldo awal untuk mencatat stok sistem saat ini."</li>
                     <li>"Hitung barang dan masukkan jumlah sebenarnya. Isi 0 jika habis. Tekan Simpan hitung fisik untuk melihat selisih."</li>
                     <li>"Periksa semua selisih. Stok baru berubah saat Anda menekan Terapkan ke stok."</li>
                 </ol>
-                <p>"Lakukan saat toko sepi dan terhubung ke internet. Jika stok atau biaya berubah selama penghitungan, buat lembar baru dan hitung ulang."</p>
+                <p>"Lakukan saat toko sepi dan terhubung ke internet. Jika stok atau biaya berubah selama penghitungan, buat lembar baru dan hitung ulang."</p></details>
             </div>
             <Show when=move || matches!(app.sync_mode.get(), newsystem_pos_shared_types::SyncOperatingMode::Offline)>
                 <p role="status" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">"Untuk mencatat hasil hitung dan menerapkan penyesuaian, hubungkan perangkat ke cloud."</p>

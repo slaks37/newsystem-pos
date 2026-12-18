@@ -92,7 +92,7 @@ pub(super) fn Orders(
     note: RwSignal<String>,
     busy: RwSignal<bool>,
     cash: RwSignal<String>,
-    discount: RwSignal<i64>,
+    discount: Memo<i64>,
     taxed: RwSignal<bool>,
     member: RwSignal<Option<CustomerMembership>>,
 ) -> impl IntoView {

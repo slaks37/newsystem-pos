@@ -47,6 +47,7 @@ try {
   const register = await browser.newContext({ viewport: { width: 900, height: 820 } });
   const cashier = await login(register, cashierEmail);
   await cashier.locator('.desk-toggle').click();
+  if (await cashier.locator('.nav-more:not([open])').count()) await cashier.locator('.nav-more > summary').click();
   await cashier.getByTestId('tab-shifts').click();
   await cashier.getByTestId('shift-opening-cash').fill('20000');
   await cashier.getByTestId('shift-open').click();
@@ -77,6 +78,7 @@ try {
   await cashier.evaluate(() => window.dispatchEvent(new Event('online')));
   await cashier.getByTestId('outbox-pending-badge').waitFor({ state: 'hidden' });
   await cashier.locator('.desk-toggle').click();
+  if (await cashier.locator('.nav-more:not([open])').count()) await cashier.locator('.nav-more > summary').click();
   await cashier.getByTestId('tab-shifts').click();
   await cashier.locator('[data-testid="shift-expected"]:text-is("Rp30.000")').waitFor();
   await cashier.getByLabel('Kas fisik saat tutup (Rp)').fill('29000');
@@ -86,6 +88,7 @@ try {
 
   const supervisor = await login(await browser.newContext({ viewport: { width: 390, height: 844 } }), ownerEmail);
   await supervisor.locator('.desk-toggle').click();
+  if (await supervisor.locator('.nav-more:not([open])').count()) await supervisor.locator('.nav-more > summary').click();
   await supervisor.getByTestId('tab-shifts').click();
   await supervisor.getByRole('button', { name: /Kasir Shift Browser.*Menunggu persetujuan/ }).click();
   await supervisor.getByLabel('Alasan persetujuan selisih').fill('Kas fisik diverifikasi ulang.');

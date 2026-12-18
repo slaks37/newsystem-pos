@@ -272,3 +272,6 @@ td .menu-photo {max-width:84px}
 .photo-card.menu-item label:first-of-type {grid-column:1/-1}
 .photo-card.menu-item button {text-align:right;align-self:end;font-size:13px}
 .photo-card.menu-item input:placeholder-shown {border-color:#b57726;background:#fffaf0}
+.desk-nav .nav-more {grid-column:1/-1;margin-top:8px;border-top:1px solid #ffffff38}
+.desk-nav .nav-more summary {cursor:pointer;padding:12px;font-weight:700;color:#ffdf67}
+.desk-nav .nav-more button,.desk-nav .nav-more small {display:block;width:100%;margin-left:0}
