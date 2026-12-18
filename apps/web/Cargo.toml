@@ -23,7 +23,7 @@ gloo-net = { version = "0.6.0", features = ["http", "json"] }
 csv = "1.4.0"
 gloo-timers = { version = "0.3.0", features = ["futures"] }
 web-sys = { workspace = true, features = [
-    "Window",
+    "Window", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageBitmap", "HtmlDialogElement",
     "Document",
     "Location",
     "Storage",

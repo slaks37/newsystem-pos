@@ -16,7 +16,7 @@ Pilihan beberapa foto produk menggunakan nama berkas untuk mengisi nama produk. 
 
 ### Google Drive
 
-Di produksi, buka **Impor katalog, menu, atau layanan**, pilih **Siapkan Google Drive**, lalu **Pilih foto di Google Drive**. Pilih beberapa foto. Nama file mengisi nama produk di pratinjau. Lengkapi harga sebelum menyimpan. Google Picker memakai izin `drive.file` di browser. Worker menerima data katalog yang disimpan oleh pengguna. [Privasi integrasi Google Drive](https://pos.newsystem.space/privacy#privacy-drive)
+Buka **Impor katalog, menu, atau layanan**. Pilih foto dari perangkat atau siapkan Google Drive lalu pilih hingga 60 foto, satu per produk. Browser mengunduh gambar pilihan dengan izin `drive.file`, membaca tulisan secara lokal dan menyarankan nama. Jika tulisan tidak terbaca, periksa nama file yang diusulkan. Periksa setiap gambar dan isi harga sebelum menyimpan. Foto yang diperkecil disimpan bersama produk. Gunakan **Pilihan lain** untuk CSV atau foto daftar harga. [Privasi integrasi Google Drive](https://pos.newsystem.space/privacy#privacy-drive)
 
 Untuk mengaktifkan pemilih langsung, siapkan Google Picker API, OAuth client web, dan browser key pada proyek Google Cloud Standard. Daftarkan origin aplikasi pada OAuth client. Batasi browser key pada origin aplikasi, `https://docs.google.com`, dan Google Picker API. Atur `DRIVE_PICKER_CLIENT_ID`, `DRIVE_PICKER_BROWSER_KEY`, dan `DRIVE_PICKER_PROJECT_NUMBER` sebagai variabel Worker. Nilai tersebut adalah setelan publik untuk browser. [Panduan Google Picker](https://developers.google.com/workspace/drive/picker/guides/web-picker)
 

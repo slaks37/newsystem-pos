@@ -262,6 +262,16 @@ pub(super) fn StocktakeView() -> impl IntoView {
                     if let Some(report) = state.selected.get_untracked() { state.show(report.summary.id); }
                 }>"Muat ulang"</button>
             </header>
+            <div class="rounded-xl bg-teal-50 p-4 text-sm space-y-2">
+                <strong>"Cocokkan stok sistem dengan barang di rak dan gudang"</strong>
+                <p>"Contoh: sistem mencatat 20 botol, tetapi hanya ada 17. Isi 17 pada hitung fisik. Selisihnya −3 botol."</p>
+                <ol class="list-decimal pl-5 space-y-1">
+                    <li>"Pilih produk, isi catatan, lalu tekan Ambil saldo awal untuk mencatat stok sistem saat ini."</li>
+                    <li>"Hitung barang dan masukkan jumlah sebenarnya. Isi 0 jika habis. Tekan Simpan hitung fisik untuk melihat selisih."</li>
+                    <li>"Periksa semua selisih. Stok baru berubah saat Anda menekan Terapkan ke stok."</li>
+                </ol>
+                <p>"Lakukan saat toko sepi dan terhubung ke internet. Jika stok atau biaya berubah selama penghitungan, buat lembar baru dan hitung ulang."</p>
+            </div>
             <Show when=move || matches!(app.sync_mode.get(), newsystem_pos_shared_types::SyncOperatingMode::Offline)>
                 <p role="status" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">"Untuk mencatat hasil hitung dan menerapkan penyesuaian, hubungkan perangkat ke cloud."</p>
             </Show>
@@ -307,7 +317,7 @@ pub(super) fn StocktakeView() -> impl IntoView {
                         </fieldset>
                         <p class="text-xs text-slate-600">{move || format!("{} dari {} produk dipilih", state.selected_products.get().len(), MAX_STOCKTAKE_PRODUCTS)}</p>
                         <label for="stocktake-note" class="block text-sm">"Catatan opname"</label>
-                        <input id="stocktake-note" required maxlength="300" class="w-full rounded-lg border border-slate-300 p-2"
+                        <input id="stocktake-note" placeholder="Misalnya, hitung rak depan sebelum buka" required maxlength="300" class="w-full rounded-lg border border-slate-300 p-2"
                             prop:value=move || note.get() on:input=move |event| note.set(event_target_value(&event)) />
                         <button data-testid="stocktake-start" type="submit"
                             disabled=move || state.busy.get() || state.selected_products.get().is_empty() || matches!(app.sync_mode.get(), newsystem_pos_shared_types::SyncOperatingMode::Offline)
