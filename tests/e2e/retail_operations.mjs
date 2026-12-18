@@ -99,6 +99,23 @@ try {
   await page.getByText('2 baris tersimpan.', { exact: true }).waitFor();
   assert.ok((await catalog()).products.some((product) => product.name === 'NASI GORENG' && product.price_idr === 25000));
 
+  // The primary file picker must route a price list to editable rows automatically.
+  const source = page.getByLabel('Pilih dari perangkat');
+  await source.setInputFiles(await photo('jasa.png', ['CUCI MOTOR 15000','CUCI MOBIL 45000']));
+  const items = page.locator('.menu-item');
+  await items.nth(1).waitFor({timeout:60000});
+  assert.equal(await items.count(),2);
+  assert.equal(await items.first().getByLabel('Harga jual (Rp)').inputValue(),'15000');
+  assert.equal(await page.getByRole('button',{name:'Simpan 2 produk'}).isDisabled(),true);
+  await items.first().getByLabel('Nama produk').fill('Cuci Motor');
+  await items.nth(1).getByLabel('Nama produk').fill('Cuci Mobil');
+  await page.getByText('+ Tambah baris',{exact:true}).click();
+  await items.nth(2).getByText('Hapus baris').click();
+  await page.getByLabel('Saya sudah memeriksa nama, ukuran dan harga.').check();
+  await page.getByRole('button',{name:'Simpan 2 produk'}).click();
+  await page.getByText('2 produk tersimpan.',{exact:true}).waitFor();
+  assert.ok((await catalog()).products.some(p=>p.name==='Cuci Motor' && p.price_idr===15000 && !p.has_photo));
+  console.log('Automatic menu, edit, review and save passed');
   await page.getByLabel('Pilih dari perangkat').setInputFiles(await photo('BGN-001.png',['GAGANG PINTU']));
   await page.getByText('Saran dari tulisan di foto').waitFor({timeout:60000});
   assert.match(await page.locator('.photo-card input').first().inputValue(),/GAGANG PINTU/i);

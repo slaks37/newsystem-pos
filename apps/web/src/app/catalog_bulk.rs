@@ -96,6 +96,7 @@ pub(super) async fn scan_photo(photo: File) -> Result<String, String> {
 
 #[derive(Clone)]
 struct Draft {
+    menu_hint: Option<String>,
     key: String,
     data: std::sync::Arc<String>,
     name: String,
@@ -141,10 +142,32 @@ fn suggested_name(text: &str) -> Option<String> {
         .next()
 }
 
+#[derive(Default, Deserialize)]
+struct Scan {
+    #[serde(default)]
+    rows: Vec<MenuRow>,
+    label: Option<String>,
+}
+#[derive(Deserialize)]
+struct MenuRow {
+    name: String,
+    price: String,
+    raw: String,
+    short: bool,
+}
+
+const MAX_DRAFTS: usize = 300;
 type Photos = RwSignal<Vec<Draft>>;
-async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<String>) {
+async fn scan_photo_label(file: &File) -> Option<String> {
+    browser_task("readPosProductLabel", file)
+        .await
+        .ok()?
+        .as_string()
+}
+async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<String>, single: bool) {
     let total = items.len();
     let mut failed = 0;
+    let mut overflow = false;
     for (i, item) in items.into_iter().enumerate() {
         if status
             .try_set(format!("Membaca foto {} dari {total}…", i + 1))
@@ -177,23 +200,61 @@ async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<Strin
             .rsplit_once('.')
             .map_or(filename.as_str(), |(stem, _)| stem)
             .replace('_', " ");
-        let name = browser_task("readPosProductLabel", &file)
-            .await
-            .ok()
-            .and_then(|value| value.as_string())
-            .and_then(|text| suggested_name(&text));
+        let scan = if single {
+            Scan {
+                label: scan_photo_label(&file).await,
+                rows: vec![],
+            }
+        } else {
+            browser_task("readPosCatalog", &file)
+                .await
+                .ok()
+                .and_then(|v| v.as_string())
+                .and_then(|s| serde_json::from_str::<Scan>(&s).ok())
+                .unwrap_or_default()
+        };
+        let Some(count) = photos.try_with_untracked(Vec::len) else {
+            return;
+        };
+        if count + scan.rows.len().max(1) > MAX_DRAFTS {
+            overflow = true;
+            continue;
+        }
+        if !scan.rows.is_empty() {
+            photos.try_update(|rows| {
+                rows.extend(scan.rows.into_iter().map(|r| Draft {
+                    key: new_uuid_v7(),
+                    data: String::new().into(),
+                    name: r.name,
+                    menu_hint: Some(format!(
+                        "{} · {}{}",
+                        filename,
+                        r.raw,
+                        if r.short { " (ribuan)" } else { "" }
+                    )),
+                    price: r.price,
+                    detected: true,
+                }))
+            });
+            continue;
+        }
+        let name = scan.label.and_then(|text| suggested_name(&text));
         let detected = name.is_some();
         photos.try_update(|rows| {
             rows.push(Draft {
                 key: new_uuid_v7(),
                 data: data.into(),
+                menu_hint: None,
                 name: name.unwrap_or(fallback),
                 price: String::new(),
                 detected,
             })
         });
     }
-    let _ = status.try_set(if failed > 0 {
+    let _ = status.try_set(if overflow {
+        "Ada gambar yang dilewati karena melebihi 300 baris. Impor dalam kelompok lebih kecil."
+            .into()
+    } else if failed > 0 {
         format!("{failed} foto gagal dibaca. Coba lagi dengan JPG, PNG atau WebP hingga 16 MB.")
     } else if total > 0 {
         "Periksa nama setiap produk dan isi harga jual.".into()
@@ -326,6 +387,10 @@ pub(super) fn CatalogBulk() -> impl IntoView {
     let drafts = RwSignal::new(Vec::<CreateProductRequest>::new());
     let busy = RwSignal::new(false);
     let photos = Photos::new(Vec::new());
+    let single = RwSignal::new(false);
+    let reviewed = RwSignal::new(false);
+    let has_menu =
+        Memo::new(move |_| photos.with(|rows| rows.iter().any(|r| r.menu_hint.is_some())));
     let saving = RwSignal::new(false);
     let drive_ready = RwSignal::new(false);
     let status = RwSignal::new(String::new());
@@ -333,29 +398,30 @@ pub(super) fn CatalogBulk() -> impl IntoView {
     view! {
         <details class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             <summary class="cursor-pointer font-bold">"Impor katalog, menu, atau layanan"</summary>
-            <h3 class="font-bold">"1. Pilih foto produk"</h3>
-            <p class="text-sm">"Satu foto untuk satu produk. Pilih hingga 60 foto. Kami akan membaca tulisan di foto untuk menyarankan nama."</p>
+            <h3 class="font-bold">"1. Pilih foto produk atau buku menu"</h3>
+            <p class="text-sm">"Pilih hingga 60 gambar. Daftar nama dan harga akan dipisah otomatis. Foto satu produk tetap mendapat satu kartu."</p>
+            <label class="flex gap-2 text-sm"><input type="checkbox" disabled=move ||busy.get() on:change=move |e|single.set(event_target_checked(&e))/>"Selalu buat satu produk per foto"</label>
             <label class="photo-choice">"Pilih dari perangkat"
                 <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled=move ||busy.get() on:change=move |event|{
                     let Some(list)=files(&event) else{return};
                     let items:Vec<_>=(0..list.length()).filter_map(|i|list.item(i)).map(JsValue::from).collect();
                     event_target::<HtmlInputElement>(&event).set_value("");
-                    if items.len()+photos.with_untracked(Vec::len)>LIMIT {status.set("Maksimal 60 foto dalam satu kelompok.".into());return;}
+                    if items.len()+photos.with_untracked(|rows|rows.iter().filter(|r|r.menu_hint.is_none()).count())>LIMIT {status.set("Maksimal 60 foto dalam satu kelompok.".into());return;}
                     busy.set(true);
-                    spawn_local(async move{read_photos(items,photos,status).await;let _=busy.try_set(false);});
+                    spawn_local(async move{reviewed.set(false);read_photos(items,photos,status,single.get_untracked()).await;let _=busy.try_set(false);});
                 }/>
             </label>
             <p class="text-xs">"Foto Drive yang dipilih akan diunduh ke browser untuk dibaca. Foto dikirim ke katalog setelah Anda menyimpan. " <a class="underline" href="/privacy#privacy-drive" target="_blank">"Privasi Drive"</a></p>
             <button type="button" class=BUTTON disabled=move || busy.get() on:click=move |_| {
                 busy.set(true);
                 if drive_ready.get_untracked() {
-                    let remaining=LIMIT-photos.with_untracked(Vec::len);
+                    let remaining=LIMIT.saturating_sub(photos.with_untracked(|rows|rows.iter().filter(|r|r.menu_hint.is_none()).count()));
                     if remaining==0{busy.set(false);status.set("Maksimal 60 foto.".into());return;}
                     let file_picker = browser_task("pickPosDrivePhotos", &JsValue::from_f64(remaining as f64));
                     spawn_local(async move {
                         match file_picker.await {
                             Ok(value) => {
-                                read_photos(js_sys::Array::from(&value).iter().collect(),photos,status).await;
+                                reviewed.set(false);read_photos(js_sys::Array::from(&value).iter().collect(),photos,status,single.get_untracked()).await;
                             }
                             Err(error) => { let _ = status.try_set(error); }
                         }
@@ -389,32 +455,44 @@ pub(super) fn CatalogBulk() -> impl IntoView {
             <Show when=move ||photos.with(|rows|!rows.is_empty())>
                 <h3 class="font-bold">"2. Periksa nama dan isi harga"</h3>
                 <p class="text-sm">"SKU dibuat otomatis. Stok awal 0. Tambahkan stok setelah produk disimpan."</p>
+                <Show when=move ||has_menu.get()>
+                    <p class="rounded-xl bg-amber-50 p-3 text-sm">"Menu terdeteksi. Periksa ejaan, ukuran, dan harga. Angka di bawah 1.000 dibaca sebagai ribuan rupiah. Isi harga yang kosong. Foto halaman tidak dipakai sebagai foto tiap produk."</p>
+                </Show>
                 <div class="photo-grid">
                     <For each=move ||photos.get() key=|row|row.key.clone() children=move |row|{
                         let key=row.key;
                         let nk=key.clone();
                         let pk=key.clone();
                         view!{
-                            <div class="photo-card">
+                            <div class="photo-card" class:menu-item=row.menu_hint.is_some()>
+                                {if let Some(hint)=row.menu_hint.clone() {view!{<small>{hint}</small>}.into_any()}else{view!{
                                 <img src=format!("data:image/jpeg;base64,{}",row.data) alt="Pratinjau foto produk"/>
-                                <small>{if row.detected{"Saran dari tulisan di foto"}else{"Nama dari file · periksa kembali"}}</small>
+                                <small>{if row.detected{"Saran dari tulisan di foto"}else{"Nama dari file · periksa kembali"}}</small>}.into_any()}}
                                 <label>"Nama produk"<input required maxlength="100" value=row.name disabled=move ||saving.get() on:input=move |e|photos.update(|rows|if let Some(r)=rows.iter_mut().find(|r|r.key==nk){r.name=event_target_value(&e);})/></label>
-                                <label>"Harga jual (Rp)"<input required inputmode="numeric" placeholder="Contoh 25.000" disabled=move ||saving.get() on:input=move |e|photos.update(|rows|if let Some(r)=rows.iter_mut().find(|r|r.key==pk){r.price=event_target_value(&e);})/></label>
-                                <button type="button" disabled=move ||busy.get() on:click=move |_|photos.update(|rows|rows.retain(|r|r.key!=key))>"Keluarkan foto"</button>
+                                <label>"Harga jual (Rp)"<input required inputmode="numeric" value=row.price placeholder="Contoh 25.000" disabled=move ||saving.get() on:input=move |e|photos.update(|rows|if let Some(r)=rows.iter_mut().find(|r|r.key==pk){r.price=event_target_value(&e);})/></label>
+                                <button type="button" disabled=move ||busy.get() on:click=move |_|photos.update(|rows|rows.retain(|r|r.key!=key))>{if row.data.is_empty(){"Hapus baris"}else{"Keluarkan foto"}}</button>
                             </div>
                         }
                     }/>
                 </div>
-                <button class="rounded-xl bg-teal-700 text-white px-4 py-3 disabled:opacity-50" disabled=move ||busy.get() on:click=move |_|{
+                <Show when=move ||has_menu.get()>
+                    <button class=BUTTON disabled=move ||busy.get() ||(photos.with(Vec::len)>=MAX_DRAFTS) on:click=move |_|{
+                        reviewed.set(false);
+                        photos.update(|rows|rows.push(Draft{key:new_uuid_v7(),name:String::new(),price:String::new(),detected:false,data:String::new().into(),menu_hint:Some("Tambahan manual".into())}));
+                    }>"+ Tambah baris"</button>
+                    <label class="flex gap-2 text-sm"><input type="checkbox" prop:checked=move ||reviewed.get() on:change=move |e|reviewed.set(event_target_checked(&e))/>"Saya sudah memeriksa nama, ukuran dan harga."</label>
+                    <p class="text-sm" role="alert">{move ||status.get()}</p>
+                </Show>
+                <button class="rounded-xl bg-teal-700 text-white px-4 py-3 disabled:opacity-50" disabled=move ||busy.get() ||(has_menu.get() && !reviewed.get()) on:click=move |_|{
                     let Some(auth)=app.auth.get_untracked() else{return};
                     let mut requests=Vec::new();
                     for (i,r) in photos.get_untracked().into_iter().enumerate(){
                         let Some(price)=rupiah(&r.price).filter(|p|(1..=1_000_000_000_000).contains(p) && !r.name.trim().is_empty()) else{
-                            status.set(format!("Periksa nama dan harga jual foto ke-{}.",i+1));return
+                            status.set(format!("Periksa nama dan harga jual baris ke-{}.",i+1));return
                         };
                         requests.push(CreateProductRequest{
                             sku:format!("NS-{}",&r.key[24..]),idempotency_key:r.key,name:r.name.trim().into(),price_idr:price,
-                            photo_jpeg:Some((*r.data).clone()),is_service:false,category:"Utama".into(),
+                            photo_jpeg:(!r.data.is_empty()).then(||(*r.data).clone()),is_service:false,category:"Utama".into(),
                             unit:auth.sector.profile().default_unit.into(),brand:None,barcode:None,item_code:None,
                             cost_idr:0,opening_stock_milli:0,min_stock_milli:0,
                         });
@@ -429,7 +507,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                             }
                             saved+=1;
                             if photos.try_update(|rows|rows.retain(|r|r.key!=req.idempotency_key)).is_none(){break}
-                            let _=status.try_set(format!("{saved} produk dan foto tersimpan."));
+                            let _=status.try_set(if req.photo_jpeg.is_some(){format!("{saved} produk dan foto tersimpan.")}else{format!("{saved} produk tersimpan.")});
                         }
                         let _=busy.try_set(false);let _=saving.try_set(false);
                         refresh_cloud_views(app,auth);
