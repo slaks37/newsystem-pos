@@ -284,6 +284,7 @@ export async function verifyGrowthAndPartnership({
     await page.getByTestId('growth-score-value').filter({hasText: '100/100'}).waitFor();
     await page.locator('.desk-toggle').click();
     await page.getByTestId('tab-customers').click();
+    await page.getByText('Analisis pelanggan kembali', {exact: true}).click();
     await page.getByRole('heading', {name: 'Pertumbuhan pelanggan', exact: true}).first().waitFor();
     await page.getByText('3 anggota dari 3 kontak', {exact: false}).waitFor();
     await page.locator('.desk-toggle').click();
