@@ -34,8 +34,25 @@ try {
     const [load]=await window.pickPosDrivePhotos(60);
     const file=await load();
     if(file.name!=='BGN-007.png')throw new Error('Wrong file');
-    return window.readPosImage(file);
+    return window.readPosProductLabel(file);
   });
   assert.match(text,/KUNCI PAGAR/);
   console.log(text.trim());
+  const labels = await page.evaluate(async()=>{
+    const results=[];
+    for (const dark of [false,true]) {
+      const canvas=document.createElement('canvas');
+      canvas.width=900; canvas.height=900;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='white'; ctx.fillRect(0,0,900,900);
+      ctx.fillStyle=dark?'#112756':'#c19973'; ctx.fillRect(100,130,520,370);
+      ctx.fillStyle=dark?'white':'black';ctx.font='bold 44px Arial';
+      ctx.fillText('KOPI',130,220); ctx.fillText('SUSU',130,274);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+      results.push(await window.readPosProductLabel(new File([blob],'test.png',{type:'image/png'})));
+    }
+    return results;
+  });
+  console.log(labels);
+  for (const label of labels) assert.match(label,/KOPI SUSU/i);
 } finally {await browser.close();}
