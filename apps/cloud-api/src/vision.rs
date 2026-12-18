@@ -8,9 +8,12 @@ use worker::{
 };
 
 fn unavailable() -> ApiFailure {
+    failure("VISION_UNAVAILABLE")
+}
+fn failure(code: &'static str) -> ApiFailure {
     ApiFailure {
         status: 503,
-        code: "VISION_UNAVAILABLE",
+        code,
         message: "AI Vision belum bisa membaca foto ini.".into(),
     }
 }
@@ -80,6 +83,8 @@ pub async fn scan(req: &mut Request, env: &Env, c: &SessionClaims) -> Result<Res
     {"role":"user","content":[{"type":"text","text":task},{"type":"image_url","image_url":{"url":format!("data:image/jpeg;base64,{}",input.jpeg)}}]}]
     });
     let headers = Headers::new();
+    headers.set("User-Agent", "NewSystemPOS/1.0")?;
+    headers.set("Accept", "application/json")?;
     headers.set("Content-Type", "application/json")?;
     headers
         .set("Authorization", &format!("Bearer {}", key.trim()))
@@ -100,17 +105,29 @@ pub async fn scan(req: &mut Request, env: &Env, c: &SessionClaims) -> Result<Res
     let mut response = Fetch::Request(request)
         .send_with_signal(&signal)
         .await
-        .map_err(|_| unavailable())?;
+        .map_err(|_| failure("VISION_CONNECTION"))?;
     if response.status_code() != 200 {
-        return Err(unavailable());
+        return Err(failure(match response.status_code() {
+            401 => "VISION_PROVIDER_AUTH",
+            402 => "VISION_FREE_LIMIT",
+            403 => "VISION_PROVIDER_DENIED",
+            429 => "VISION_PROVIDER_LIMIT",
+            400 | 422 => "VISION_PROVIDER_INPUT",
+            300..=399 => "VISION_PROVIDER_REDIRECT",
+            _ => "VISION_PROVIDER_ERROR",
+        }));
     }
-    let result: Value = response.json().await.map_err(|_| unavailable())?;
+    let result: Value = response
+        .json()
+        .await
+        .map_err(|_| failure("VISION_INVALID_RESPONSE"))?;
     if result["choices"][0]["finish_reason"] == "length" {
-        return Err(unavailable());
+        return Err(failure("VISION_TRUNCATED"));
     }
     let content = result["choices"][0]["message"]["content"]
         .as_str()
-        .ok_or_else(unavailable)?;
-    let parsed = VisionResult::parse(input.task, content).ok_or_else(unavailable)?;
+        .ok_or_else(|| failure("VISION_EMPTY"))?;
+    let parsed =
+        VisionResult::parse(input.task, content).ok_or_else(|| failure("VISION_FORMAT"))?;
     Ok(json_response(200, &parsed)?)
 }
