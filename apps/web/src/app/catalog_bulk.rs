@@ -177,9 +177,10 @@ async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<Strin
             .rsplit_once('.')
             .map_or(filename.as_str(), |(stem, _)| stem)
             .replace('_', " ");
-        let name = scan_photo(file)
+        let name = browser_task("readPosProductLabel", &file)
             .await
             .ok()
+            .and_then(|value| value.as_string())
             .and_then(|text| suggested_name(&text));
         let detected = name.is_some();
         photos.try_update(|rows| {
