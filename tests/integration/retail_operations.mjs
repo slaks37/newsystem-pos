@@ -39,6 +39,11 @@ const cashier = (await api(201, '/api/v1/auth/devices/pair', owner, {
   role: 'cashier', name: 'Kasir', email: `cashier-${randomUUID()}@newsystem-pos.test`,
   password: `QA-${randomUUID()}!a`, device_name: 'Kasir fixture',
 })).token;
+const visionPath = '/api/v1/vision';
+const sample = { task:'catalog', jpeg:'/9j/2Q==' };
+await api(403, visionPath, cashier, sample);
+await api(400, visionPath, owner, { ...sample, jpeg:'invalid' });
+await api(400, visionPath, owner, { ...sample, url:'https://example.invalid' });
 const productRoute = '/api/v1/catalog/products';
 const createProduct = (token, sku, brand, item_code, barcode, status = 201) => api(status, productRoute, token, {
   idempotency_key: randomUUID(), sku, name: 'Semen 50 kg', brand, item_code, barcode, category: 'Semen',

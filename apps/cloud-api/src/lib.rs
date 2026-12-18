@@ -33,6 +33,7 @@ mod rotating_keys;
 mod sharding;
 mod stocktake;
 mod suppliers;
+mod vision;
 mod webhooks;
 
 pub use coordinator::OutletCoordinator;
@@ -1042,6 +1043,12 @@ async fn handle_api_request(
         return growth::handle(req, &db, &claims, path, method).await;
     }
 
+    if path == "/api/v1/vision" && method == &Method::Post {
+        if integration_token.is_some() {
+            return Err(ApiFailure::forbidden("Gunakan sesi staf untuk AI Vision"));
+        }
+        return vision::scan(req, env, &claims).await;
+    }
     if path == "/api/v1/operations" {
         if integration_token.is_some() {
             return Err(ApiFailure::forbidden("Gunakan sesi pemilik"));

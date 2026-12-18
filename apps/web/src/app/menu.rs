@@ -3,6 +3,13 @@ use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;
 
 pub(super) async fn compress(file: web_sys::File) -> Result<String, JsValue> {
+    resize(file, 480., 96000).await
+}
+pub(super) async fn resize(
+    file: web_sys::File,
+    edge: f64,
+    limit: usize,
+) -> Result<String, JsValue> {
     let win = web_sys::window().unwrap();
     if file.size() > 16_000_000.
         || !matches!(
@@ -20,7 +27,7 @@ pub(super) async fn compress(file: web_sys::File) -> Result<String, JsValue> {
         .unwrap()
         .create_element("canvas")?
         .dyn_into()?;
-    let scale = (480.0 / bitmap.width().max(bitmap.height()) as f64).min(1.0);
+    let scale = (edge / bitmap.width().max(bitmap.height()) as f64).min(1.0);
     canvas.set_width((bitmap.width() as f64 * scale).round() as u32);
     canvas.set_height((bitmap.height() as f64 * scale).round() as u32);
     let ctx: web_sys::CanvasRenderingContext2d =
@@ -40,7 +47,7 @@ pub(super) async fn compress(file: web_sys::File) -> Result<String, JsValue> {
             .to_data_url_with_type_and_encoder_options("image/jpeg", &JsValue::from_f64(quality))?;
         if let Some(data) = url
             .strip_prefix("data:image/jpeg;base64,")
-            .filter(|s| s.len() <= 96000)
+            .filter(|s| s.len() <= limit)
         {
             return Ok(data.into());
         }

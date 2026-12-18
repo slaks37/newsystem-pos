@@ -6,8 +6,10 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 use web_sys::{File, FileList, HtmlInputElement};
 
+use super::vision;
 use super::{browser_is_online, refresh_cloud_views, AppState};
 use crate::api;
+use newsystem_pos_shared_types::VisionTask;
 
 const BUTTON: &str = "min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold disabled:opacity-50";
 const HEADERS: &str = "sku,nama,harga,kategori,merek,kode_barang,barcode,satuan,hpp";
@@ -104,7 +106,7 @@ struct Draft {
     detected: bool,
 }
 
-fn suggested_name(text: &str) -> Option<String> {
+pub(super) fn suggested_name(text: &str) -> Option<String> {
     text.lines()
         .filter_map(|line| {
             let mut label = line.trim_matches(|c: char| !c.is_alphanumeric());
@@ -164,10 +166,19 @@ async fn scan_photo_label(file: &File) -> Option<String> {
         .ok()?
         .as_string()
 }
-async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<String>, single: bool) {
+async fn read_photos(
+    items: Vec<JsValue>,
+    photos: Photos,
+    status: RwSignal<String>,
+    single: bool,
+    app: AppState,
+    enabled: bool,
+) {
     let total = items.len();
     let mut failed = 0;
     let mut overflow = false;
+    let mut via_ai = 0;
+    let mut available = enabled;
     for (i, item) in items.into_iter().enumerate() {
         if status
             .try_set(format!("Membaca foto {} dari {total}…", i + 1))
@@ -200,7 +211,50 @@ async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<Strin
             .rsplit_once('.')
             .map_or(filename.as_str(), |(stem, _)| stem)
             .replace('_', " ");
-        let scan = if single {
+        let result = if available {
+            vision::scan(
+                app,
+                &file,
+                if single {
+                    VisionTask::Product
+                } else {
+                    VisionTask::Catalog
+                },
+            )
+            .await
+        } else {
+            None
+        };
+        let ai = result.is_some();
+        if ai {
+            via_ai += 1;
+        } else {
+            available = false;
+        }
+        let mut direct = None;
+        let scan = if let Some(result) = result {
+            if result.menu {
+                Scan {
+                    label: None,
+                    rows: result
+                        .items
+                        .into_iter()
+                        .map(|r| {
+                            let price = r.price.map(|n| n.to_string()).unwrap_or_default();
+                            MenuRow {
+                                name: r.name,
+                                raw: format!("Agnes · {price}"),
+                                price,
+                                short: false,
+                            }
+                        })
+                        .collect(),
+                }
+            } else {
+                direct = result.items.into_iter().next().map(|r| r.name);
+                Scan::default()
+            }
+        } else if single {
             Scan {
                 label: scan_photo_label(&file).await,
                 rows: vec![],
@@ -238,7 +292,7 @@ async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<Strin
             });
             continue;
         }
-        let name = scan.label.and_then(|text| suggested_name(&text));
+        let name = direct.or_else(|| scan.label.and_then(|text| suggested_name(&text)));
         let detected = name.is_some();
         photos.try_update(|rows| {
             rows.push(Draft {
@@ -256,6 +310,8 @@ async fn read_photos(items: Vec<JsValue>, photos: Photos, status: RwSignal<Strin
             .into()
     } else if failed > 0 {
         format!("{failed} foto gagal dibaca. Coba lagi dengan JPG, PNG atau WebP hingga 16 MB.")
+    } else if enabled && total>0{
+        format!("Agnes membaca {via_ai} dari {total} foto. Sisanya diproses di perangkat. Periksa hasil sebelum menyimpan.")
     } else if total > 0 {
         "Periksa nama setiap produk dan isi harga jual.".into()
     } else {
@@ -388,6 +444,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
     let busy = RwSignal::new(false);
     let photos = Photos::new(Vec::new());
     let single = RwSignal::new(false);
+    let enabled = RwSignal::new(false);
     let reviewed = RwSignal::new(false);
     let has_menu =
         Memo::new(move |_| photos.with(|rows| rows.iter().any(|r| r.menu_hint.is_some())));
@@ -401,6 +458,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
             <h3 class="font-bold">"1. Pilih foto produk atau buku menu"</h3>
             <p class="text-sm">"Pilih hingga 60 gambar. Daftar nama dan harga akan dipisah otomatis. Foto satu produk tetap mendapat satu kartu."</p>
             <label class="flex gap-2 text-sm"><input type="checkbox" disabled=move ||busy.get() on:change=move |e|single.set(event_target_checked(&e))/>"Selalu buat satu produk per foto"</label>
+            <vision::VisionChoice enabled=enabled busy=busy />
             <label class="photo-choice">"Pilih dari perangkat"
                 <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled=move ||busy.get() on:change=move |event|{
                     let Some(list)=files(&event) else{return};
@@ -408,7 +466,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                     event_target::<HtmlInputElement>(&event).set_value("");
                     if items.len()+photos.with_untracked(|rows|rows.iter().filter(|r|r.menu_hint.is_none()).count())>LIMIT {status.set("Maksimal 60 foto dalam satu kelompok.".into());return;}
                     busy.set(true);
-                    spawn_local(async move{reviewed.set(false);read_photos(items,photos,status,single.get_untracked()).await;let _=busy.try_set(false);});
+                    spawn_local(async move{reviewed.set(false);read_photos(items,photos,status,single.get_untracked(),app,enabled.get_untracked()).await;let _=busy.try_set(false);});
                 }/>
             </label>
             <p class="text-xs">"Foto Drive yang dipilih akan diunduh ke browser untuk dibaca. Foto dikirim ke katalog setelah Anda menyimpan. " <a class="underline" href="/privacy#privacy-drive" target="_blank">"Privasi Drive"</a></p>
@@ -421,7 +479,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                     spawn_local(async move {
                         match file_picker.await {
                             Ok(value) => {
-                                reviewed.set(false);read_photos(js_sys::Array::from(&value).iter().collect(),photos,status,single.get_untracked()).await;
+                                reviewed.set(false);read_photos(js_sys::Array::from(&value).iter().collect(),photos,status,single.get_untracked(),app,enabled.get_untracked()).await;
                             }
                             Err(error) => { let _ = status.try_set(error); }
                         }
@@ -456,7 +514,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                 <h3 class="font-bold">"2. Periksa nama dan isi harga"</h3>
                 <p class="text-sm">"SKU dibuat otomatis. Stok awal 0. Tambahkan stok setelah produk disimpan."</p>
                 <Show when=move ||has_menu.get()>
-                    <p class="rounded-xl bg-amber-50 p-3 text-sm">"Menu terdeteksi. Periksa ejaan, ukuran, dan harga. Angka di bawah 1.000 dibaca sebagai ribuan rupiah. Isi harga yang kosong. Foto halaman tidak dipakai sebagai foto tiap produk."</p>
+                    <p class="rounded-xl bg-amber-50 p-3 text-sm">"Menu terdeteksi. Periksa ejaan, ukuran, dan harga. Periksa angka singkat seperti 25 yang bisa berarti Rp25.000. Isi harga yang kosong. Foto halaman tidak dipakai sebagai foto tiap produk."</p>
                 </Show>
                 <div class="photo-grid">
                     <For each=move ||photos.get() key=|row|row.key.clone() children=move |row|{
@@ -467,7 +525,7 @@ pub(super) fn CatalogBulk() -> impl IntoView {
                             <div class="photo-card" class:menu-item=row.menu_hint.is_some()>
                                 {if let Some(hint)=row.menu_hint.clone() {view!{<small>{hint}</small>}.into_any()}else{view!{
                                 <img src=format!("data:image/jpeg;base64,{}",row.data) alt="Pratinjau foto produk"/>
-                                <small>{if row.detected{"Saran dari tulisan di foto"}else{"Nama dari file · periksa kembali"}}</small>}.into_any()}}
+                                <small>{if row.detected{"Saran dari foto · periksa nama"}else{"Nama dari file · periksa kembali"}}</small>}.into_any()}}
                                 <label>"Nama produk"<input required maxlength="100" value=row.name disabled=move ||saving.get() on:input=move |e|photos.update(|rows|if let Some(r)=rows.iter_mut().find(|r|r.key==nk){r.name=event_target_value(&e);})/></label>
                                 <label>"Harga jual (Rp)"<input required inputmode="numeric" value=row.price placeholder="Contoh 25.000" disabled=move ||saving.get() on:input=move |e|photos.update(|rows|if let Some(r)=rows.iter_mut().find(|r|r.key==pk){r.price=event_target_value(&e);})/></label>
                                 <button type="button" disabled=move ||busy.get() on:click=move |_|photos.update(|rows|rows.retain(|r|r.key!=key))>{if row.data.is_empty(){"Hapus baris"}else{"Keluarkan foto"}}</button>
@@ -534,8 +592,17 @@ pub(super) fn CatalogBulk() -> impl IntoView {
             <label class="grid gap-1 text-sm">"Foto daftar menu, produk, atau layanan"
                 <input type="file" accept="image/jpeg,image/png,image/webp" disabled=move || busy.get() on:change=move |event| {
                     let Some(photo) = files(&event).and_then(|list| list.get(0)) else { return };
-                    busy.set(true); status.set("Membaca foto di perangkat…".into());
+                    busy.set(true); status.set("Membaca foto…".into());
                     spawn_local(async move {
+                        if enabled.get_untracked(){
+                            if let Some(v)=vision::scan(app,&photo,VisionTask::Catalog).await.filter(|v|v.menu && v.items.len()<=LIMIT){
+                                if busy.try_set(false).is_some(){return}
+                                csv.set(suggested_csv(v.items.into_iter().map(|r|(r.name,r.price))));
+                                drafts.set(Vec::new());
+                                status.set("Hasil Agnes siap diperiksa. Lengkapi harga yang kosong.".into());
+                                return
+                            }
+                        }
                         match scan_photo(photo).await {
                             Ok(text) => {
                                 let prepared = catalog_from_photo(&text);

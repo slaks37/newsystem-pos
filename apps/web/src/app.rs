@@ -24,6 +24,7 @@ mod shifts;
 mod stocktake;
 mod suppliers;
 mod training;
+mod vision;
 use expenses::ExpensesView;
 use growth::GrowthView;
 use held_carts::{HeldCarts, HeldCartsView};
@@ -2483,6 +2484,7 @@ fn CatalogInventoryView() -> impl IntoView {
             .collect::<Vec<_>>()
     });
     let photo = RwSignal::new(None::<String>);
+    let manual_vision = RwSignal::new(false);
     let on_create = move |ev: web_sys::SubmitEvent| {
         ev.prevent_default();
         let Some(auth) = state.auth.get_untracked() else {
@@ -2572,6 +2574,7 @@ fn CatalogInventoryView() -> impl IntoView {
                             {move ||photo.get().map(|data|view!{<img alt="Pratinjau produk" src=format!("data:image/jpeg;base64,{data}")/>})}
                             <div><strong>"Foto produk (wajib)"</strong>
                                 <p class="text-xs">"JPG, PNG atau WebP hingga 16 MB"</p>
+                                <vision::VisionChoice enabled=manual_vision busy=busy />
                                 <label class="photo-choice">{move ||if photo.with(Option::is_some){"Ganti foto"}else{"Pilih foto"}}
                                     <input type="file" accept="image/jpeg,image/png,image/webp" disabled=move ||busy.get() on:change=move |ev|{
                                         let Some(file)=catalog_bulk::files(&ev).and_then(|l|l.item(0)) else{return};
@@ -2579,8 +2582,25 @@ fn CatalogInventoryView() -> impl IntoView {
                                         busy.set(true);
                                         photo.set(None);
                                         spawn_local(async move{
-                                            match menu::compress(file).await{
-                                                Ok(data)=>{let _=photo.try_set(Some(data));},
+                                            match menu::compress(file.clone()).await{
+                                                Ok(data)=>{
+                                                    if photo.try_set(Some(data)).is_some(){return}
+                                                    if manual_vision.get_untracked() {
+                                                        let result=vision::scan(state,&file,newsystem_pos_shared_types::VisionTask::Product).await;
+                                                        if let Some(true)=name.try_with_untracked(|v|v.trim().is_empty()){
+                                                            if let Some(row)=result.and_then(|v|v.items.into_iter().next()){
+                                                                name.set(row.name);
+                                                                state.notify("Periksa saran nama dari Agnes.",false);
+                                                            }else{
+                                                                let text=catalog_bulk::scan_photo(file).await.unwrap_or_default();
+                                                                if name.try_with_untracked(|v|v.trim().is_empty())==Some(true){
+                                                                    name.set(catalog_bulk::suggested_name(&text).unwrap_or_default());
+                                                                    state.notify("Agnes tidak tersedia. Periksa nama dari pembacaan lokal.",false);
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
                                                 Err(_)=>state.notify("Foto tidak terbaca. Pilih foto lain hingga 16 MB.",true)
                                             }
                                             let _=busy.try_set(false);

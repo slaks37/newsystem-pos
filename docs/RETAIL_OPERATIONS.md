@@ -33,3 +33,9 @@ Centang **Jatuh tempo pemasok** untuk melihat penerimaan bertanggal menurut urut
 Menu **Pelanggan** tersedia lintas sektor untuk pemilik, admin, pengelola outlet, dan staf keuangan pada cabang aktif. Simpan kontak dan catatan, lalu isi kode anggota unik untuk mengaktifkan keanggotaan. Pencarian menerima nama, nomor telepon, dan kode anggota.
 
 Buku tagihan mencatat referensi, nominal, tanggal jatuh tempo, dan status lunas. Pengguna bisa melihat seluruh tagihan cabang atau pelanggan terpilih. Catatan tagihan dan penandaan lunas dilakukan manual. Pembayaran di kasir, jurnal kas, dan program poin memiliki alur tersendiri dari fitur ini.
+
+## Agnes AI Vision
+
+Aktifkan **Gunakan Agnes AI Vision** untuk mengirim foto pilihan yang sudah diperkecil ke Agnes. Hindari foto yang memuat data pribadi. Tanpa pilihan ini atau jika layanan gagal, aplikasi memakai pembacaan lokal. Untuk foto tanpa tulisan, periksa saran nama barang. Pada buku menu, cek tiap ukuran dan harga. Pada nota kulakan, cocokkan barang, jumlah, dan harga satuan sebelum mencatat penerimaan. Pemindaian saja tidak mengubah stok.
+
+Worker memakai secret `AGNES_FREE_API_KEY` dari paket gratis dan model `agnes-2.5-flash`. Tanpa secret atau saat kuota habis, POS tidak beralih ke layanan berbayar. Mode development menonaktifkan permintaan eksternal ke Agnes.

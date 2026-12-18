@@ -1,5 +1,7 @@
 use super::*;
 use crate::app::catalog_bulk::{files, scan_photo};
+use crate::app::vision;
+use newsystem_pos_shared_types::VisionTask;
 use newsystem_pos_shared_types::{ProductDto, StockAdjustmentRequest};
 
 fn identify(text: &str, products: &[ProductDto]) -> Option<String> {
@@ -44,6 +46,7 @@ fn amount(text: &str) -> Option<String> {
 #[component]
 pub(super) fn Incoming(app: AppState) -> impl IntoView {
     let busy = RwSignal::new(false);
+    let enabled = RwSignal::new(false);
     let key = RwSignal::new(String::new());
     let selected = RwSignal::new(String::new());
     let qty = RwSignal::new(String::new());
@@ -62,11 +65,23 @@ pub(super) fn Incoming(app: AppState) -> impl IntoView {
     <summary class="cursor-pointer font-semibold">"Foto barang masuk tanpa nota"</summary>
     <p>"Foto satu jenis barang. Cocokkan nama atau kode dan jumlah. Stok masuk memakai harga modal di katalog. Jangan catat lagi lewat nota."</p>
     <fieldset class="grid gap-2" disabled=move ||busy.get()>
+    <vision::VisionChoice enabled=enabled busy=busy />
     <label class="grid gap-1">"Foto label barang"<input type="file" accept="image/jpeg,image/png,image/webp" on:change=move |e|{
     let Some(file)=files(&e).and_then(|f|f.get(0))else{return};
     event_target::<web_sys::HtmlInputElement>(&e).set_value("");
     key.set(String::new());busy.set(true);status.set("Membaca label…".into());
     spawn_local(async move{
+    if enabled.get_untracked(){
+        if let Some(row)=vision::scan(app,&file,VisionTask::Stock).await.and_then(|v|v.items.into_iter().next()){
+            if busy.try_set(false).is_some(){return}
+            let id=app.products.with_untracked(|ps|identify(&format!("{}\n{}",row.name,row.code.unwrap_or_default()),ps));
+            status.set(format!("Saran Agnes · {}. Periksa barang dan jumlah.",row.name));
+            selected.set(id.unwrap_or_default());
+            qty.set(row.quantity.unwrap_or_default());
+            key.set(new_uuid_v7());
+            return
+        }
+    }
     let result=scan_photo(file).await;
     if busy.try_set(false).is_some(){return}
     match result{

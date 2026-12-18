@@ -101,9 +101,37 @@ try {
 
   // The primary file picker must route a price list to editable rows automatically.
   const source = page.getByLabel('Pilih dari perangkat');
+  const vision = page.getByRole('checkbox',{name:/Gunakan Agnes AI Vision/}).first();
+  await vision.check();
+  await page.route('**/api/v1/vision',async route=>{
+    const body = route.request().postDataJSON();
+    assert.deepEqual(Object.keys(body).sort(),['jpeg','task']);
+    assert.equal(body.task,'catalog');
+    assert.ok(body.jpeg.startsWith('/9j/'));
+    await route.fulfill({json:{menu:false,items:[{name:'Bola basket'}]}});
+  });
+  await source.setInputFiles(await photo('objek.png',[]));
+  await page.getByText('Keluarkan foto').waitFor({timeout:10000});
+  assert.equal(await page.locator('.photo-card input').first().inputValue(),'Bola basket');
+  await page.getByText('Keluarkan foto').click();
+  await page.unroute('**/api/v1/vision');
+  await page.route('**/api/v1/vision',route=>route.fulfill({json:{menu:true,items:[
+    {name:'Teh S',price:9000},{name:'Teh L',price:null}
+  ]}}));
+  await source.setInputFiles(await photo('ukuran.png',[]));
+  const sizes = page.locator('.menu-item');
+  await sizes.nth(1).waitFor({timeout:10000});
+  assert.equal(await sizes.first().getByLabel('Harga jual (Rp)').inputValue(),'9000');
+  assert.equal(await sizes.nth(1).getByLabel('Harga jual (Rp)').inputValue(),'');
+  await sizes.first().getByText('Hapus baris').click();
+  await sizes.first().getByText('Hapus baris').click();
+  await page.unroute('**/api/v1/vision');
+  const fallback = page.waitForResponse(r=>r.url().endsWith('/api/v1/vision'));
   await source.setInputFiles(await photo('jasa.png', ['CUCI MOTOR 15000','CUCI MOBIL 45000']));
   const items = page.locator('.menu-item');
+  assert.equal((await fallback).status(),503);
   await items.nth(1).waitFor({timeout:60000});
+  await vision.uncheck();
   assert.equal(await items.count(),2);
   assert.equal(await items.first().getByLabel('Harga jual (Rp)').inputValue(),'15000');
   assert.equal(await page.getByRole('button',{name:'Simpan 2 produk'}).isDisabled(),true);
@@ -117,7 +145,7 @@ try {
   assert.ok((await catalog()).products.some(p=>p.name==='Cuci Motor' && p.price_idr===15000 && !p.has_photo));
   console.log('Automatic menu, edit, review and save passed');
   await page.getByLabel('Pilih dari perangkat').setInputFiles(await photo('BGN-001.png',['GAGANG PINTU']));
-  await page.getByText('Saran dari tulisan di foto').waitFor({timeout:60000});
+  await page.getByText('Saran dari foto · periksa nama').waitFor({timeout:60000});
   assert.match(await page.locator('.photo-card input').first().inputValue(),/GAGANG PINTU/i);
   await page.getByText('Keluarkan foto').click();
   for (const [id,title] of [['one','ENGSEL PINTU'],['two','KUNCI PAGAR']]) {
