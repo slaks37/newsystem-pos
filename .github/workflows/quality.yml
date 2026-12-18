@@ -45,7 +45,7 @@ jobs:
           printf 'RUSTUP_TOOLCHAIN=%s\n' "$RUST_VERSION" >> "$GITHUB_ENV"
           printf 'NEWSYSTEM_POS_TEST_REPORT=%s\n' "$RUNNER_TEMP/lint-checks" >> "$GITHUB_ENV"
           npm ci
-          if ! cargo audit --version 2>/dev/null | grep -Fxq 'cargo-audit 0.23.0'; then
+          if ! cargo audit --version 2>/dev/null | grep -Fxq -e 'cargo-audit 0.23.0' -e 'cargo-audit-audit 0.23.0'; then
             cargo +"$RUST_VERSION" install cargo-audit --locked --version 0.23.0 --no-default-features
           fi
       - name: Format, Clippy, units and contract
