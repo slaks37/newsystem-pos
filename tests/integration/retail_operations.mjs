@@ -131,3 +131,40 @@ assert.equal(settlements[0].paid_at, settlements[1].paid_at);
 assert.deepEqual((await api(200, receivables + '?status=paid', laundry)).receivables.map((item) => item.id), [billing.id]);
 
 console.log('Retail/minimarket login, brands, exact/ambiguous supplier matches, atomic receipt and duplicate note, customer membership and scoped receivables passed.');
+
+const promos='/api/v1/crm/promos';
+const deal={code:'HEMAT',amount:2500,minimum:5000,first_product:null,second_product:null};
+await api(403,promos,cashier,deal);
+assert.deepEqual(await api(200,promos,owner,deal),[deal]);
+await api(409,promos,owner,deal);
+assert.deepEqual(await api(200,promos,minimarket),[]);
+const pair={...deal,code:'PAKET',first_product:a.id,second_product:b.id};
+await api(400,promos,minimarket,pair);
+await api(400,promos,owner,{...pair,second_product:a.id});
+assert.equal((await api(200,promos,owner,pair)).length,2);
+assert.deepEqual(await api(200,promos,owner,'HEMAT','PUT'),[pair]);
+const history='/api/v1/crm/history/'+original.id;
+const follow='/api/v1/crm/follow-ups';
+const log={id:randomUUID(),message:'Minta penawaran baru',follow_up:'2027-01-01'};
+await api(403,history,cashier,log);
+await api(404,history,owner,log);
+await api(400,history,laundry,{...log,follow_up:'2027-02-30'});
+await api(200,history,laundry,log);
+assert.equal((await api(200,history,laundry,log)).contacts.length,1);
+assert.equal((await api(200,follow,laundry))[0].customer_id,original.id);
+assert.deepEqual(await api(200,follow,owner),[]);
+await api(200,history,laundry,{id:randomUUID(),message:'Selesai',follow_up:null});
+assert.deepEqual(await api(200,follow,laundry),[]);
+console.log('Promotions, contact history, scheduling, deduplication and outlet isolation passed.');
+
+const saleProduct=(await createProduct(laundry,'HISTORY','QA','HIS-1','899977')).product;
+const saleId=randomUUID();
+await api(201,'/api/v1/sync/push',laundry,{
+  transaction_id:saleId,idempotency_key:randomUUID(),client_created_at:new Date().toISOString(),was_offline:false,
+  customer_id:original.id,items:[{product_id:saleProduct.id,quantity_milli:1000}],
+  order_discount_idr:5000,tax_bps:0,cash_tendered_idr:55000
+});
+assert.equal((await api(200,history,laundry)).sales[0].grand_total_idr,55000);
+await api(200,'/api/v1/sales/'+saleId+'/refund',laundry,{idempotency_key:randomUUID(),reason:'Retur pengujian'});
+assert.deepEqual((await api(200,history,laundry)).sales,[]);
+console.log('CRM records net purchase value and excludes refunded purchases.');

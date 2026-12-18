@@ -16,7 +16,9 @@ mod orders;
 use menu::{MenuBook, Picture};
 mod partnership;
 mod payables;
+mod promo;
 mod purchases;
+use promo::Deal;
 mod score;
 mod shifts;
 mod stocktake;
@@ -148,7 +150,7 @@ impl CartItem {
 struct AppState {
     lang: RwSignal<Lang>,
     auth: RwSignal<Option<AuthContextDto>>,
-    discount: RwSignal<i64>,
+    discount: RwSignal<Deal>,
     rate: RwSignal<i32>,
     apply_ppn: RwSignal<bool>,
     order_note: RwSignal<String>,
@@ -177,7 +179,7 @@ impl AppState {
         Self {
             lang: RwSignal::new(Lang::Id),
             auth: RwSignal::new(None),
-            discount: RwSignal::new(0i64),
+            discount: RwSignal::new(Deal::Cash(0)),
             rate: RwSignal::new(1100i32),
             apply_ppn: RwSignal::new(false),
             order_note: RwSignal::new(String::new()),
@@ -1349,7 +1351,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             state.products.set(Vec::new());
             state.transactions.set(Vec::new());
             state.cart.set(Vec::new());
-            state.discount.set(0i64);
+            state.discount.set(Deal::Cash(0));
             state.rate.set(1100i32);
             state.apply_ppn.set(false);
             state.order_note.set(String::new());
@@ -1531,32 +1533,20 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                         }
                     }>"Beranda"</button>
                 })}
-                <small>"Operasional"</small>
+                <small>"Sehari-hari"</small>
                 <NavTab tab=ActiveTab::Sell testid="tab-sell" label_id="Kasir" label_en="Cashier (Sell)" />
-                {can_shifts.then(|| view! {
-                    <NavTab tab=ActiveTab::Shifts testid="tab-shifts" label_id="Shift Kasir" label_en="Cashier shifts" />
-                })}
-                <small>"Persediaan"</small>
                 <NavTab tab=ActiveTab::Catalog testid="tab-catalog" label_id="Produk & Stok" label_en="Catalog & Stock" />
-                {can_stocktake.then(|| view! {
-                    <NavTab tab=ActiveTab::Stocktake testid="tab-stocktake" label_id="Stok Opname" label_en="Stocktake" />
-                    <NavTab tab=ActiveTab::Suppliers testid="tab-suppliers" label_id="Pemasok" label_en="Suppliers" />
-                })}
-                {can_read_purchases.then(|| view! {
-                    <NavTab tab=ActiveTab::Purchases testid="tab-purchases" label_id="Pembelian" label_en="Purchases" />
-                })}
-                <small>"Catatan usaha"</small>
+                {can_read_purchases.then(||view!{<NavTab tab=ActiveTab::Purchases testid="tab-purchases" label_id="Pembelian" label_en="Purchases" />})}
+                {can_crm.then(||view!{<NavTab tab=ActiveTab::Customers testid="tab-customers" label_id="Pelanggan" label_en="Customers" />})}
                 <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi" label_en="Transactions & Outbox" />
-                {can_reports.then(|| view! {
-                    <NavTab tab=ActiveTab::Reports testid="tab-reports" label_id="Keuangan" label_en="Overview & Finance" />
-                })}
-                {can_read_expenses.then(|| view! {
-                    <NavTab tab=ActiveTab::Expenses testid="tab-expenses" label_id="Biaya Operasional" label_en="Operating Expenses" />
-                    <NavTab tab=ActiveTab::Payables testid="tab-supplier-payables" label_id="Utang Pemasok" label_en="Supplier Payables" />
-                })}
-                {can_crm.then(|| view! {
-                    <NavTab tab=ActiveTab::Customers testid="tab-customers" label_id="Pelanggan" label_en="Customers" />
-                })}
+                {can_reports.then(||view!{<NavTab tab=ActiveTab::Reports testid="tab-reports" label_id="Keuangan" label_en="Overview & Finance" />})}
+                <details class="nav-more" data-testid="nav-more">
+                <summary on:click=move |ev|ev.stop_propagation()>"Menu lainnya"</summary>
+                {can_shifts.then(||view!{<NavTab tab=ActiveTab::Shifts testid="tab-shifts" label_id="Shift Kasir" label_en="Cashier shifts" />})}
+                {can_stocktake.then(||view!{<NavTab tab=ActiveTab::Stocktake testid="tab-stocktake" label_id="Stok Opname" label_en="Stocktake" />})}
+                {can_stocktake.then(||view!{<NavTab tab=ActiveTab::Suppliers testid="tab-suppliers" label_id="Pemasok" label_en="Suppliers" />})}
+                {can_read_expenses.then(||view!{<NavTab tab=ActiveTab::Expenses testid="tab-expenses" label_id="Biaya Operasional" label_en="Operating Expenses" />})}
+                {can_read_expenses.then(||view!{<NavTab tab=ActiveTab::Payables testid="tab-supplier-payables" label_id="Utang Pemasok" label_en="Supplier Payables" />})}
                 <small>"Pengembangan"</small>
                 {can_growth.then(|| view! {
                     <NavTab tab=ActiveTab::Growth testid="tab-growth" label_id="Level Up" label_en="Growth" />
@@ -1567,6 +1557,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 })}
                 <NavTab tab=ActiveTab::Training testid="tab-training" label_id="Pelatihan" label_en="Training" />
                 <NavTab tab=ActiveTab::ConnectAi testid="tab-connect-ai" label_id="Hubungkan AI" label_en="Connect Your AI" />
+                </details>
                 <div class="ml-auto hidden md:block text-[11px] text-slate-400 py-2 whitespace-nowrap tabular-nums">
                     {move || match state.last_sync_at.get() {
                         Some(ts) => format!("Sync terakhir: {}", format_wib_timestamp(&ts)),
@@ -1747,12 +1738,22 @@ fn CashierView() -> impl IntoView {
             }
         }
         let tax_bps = if apply_ppn.get() { rate.get() } else { 0 };
-        let net = MoneyIdr((sub.0 - discount.get()).max(0));
+        let net = MoneyIdr(sub.0 - discount.get().amount(&items, sub.0));
         let tax = net.apply_bps(tax_bps).unwrap_or(MoneyIdr::ZERO);
         let grand = net.checked_add(tax).unwrap_or(net);
         (sub, tax, grand, tax_bps)
     });
 
+    let savings = Memo::new(move |_| {
+        discount
+            .get()
+            .amount(&state.cart.get(), cart_totals.get().0 .0)
+    });
+    Effect::new(move |_| {
+        if state.cart.with(|c| c.is_empty()) {
+            discount.set(Deal::Cash(0))
+        }
+    });
     let cash_due = Memo::new(move |_| bank.cash_due(cart_totals.get().2 .0));
     let offline = Signal::derive(move || state.sync_mode.get() == SyncOperatingMode::Offline);
     Effect::new(move |_| {
@@ -1788,6 +1789,13 @@ fn CashierView() -> impl IntoView {
         let cart_items = state.cart.get_untracked();
         if cart_items.is_empty() {
             state.notify("Keranjang masih kosong", true);
+            return;
+        }
+        if matches!(discount.get_untracked(), Deal::Code(_)) && savings.get_untracked() == 0 {
+            state.notify(
+                "Syarat promo tidak terpenuhi. Batalkan promo atau lengkapi keranjang.",
+                true,
+            );
             return;
         }
         let (_, _, grand, tax_bps) = cart_totals.get_untracked();
@@ -1845,7 +1853,7 @@ fn CashierView() -> impl IntoView {
             held_cart_id: resumed.as_ref().map(|version| version.id.clone()),
             was_offline: !is_online,
             items: cart_items.iter().map(CartItem::sale_line).collect(),
-            order_discount_idr: discount.get_untracked(),
+            order_discount_idr: savings.get_untracked(),
             tax_bps,
             cash_tendered_idr: tendered,
             bank_tender,
@@ -1907,7 +1915,7 @@ fn CashierView() -> impl IntoView {
                             );
                         }
                         state.cart.set(Vec::new());
-                        let _ = discount.try_set(0);
+                        let _ = discount.try_set(Deal::Cash(0));
                         let _ = order_note.try_set(String::new());
                         let _ = cash_input.try_set(String::new());
                         let _ = sale_member.try_set(None);
@@ -2017,7 +2025,7 @@ fn CashierView() -> impl IntoView {
 
             // Clear cart & display printable receipt immediately
             state.cart.set(Vec::new());
-            let _ = discount.try_set(0);
+            let _ = discount.try_set(Deal::Cash(0));
             let _ = order_note.try_set(String::new());
             if resumed.is_some() {
                 state.resumed_cart.set(None);
@@ -2047,7 +2055,7 @@ fn CashierView() -> impl IntoView {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             // Left: Fast Product Search & Catalog Grid
             <section class="lg:col-span-7 xl:col-span-8 space-y-3">
-                <orders::Orders note=order_note busy=checkout_busy cash=cash_input discount=discount taxed=apply_ppn member= sale_member />
+                <orders::Orders note=order_note busy=checkout_busy cash=cash_input discount=savings taxed=apply_ppn member= sale_member />
                 <Show when=move || state.auth.get().is_some_and(|auth| auth.role.has_permission(Permission::SalesCreate))>
                     <button type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-teal-800"
                         on:click=move |_| state.active_tab.set(ActiveTab::Shifts)>
@@ -2175,7 +2183,7 @@ fn CashierView() -> impl IntoView {
                             disabled=move || checkout_busy.get() || bank.confirmed.get()
                             on:click=move |_| {
                                 state.cart.set(Vec::new());
-                                discount.set(0);
+                                discount.set(Deal::Cash(0));
                                 order_note.set(String::new());
                                 cash_input.set(String::new());
                                 sale_member.set(None);
@@ -2287,8 +2295,11 @@ fn CashierView() -> impl IntoView {
                             on:input=move |ev|rate.set(event_target_value(&ev).parse::<f64>().ok().filter(|v|(0.0..=100.).contains(v)).map(|v|(v*100.).round() as i32).unwrap_or(-1)) /></label>
                     </Show>
                     {can_discount.then(||view!{
-                        <label class="text-sm flex items-center justify-between">"Diskon (Rp)"<input class="rounded-lg w-32 border p-2" type="number" min="0" inputmode="numeric"
-                            prop:value=move ||discount.get() on:input=move |ev|discount.set(event_target_value(&ev).parse::<i64>().unwrap_or(0).clamp(0,999999999999)) /></label>
+                        <promo::PromoPanel app=state sub=Signal::derive(move ||cart_totals.get().0.0) />
+                        <Show when=move ||discount.get()!=Deal::Cash(0)>
+                        <div class="flex justify-between items-center text-sm"><strong>{move ||format!("{} −{}",discount.get().label(),MoneyIdr(savings.get()).format_idr())}</strong>
+                        <button type="button" on:click=move |_|discount.set(Deal::Cash(0))>"Batalkan promo"</button></div>
+                        </Show>
                     })}
                     <div class="space-y-1 text-sm">
                         <div class="flex justify-between text-slate-600">

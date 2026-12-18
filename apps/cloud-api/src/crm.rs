@@ -1,3 +1,4 @@
+mod daily;
 use newsystem_pos_security::SessionClaims;
 use newsystem_pos_shared_types::{
     can_manage_customers, now_utc_rfc3339, CreateReceivable, Customer, CustomerContact,
@@ -410,10 +411,22 @@ pub async fn handle(
         .ok_or_else(|| ApiFailure::not_found("Kode anggota tidak ditemukan di outlet ini"))?;
         return Ok(json_response(200, &member)?);
     }
+    if path == "/api/v1/crm/promos" {
+        return daily::promos(req, db, claims, method).await;
+    }
     if !can_manage_customers(claims.role) {
         return Err(ApiFailure::forbidden(
             "Peran ini tidak dapat mengakses data pelanggan",
         ));
+    }
+    if path == "/api/v1/crm/follow-ups" && *method == Method::Get {
+        return daily::followups(db, claims).await;
+    }
+    if let Some(id) = path
+        .strip_prefix("/api/v1/crm/history/")
+        .filter(|_| matches!(method, Method::Get | Method::Post))
+    {
+        return daily::history(req, db, claims, id, method).await;
     }
     match (path, method) {
         (CUSTOMERS, Method::Get) => {
@@ -431,6 +444,14 @@ pub async fn handle(
             201,
             &create_receivable(db, claims, body(req).await?).await?,
         )?),
+        (path, Method::Get) if path.starts_with("/api/v1/crm/customers/") => {
+            let id = path.trim_start_matches("/api/v1/crm/customers/");
+            check_id(id)?;
+            Ok(json_response(
+                200,
+                &customer(db, claims, id).await?.customer,
+            )?)
+        }
         (path, Method::Put) if path.starts_with("/api/v1/crm/customers/") => {
             let id = path.trim_start_matches("/api/v1/crm/customers/");
             check_id(id)?;

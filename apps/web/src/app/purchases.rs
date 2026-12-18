@@ -287,7 +287,7 @@ pub(super) fn PurchasesView(can_edit: bool, can_approve: bool) -> impl IntoView 
                 })}
             </header>
             <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <section aria-label="Riwayat pesanan" class="rounded-xl border border-slate-200 bg-white p-4">
+                <section aria-label="Riwayat pesanan" class="order-last lg:order-first rounded-xl border border-slate-200 bg-white p-4">
                     <label class="flex items-center gap-2 pb-2 text-sm">
                         <input type="checkbox" disabled=move || workspace.busy.get()
                             on:change=move |event| {
@@ -417,6 +417,7 @@ fn PurchaseDraft(workspace: Workspace, can_approve: bool) -> impl IntoView {
                 workspace.create(supplier_id.get_untracked(), draft_note.get_untracked(), lines);
             }>
             <h2 class="font-semibold">"Pesanan baru"</h2>
+            <p class="text-sm">"Untuk kulakan, pilih pemasok, foto nota, lalu periksa barang sebelum stok ditambah."</p>
             <fieldset disabled=move || workspace.disabled() || reading.get() class="space-y-3">
                 <div class="flex flex-wrap items-end gap-2">
                     <label class="grid flex-1 gap-1 text-sm">"Cari pemasok aktif"
@@ -520,6 +521,12 @@ fn DraftProduct(line: DraftLine, rows: RwSignal<Vec<DraftLine>>, app: AppState) 
                 <input class=FIELD inputmode="numeric" maxlength="13" required prop:value=move || line.cost.get()
                     on:input=move |event| line.cost.set(event_target_value(&event)) />
             </label>
+            {move ||if from_photo {app.products.with(|products|{
+                let id=line.product_id.get();
+                let p=products.iter().find(|p|p.id==id)?;
+                let qty=newsystem_pos_domain::parse_stocktake_quantity(&line.quantity.get())?;
+                Some(view!{<p class="col-span-2 text-sm text-teal-800">{format!("Stok {} + {} → {} {}",QuantityMilli(p.stock_milli).format_display(),QuantityMilli(qty).format_display(),QuantityMilli(p.stock_milli.checked_add(qty)?).format_display(),p.unit)}</p>})
+            })}else{None}}
             <button type="button" class="justify-self-start text-sm font-medium text-teal-800 disabled:opacity-50"
                 disabled=move || rows.with(|rows| rows.len() <= 1)
                 on:click=move |_| rows.update(|rows| rows.retain(|row| row.key != key))>"Hapus produk"</button>

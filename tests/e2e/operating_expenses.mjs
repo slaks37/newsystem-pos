@@ -28,6 +28,7 @@ try {
   await page.getByTestId('input-device-name').fill('Chrome Keuangan');
   await page.getByTestId('btn-auth-submit').click();
   await page.locator('.desk-toggle').click();
+  if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
   await page.getByTestId('tab-expenses').click();
   await page.getByLabel('Deskripsi', { exact: true }).fill('Perawatan etalase');
   await page.getByLabel('Nominal (Rp)', { exact: true }).fill('2400');

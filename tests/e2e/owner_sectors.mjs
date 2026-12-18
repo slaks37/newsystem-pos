@@ -25,6 +25,12 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
       }
     });
 
+    const openLearning = async () => {
+      const summary=pageA.getByText("Level Up, pelatihan & kemitraan",{exact:true});
+      await summary.waitFor();
+      if (!await pageA.locator('.level-tile').isVisible()) await summary.click();
+    };
+    await openLearning();
     await pageA.locator('.level-tile').getByText(/XP/).first().waitFor();
     assert.equal(await pageA.evaluate(()=>document.documentElement.scrollWidth),390);
     if(process.env.NS_CAPTURE && sector==="laundry") await pageA.screenshot({path:"/tmp/ns-home.png"});
@@ -49,6 +55,7 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
     await lesson.locator("button").click();
     await lesson.getByText(/Lulus · Nilai 100/).waitFor();
     await pageA.locator('.phone-dock').getByText("Beranda").click();
+    await openLearning();
     await pageA.locator(".learn-tile").filter({hasText:"1/3 lulus"}).waitFor();
     await pageA.locator(".level-tile strong").filter({hasText:/[1-9][0-9]* XP/}).waitFor();
     if(sector==="food_beverage"){
@@ -58,6 +65,7 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
         await pageA.getByText("Simpan draf pengajuan",{exact:true}).click();
         await pageA.getByText("Draf pengajuan tersimpan.",{exact:true}).waitFor();
         await pageA.locator('.phone-dock').getByText("Beranda").click();
+    await openLearning();
         await pageA.locator(".partner-tile").filter({hasText:"Draf"}).waitFor();
         if(process.env.NS_CAPTURE)await pageA.screenshot({path:"/tmp/ns-level.png"});
         await pageA.locator('.coach-tile summary').filter({hasText:'Tanya AI'}).click();
@@ -67,6 +75,7 @@ const errors=[];pageA.on("pageerror",e=>errors.push(String(e)));try{
             await pageA.locator(tile).first().click();
             await pageA.getByTestId("owner-home").waitFor({state:"hidden"});
             await pageA.locator('.phone-dock').getByText("Beranda").click();
+    await openLearning();
         }
     }
     await pageA.setViewportSize({width: 390, height: 844});
@@ -132,6 +141,7 @@ await pageA.getByTestId('input-pos-search').fill('KOPI-E2E');
     await board.locator('article').waitFor({state:'detached'});
     await pageA.getByText('Pindah ke kasir',{exact:true}).click();
     assert.equal(await pageA.locator('.qty-field').inputValue(),'3.7');
+    await pageA.getByText('Promo & diskon',{exact:true}).click();
     await pageA.getByLabel('Diskon (Rp)').fill('2500');
     assert.match(await pageA.getByTestId('cart-grand-total').innerText(),/90\.000/);
     await pageA.getByLabel("Tambahkan pajak").check();

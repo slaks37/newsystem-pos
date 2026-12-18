@@ -279,6 +279,7 @@ export async function verifyGrowthAndPartnership({
     await page.getByTestId('input-device-name').fill('Browser QA');
     await page.getByTestId('btn-auth-submit').click();
     await page.locator('.desk-toggle').click();
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-growth').click();
     await page.getByTestId('growth-score-value').filter({hasText: '100/100'}).waitFor();
     await page.locator('.desk-toggle').click();
@@ -286,6 +287,7 @@ export async function verifyGrowthAndPartnership({
     await page.getByRole('heading', {name: 'Pertumbuhan pelanggan', exact: true}).first().waitFor();
     await page.getByText('3 anggota dari 3 kontak', {exact: false}).waitFor();
     await page.locator('.desk-toggle').click();
+    if (await page.locator('.nav-more:not([open])').count()) await page.locator('.nav-more > summary').click();
     await page.getByTestId('tab-partnership').click();
     await page.getByRole('button', {name: application.title, exact: false}).click();
     await page.getByRole('heading', {name: 'Persetujuan berbagi ringkasan'}).waitFor();

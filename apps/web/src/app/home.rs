@@ -111,6 +111,14 @@ pub(super) fn OwnerHome() -> impl IntoView {
     };
     view! {
         <section class="owners" data-testid="owner-home">
+            <button class="sell-tile" on:click=move |_|go(ActiveTab::Sell)>"Buka kasir →"</button>
+            <button on:click=move |_|go(ActiveTab::Catalog)><strong>"Produk & Stok"</strong>{move ||s.products.with(|ps|format!("{} produk menipis",ps.iter().filter(|p|p.active&&!p.is_service&&p.stock_milli<=p.min_stock_milli).count()))}</button>
+            <button on:click=move |_|go(ActiveTab::Purchases)><strong>"Barang masuk"</strong>"Foto nota atau buat pesanan"</button>
+            <button class="report-tile" on:click=move |_|go(ActiveTab::Reports)>
+                <b>"Laporan outlet · seluruh periode →"</b><span data-summary="true">{snapshot}</span>
+            </button>
+            <details class="col-span-full"><summary class="font-semibold cursor-pointer">"Level Up, pelatihan & kemitraan"</summary>
+            <div class="owners mt-3">
             <button class="level-tile" on:click=move |_|go(ActiveTab::Growth)>
                 <small>{sector}"  /  LEVEL UP →"</small>
                 {move || level.with(|data| match data {
@@ -131,6 +139,7 @@ pub(super) fn OwnerHome() -> impl IntoView {
             </button>
             <button class="learn-tile" on:click=move |_|go(ActiveTab::Training)><strong>"Pelatihan →"</strong><span>{move ||lessons.get()}</span></button>
             <button class="partner-tile" on:click=move |_|go(ActiveTab::Partnership)><strong>"Kemitraan →"</strong><span>{move ||partner.get()}</span></button>
+            </div></details>
             <div class="coach-tile">
                 <div class="flex items-center justify-between"><strong>"AI Coach"</strong><button on:click=move |_|go(ActiveTab::ConnectAi)>"Hubungkan AI →"</button></div>
                 <p>"Latihan hari ini · "{tip}</p>
@@ -156,10 +165,6 @@ pub(super) fn OwnerHome() -> impl IntoView {
                 </details>
             </div>
             <ns-tools prop:session=auth.token data-outlet=auth.outlet_id data-salon=(auth.sector==SectorCode::Salon).to_string()></ns-tools>
-            <button class="report-tile" on:click=move |_|go(ActiveTab::Reports)>
-                <b>"Laporan outlet · seluruh periode →"</b><span data-summary="true">{snapshot}</span>
-            </button>
-            <button class="sell-tile" on:click=move |_|go(ActiveTab::Sell)>"Buka kasir →"</button>
         </section>
     }
 }

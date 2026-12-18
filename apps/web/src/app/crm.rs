@@ -1,3 +1,4 @@
+mod history;
 use std::future::Future;
 
 use leptos::prelude::*;
@@ -133,6 +134,7 @@ impl Workspace {
 
 #[component]
 pub(super) fn CustomersView() -> impl IntoView {
+    let refresh = RwSignal::new(0u32);
     let workspace = Workspace {
         app: expect_context(),
         busy: RwSignal::new(false),
@@ -154,9 +156,11 @@ pub(super) fn CustomersView() -> impl IntoView {
         <section class="space-y-4" aria-labelledby="customers-title">
             <h1 id="customers-title" class="text-xl font-bold">"Pelanggan & Keanggotaan"</h1>
             <Show when=move || workspace.app.auth.with(|auth| auth.as_ref().is_some_and(|auth| auth.role == Role::Owner))>
+                <details><summary class="cursor-pointer text-sm">"Analisis pelanggan kembali"</summary>
                 <super::growth::business::CustomerRetentionPanel />
-                <GrowthScorePanel customer_only=true />
+                <GrowthScorePanel customer_only=true /></details>
             </Show>
+            <history::FollowUps workspace=workspace refresh=refresh />
             <div class="grid items-start gap-4 lg:grid-cols-2">
                 <section class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4" aria-label="Daftar pelanggan">
                     <form class="flex flex-wrap items-end gap-2" on:submit=move |event| {
@@ -170,6 +174,7 @@ pub(super) fn CustomersView() -> impl IntoView {
                         </label>
                         <button class=BUTTON disabled=move || workspace.busy.get()>"Cari"</button>
                     </form>
+                    {move ||workspace.selected.get().map(|customer|view!{<history::Profile workspace=workspace customer=customer refresh=refresh />})}
                     <button type="button" class=BUTTON disabled=move || workspace.busy.get()
                         on:click=move |_| workspace.select(None)>"Pelanggan baru"</button>
                     {move || workspace.customers.get().map(|data| view! {
