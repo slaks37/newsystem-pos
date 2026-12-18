@@ -36,10 +36,11 @@
     }
     const labels = [...lines.values()].filter(l=>l.words.join('').replace(/[^a-z]/gi,'').length>=3);
     const main = labels.sort((a,b)=>b.h-a.h)[0];
-    if (!main) return '';
-    return labels.filter(l=>l.h>=main.h*0.68 && Math.abs(l.y-main.y)<main.h*2.8 &&
+    if (!main) return {text:'',height:0};
+    const text = labels.filter(l=>l.h>=main.h*0.68 && Math.abs(l.y-main.y)<main.h*2.8 &&
       l.x<main.right && l.right>main.x).sort((a,b)=>a.y-b.y).slice(0,3)
       .map(l=>l.words.join(' ')).join(' ');
+    return {text, height:main.h};
   }
 
   window.readPosProductLabel = file => read(file, true);
@@ -73,7 +74,7 @@
       if (product) {
         await worker.setParameters({tessedit_pageseg_mode:tesseract.PSM.SPARSE_TEXT});
         const direct = await labelLines(worker, image);
-        if (direct.split(/\s+/).length >= 2) return direct;
+        // Compare both polarities even when small print already contains multiple words.
         const ctx = canvas.getContext('2d');
         const pixels = ctx.getImageData(0,0,canvas.width,canvas.height);
         const rgba = pixels.data;
@@ -83,8 +84,7 @@
         }
         ctx.putImageData(pixels,0,0);
         const highContrast = await labelLines(worker, canvas);
-        const best = highContrast.length > direct.length ? highContrast : direct;
-        if (best.includes(' ')) return best;
+
         // White lettering on a dark package needs the opposite polarity.
         // Remove the connected light backdrop before inverting the lettering.
         const w = canvas.width, h = canvas.height;
@@ -108,7 +108,10 @@
         for (let i=0;i<rgba.length;i+=4) rgba[i]=rgba[i+1]=rgba[i+2]=255-rgba[i];
         ctx.putImageData(pixels,0,0);
         const inverted = await labelLines(worker, canvas);
-        return inverted.length > best.length ? inverted : best;
+        const candidates = [direct, highContrast, inverted];
+        const tallest = Math.max(...candidates.map(c=>c.height));
+        return candidates.filter(c=>c.height>=tallest*0.85)
+          .sort((a,b)=>b.text.length-a.text.length)[0].text;
       }
       const result = await worker.recognize(image);
       return result.data.text;

@@ -48,6 +48,8 @@ try {
       ctx.fillStyle=dark?'#112756':'#c19973'; ctx.fillRect(100,130,520,370);
       ctx.fillStyle=dark?'white':'black';ctx.font='bold 44px Arial';
       ctx.fillText('KOPI',130,220); ctx.fillText('SUSU',130,274);
+      ctx.fillStyle='black';ctx.font='bold 23px Arial';
+      ctx.fillText('Keterangan tambahan',130,560);
       const blob=await new Promise(resolve=>canvas.toBlob(resolve));
       results.push(await window.readPosProductLabel(new File([blob],'test.png',{type:'image/png'})));
     }
