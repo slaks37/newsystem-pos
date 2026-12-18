@@ -7,7 +7,8 @@ use newsystem_pos_shared_types::{
 };
 use wasm_bindgen_futures::spawn_local;
 
-use crate::api;
+use crate::{api, app::vision};
+use newsystem_pos_shared_types::{VisionItem, VisionTask};
 
 use super::{AppState, DraftLine, BUTTON, FIELD};
 use crate::app::catalog_bulk::{files, rupiah, scan_photo};
@@ -70,12 +71,14 @@ pub(super) fn ReceiptCapture(
     scanned: RwSignal<bool>,
     reading: RwSignal<bool>,
 ) -> impl IntoView {
+    let enabled = RwSignal::new(false);
     let raw = RwSignal::new(String::new());
     let status = RwSignal::new(String::new());
     view! {
         <section class="space-y-2 rounded-lg border border-teal-200 bg-teal-50 p-3">
             <strong class="text-sm">"Foto nota kulakan"</strong>
             <p class="text-sm text-slate-700">"Foto nota mengganti isi draf. Contoh baris yang bisa dibaca “Beras Premium 2 x 35.000”."</p>
+            <vision::VisionChoice enabled=enabled busy=reading />
             <label class="grid gap-1 text-sm">"Foto nota"
                 <input type="file" accept="image/jpeg,image/png,image/webp"
                     disabled=move || supplier.with(|id| id.is_empty()) || reading.get()
@@ -85,24 +88,35 @@ pub(super) fn ReceiptCapture(
                         let Some(auth) = app.auth.get_untracked() else { return };
                         let supplier_id = supplier.get_untracked();
                         reading.set(true);
-                        status.set("Membaca nota di perangkat…".into());
+                        status.set("Membaca nota…".into());
+                        raw.set(String::new());
                         spawn_local(async move {
                             let result = async {
-                                let text = scan_photo(photo).await?;
-                                let _ = raw.try_set(text.clone());
-                                let lines: Vec<_> = text.lines().filter_map(receipt_line).collect();
+                                let response=if enabled.get_untracked(){vision::scan(app,&photo,VisionTask::Receipt).await}else{None};
+                                let source=if response.is_some(){"Agnes AI"}else{"OCR lokal"};
+                                let lines:Vec<VisionItem>=if let Some(response)=response{
+                                    response.items
+                                }else{
+                                    let text=scan_photo(photo).await?;
+                                    let _=raw.try_set(text.clone());
+                                    text.lines().filter_map(receipt_line).map(|(name,q,p)|VisionItem{
+                                        code:name.split_whitespace().next().map(str::to_owned),
+                                        name,quantity:Some(q.into()),price:Some(p)
+                                    }).collect()
+                                };
                                 if !(1..=MAX_PURCHASE_LINES).contains(&lines.len()) {
                                     return Err("Periksa teks hasil OCR dan isi barang secara manual. Satu draf memuat hingga 20 baris.".into());
                                 }
-                                let codes = lines.iter().map(|(code,_,_)| code.split_whitespace().next().unwrap_or_default().to_owned()).collect();
-                                let matches: Vec<PurchaseCodeMatch> = api::send_json("POST", &format!("{CODES}/match"), Some(&auth.token),
-                                    Some(&MatchPurchaseCodes { supplier_id, codes })).await.map_err(|error| error.display_message())?;
+                                let codes:Vec<_>=lines.iter().filter_map(|r|r.code.clone()).collect();
+                                let matches: Vec<PurchaseCodeMatch> = if codes.is_empty(){vec![]}else{api::send_json("POST", &format!("{CODES}/match"), Some(&auth.token),
+                                    Some(&MatchPurchaseCodes { supplier_id, codes })).await.map_err(|error| error.display_message())?};
                                 if rows.try_get_untracked().is_none() {
                                     return Ok(());
                                 }
                                 let mut needs_selection = 0;
-                                let draft = lines.into_iter().map(|(code, quantity, price)| {
-                                    let key=code.split_whitespace().next().unwrap_or_default();
+                                let draft = lines.into_iter().map(|row| {
+                                    let code=row.name;
+                                    let key=row.code.as_deref().unwrap_or_default();
                                     let mut candidates = matches.iter().filter(|item| item.code == key);
                                     let first = candidates.next();
                                     let product = app.products.with_untracked(|ps|{
@@ -116,9 +130,9 @@ pub(super) fn ReceiptCapture(
                                         }
                                     });
                                     let mut draft = DraftLine::new();
-                                    draft.source_code = Some(code.to_owned());
-                                    draft.quantity.set(quantity.to_owned());
-                                    draft.cost.set(price.to_string());
+                                    draft.source_code = Some(if key.is_empty()||code.starts_with(key){code}else{format!("{key} · {code}")});
+                                    draft.quantity.set(row.quantity.unwrap_or_default());
+                                    draft.cost.set(row.price.map(|v|v.to_string()).unwrap_or_default());
                                     if let Some(product) = product {
                                         draft.product_id.set(product);
                                     } else {
@@ -128,7 +142,7 @@ pub(super) fn ReceiptCapture(
                                 }).collect();
                                 rows.set(draft);
                                 scanned.set(true);
-                                status.set(format!("Bandingkan dengan nota asli dan tambahkan baris yang terlewat. {needs_selection} baris perlu dipilih produknya."));
+                                status.set(format!("{source} · Bandingkan dengan nota asli dan tambahkan baris yang terlewat. {needs_selection} baris perlu dipilih produknya."));
                                 Ok(())
                             }.await;
                             if let Err(error) = result { let _ = status.try_set(error); }

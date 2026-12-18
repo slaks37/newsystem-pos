@@ -968,3 +968,6 @@ pub enum ProductAction {
     Deactivate,
     Delete,
 }
+
+mod vision;
+pub use vision::*;
