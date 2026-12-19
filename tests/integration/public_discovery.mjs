@@ -20,6 +20,7 @@ assert.ok(urls.includes(origin+course));
 const lessons=urls.filter(u=>u.startsWith(origin+course+'/'));
 assert.ok(lessons.length>=20);
 const errors=[];
+const links=new Map();
 const queue=urls.slice();
 await Promise.all(Array.from({length:4},async()=>{
   while(queue.length){
@@ -29,6 +30,7 @@ await Promise.all(Array.from({length:4},async()=>{
       const path=new URL(url).pathname;
       assert.doesNotMatch(path,/^\/(app|admin|api|studio)(\/|$)/);
       const html=await get(path);
+      links.set(url,Array.from(html.matchAll(/<a [^>]*href="([^"#]+)"/g),m=>new URL(m[1],url).href).filter(h=>urls.includes(h)));
       assert.ok(html.includes('rel="canonical" href="'+url+'"'),'canonical');
       assert.ok(html.includes('property="og:url" content="'+url+'"'),'og:url');
       assert.match(html,/<title>[^<]+<\/title>/);
@@ -41,5 +43,8 @@ await Promise.all(Array.from({length:4},async()=>{
     } catch(e) {errors.push([url,e.message.slice(0,90)]);}
   }
 }));
+const reached=new Set([origin+'/']);
+for(const url of reached) for(const dest of links.get(url) || []) reached.add(dest);
+for(const url of urls) if(!reached.has(url)) errors.push([url,'no HTML link path from home']);
 console.log({pages:urls.length,lessons:lessons.length,errors});
 assert.equal(errors.length,0);

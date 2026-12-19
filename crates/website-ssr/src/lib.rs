@@ -187,6 +187,7 @@ fn render_layout_with_head(
         <p>Start Small. Grow Big. Grow Together.</p>
       </div>
       <div><h2>Jalankan Usaha</h2>
+        <a href="/features">Semua fitur POS</a><a href="/aplikasi-kasir">Panduan mulai berjualan</a>
         <a href="/features/pos">Aplikasi Kasir</a><a href="/features/inventory">Stok</a>
         <a href="/features/finance">Keuangan</a><a href="/solutions">Solusi Bisnis</a>
         <a href="/demo">Demo Kasir</a>
