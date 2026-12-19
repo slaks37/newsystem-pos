@@ -43,6 +43,13 @@ pub struct PublicArticleSummary {
     pub seo_description: Option<String>,
     pub published_at: String,
     pub updated_at: String,
+    /// Self-hosted vertical video attached via Blog MCP attach_video.
+    #[serde(default)]
+    pub video_url: Option<String>,
+    #[serde(default)]
+    pub video_poster_url: Option<String>,
+    #[serde(default)]
+    pub video_transcript: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,6 +101,18 @@ fn render_layout_with_head(
     let title = escape_html(meta.title);
     let desc = escape_html(meta.description);
     let og_type = escape_html(meta.og_type);
+    let base = origin.trim_end_matches('/');
+    let poster = if meta.canonical_path.starts_with("/learn") {
+        "academy"
+    } else {
+        "beginning"
+    };
+    let image = escape_html(&format!("{base}/site/journey/{poster}-wide.webp"));
+    let page=serde_json::json!({
+        "@context":"https://schema.org","@type":if matches!(meta.canonical_path,"/blog"|"/news"|"/features"|"/solutions"|"/learn"|"/tools"){"CollectionPage"}else{"WebPage"},
+        "url":format!("{base}{}",meta.canonical_path),"name":meta.title,"description":meta.description,"inLanguage":"id-ID",
+        "isPartOf":{"@type":"WebSite","name":"New System POS","url":format!("{base}/")}
+    }).to_string().replace('<',"\\u003c");
     let json_ld_tag = meta
         .json_ld
         .as_deref()
@@ -123,6 +142,10 @@ fn render_layout_with_head(
   <link rel="alternate" type="application/rss+xml" title="New System POS Blog &amp; Berita Bisnis" href="/rss.xml" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/site/brand.css" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:image" content="{image}" />
+  <meta name="twitter:image" content="{image}" />
+  <script type="application/ld+json">{page}</script>
   {json_ld_tag}
   {extra_head}
 </head>
@@ -171,6 +194,7 @@ fn render_layout_with_head(
         <p>Start Small. Grow Big. Grow Together.</p>
       </div>
       <div><h2>Jalankan Usaha</h2>
+        <a href="/features">Semua fitur POS</a><a href="/aplikasi-kasir">Panduan mulai berjualan</a>
         <a href="/features/pos">Aplikasi Kasir</a><a href="/features/inventory">Stok</a>
         <a href="/features/finance">Keuangan</a><a href="/solutions">Solusi Bisnis</a>
         <a href="/demo">Demo Kasir</a>
@@ -251,7 +275,7 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             "Kasir, Stok, dan Keuangan Usaha",
             "Setiap transaksi kasir otomatis menggerakkan buku stok, jurnal keuangan double-entry, dan laporan pemilik secara atomik.",
             r#"<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">POS Offline-First yang Tangguh</h2><p class="text-sm text-slate-600">Transaksi tunai tersimpan lokal di IndexedDB sebelum struk tampil, bertahan saat browser dimuat ulang, dan tersinkronisasi tepat satu kali (idempoten) ketika internet kembali.</p></div>
+              <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900"><a href="/features/bundling">Paket hemat dan bundling</a></h2><p>Jual dua produk sekaligus dengan satu potongan dan catat stok masing-masing.</p></div><div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">POS Offline-First yang Tangguh</h2><p class="text-sm text-slate-600">Transaksi tunai tersimpan lokal di IndexedDB sebelum struk tampil, bertahan saat browser dimuat ulang, dan tersinkronisasi tepat satu kali (idempoten) ketika internet kembali.</p></div>
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">Sinkronisasi Multi-Perangkat Real-Time</h2><p class="text-sm text-slate-600">Didukung Cloudflare Durable Objects dengan WebSocket Hibernation dan cursor-based recovery agar stok antar kasir selalu konsisten.</p></div>
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">Buku Mutasi Stok &amp; HPP Historis</h2><p class="text-sm text-slate-600">Tidak ada perubahan stok tanpa catatan mutasi. Biaya modal (HPP) disnapshot pada saat penjualan agar laba historis tetap akurat.</p></div>
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"><h2 class="font-bold text-slate-900">Personal Merchant MCP (Connect Your AI)</h2><p class="text-sm text-slate-600">Koneksi AI tersedia untuk pengujian teknis. Dukungan untuk aplikasi AI pihak ketiga masih dalam pengujian.</p></div>
@@ -261,8 +285,8 @@ pub fn render_static_marketing_page(origin: &str, slug: &str) -> Option<String> 
             "Solusi Industri UMKM — Restoran, Retail, Minimarket, Laundry, Carwash & Barbershop | New System POS",
             "Temukan konfigurasi New System POS untuk restoran, kafe, retail umum, minimarket, laundry, carwash, dan barbershop di Indonesia.",
             "/solutions",
-            "Solusi Kasir untuk Lima Jenis Usaha",
-            "Pilih jenis usaha saat mendaftar untuk menyesuaikan istilah dan satuan. Kelima jenis usaha memakai kasir tunai, pencatatan stok dan laporan inti.",
+            "Solusi Kasir untuk Enam Jenis Usaha",
+            "Pilih jenis usaha saat mendaftar untuk menyesuaikan istilah dan satuan. Keenam jenis usaha memakai kasir tunai, pencatatan stok dan laporan inti.",
             r#"<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <a href="/solutions/restoran" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Restoran &amp; Kafe</h2><p class="text-sm text-slate-600 mt-1">Menu, HPP porsi, kasir offline cepat, dan laporan laba kotor harian.</p></a>
               <a href="/solutions/retail" class="rounded-2xl border border-slate-200 bg-white p-5 hover:border-teal-600"><h2 class="font-bold text-slate-900">Aplikasi Kasir Retail Umum</h2><p class="text-sm text-slate-600 mt-1">Untuk toko bangunan, grosir, dan toko lain dengan stok berbagai merek.</p></a>
@@ -586,7 +610,7 @@ pub fn render_blog_index(origin: &str, is_news: bool, articles: &[PublicArticleS
     };
 
     let list_html = if articles.is_empty() {
-        r#"<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Belum ada konten yang dipublikasikan. Tim editorial dapat menerbitkan artikel baru melalui <a href="/studio" class="text-teal-700 underline">Content Studio</a>.</div>"#.to_string()
+        r#"<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Sambil menunggu artikel baru, pelajari <a href="/features/bundling">cara membuat paket hemat</a>, <a href="/kasir-tanpa-internet">penjualan saat offline</a> atau <a href="/learn">latihan keuangan dan stok UMKM</a>.</div>"#.to_string()
     } else {
         articles
             .iter()
@@ -634,6 +658,71 @@ pub fn render_blog_index(origin: &str, is_news: bool, articles: &[PublicArticleS
     )
 }
 
+// Small Markdown subset: no raw HTML, executable URLs or arbitrary embeds.
+fn editorial_html(input: &str) -> String {
+    fn links(mut s: &str) -> String {
+        let mut out = String::new();
+        while let Some((before, rest)) = s.split_once('[') {
+            let Some((label, tail)) = rest.split_once("](") else {
+                break;
+            };
+            let Some((href, after)) = tail.split_once(')') else {
+                break;
+            };
+            out.push_str(&escape_html(before));
+            if (href.starts_with("https://") || (href.starts_with('/') && !href.starts_with("//")))
+                && !href.contains('\\')
+                && !href.chars().any(|c| c.is_whitespace() || c.is_control())
+                && !label.trim().is_empty()
+            {
+                out.push_str(&format!(
+                    r#"<a class="underline text-teal-700" href="{}">{}</a>"#,
+                    escape_html(href),
+                    escape_html(label)
+                ));
+            } else {
+                out.push_str(&escape_html(label));
+            }
+            s = after;
+        }
+        out + &escape_html(s)
+    }
+    let mut html = String::new();
+    let mut list = false;
+    for line in input.lines().map(str::trim) {
+        if let Some(text) = line.strip_prefix("- ") {
+            if !list {
+                html.push_str(r#"<ul class="list-disc pl-5">"#);
+                list = true;
+            }
+            html.push_str(&format!("<li>{}</li>", links(text)));
+            continue;
+        }
+        if list {
+            html.push_str("</ul>");
+            list = false;
+        }
+        if line.is_empty() {
+            continue;
+        }
+        let (tag, class, text) = if let Some(v) = line.strip_prefix("## ") {
+            ("h2", "text-xl font-bold", v)
+        } else if let Some(v) = line.strip_prefix("### ") {
+            ("h3", "font-bold", v)
+        } else {
+            ("p", "leading-relaxed", line)
+        };
+        html.push_str(&format!(
+            r#"<{tag} class="{class}">{}</{tag}>"#,
+            links(text)
+        ));
+    }
+    if list {
+        html.push_str("</ul>");
+    }
+    html
+}
+
 pub fn render_article_detail(
     origin: &str,
     base_path: &str,
@@ -653,23 +742,44 @@ pub fn render_article_detail(
 
     let json_ld = serde_json::json!({
         "@context": "https://schema.org",
-        "@type": "Article",
+        "@type": if base_path=="/news" {"NewsArticle"} else {"BlogPosting"},
+        "mainEntityOfPage":format!("{origin}{canonical_path}"),"inLanguage":"id-ID",
         "headline": article.title,
         "description": page_desc,
         "datePublished": article.published_at,
         "dateModified": article.updated_at,
-        "author": { "@type": "Person", "name": article.author_name },
+        "author": { "@type": if article.author_name=="Editorial New System POS" {"Organization"}else{"Person"}, "name": article.author_name },
         "publisher": { "@type": "Organization", "name": "New System POS" }
     })
     .to_string();
 
-    let paragraphs = article
-        .body_markdown
-        .split("\n\n")
-        .map(|p| format!("<p class=\"leading-relaxed\">{}</p>", escape_html(p.trim())))
-        .collect::<Vec<_>>()
-        .join("\n");
-
+    let paragraphs = editorial_html(&article.body_markdown);
+    let video_html = match &article.video_url {
+        Some(video_url) => {
+            let poster = article
+                .video_poster_url
+                .as_deref()
+                .map(|url| format!(r#" poster="{}""#, escape_html(url)))
+                .unwrap_or_default();
+            let transcript = article
+                .video_transcript
+                .as_deref()
+                .filter(|text| !text.trim().is_empty())
+                .map(|text| {
+                    format!(
+                        r#"<details class="mt-2 text-sm text-slate-600"><summary>Transkrip video</summary><p>{}</p></details>"#,
+                        escape_html(text)
+                    )
+                })
+                .unwrap_or_default();
+            format!(
+                r#"<figure class="mx-auto max-w-sm"><video controls preload="metadata" playsinline{poster} class="w-full rounded-2xl" aria-label="Video {}"><source src="{}" type="video/mp4"></video>{transcript}</figure>"#,
+                escape_html(&article.title),
+                escape_html(video_url),
+            )
+        }
+        None => String::new(),
+    };
     let body = format!(
         r#"<article class="mx-auto max-w-3xl px-4 py-12 space-y-6">
   <nav aria-label="Breadcrumb" class="text-xs text-slate-500"><a href="/" class="hover:text-teal-700">Beranda</a> / <a href="{base_path}" class="hover:text-teal-700">Artikel</a> / <span class="text-slate-800">{}</span></nav>
@@ -678,6 +788,8 @@ pub fn render_article_detail(
     <h1 class="text-3xl font-extrabold text-slate-900 leading-tight">{}</h1>
     <div class="text-xs text-slate-500">Penulis: {} · Dipublikasikan: {}</div>
   </header>
+  <p class="text-lg">{}</p>
+  {video_html}
   <div class="space-y-4 text-base text-slate-700">{paragraphs}</div>
   <aside class="rounded-2xl border border-teal-200 bg-teal-50/60 p-6 flex flex-wrap items-center justify-between gap-4">
     <div>
@@ -692,6 +804,7 @@ pub fn render_article_detail(
         escape_html(&article.title),
         escape_html(&article.author_name),
         escape_html(&article.published_at),
+        escape_html(&article.excerpt),
     );
 
     render_layout(
@@ -762,11 +875,53 @@ pub fn render_academy_index(origin: &str, courses: &[PublicCourseSummary]) -> St
     )
 }
 
+pub fn render_course(
+    origin: &str,
+    course: &PublicCourseSummary,
+    lessons: &[PublicLessonView],
+) -> String {
+    let path = format!("/learn/{}", course.slug);
+    let mut body = format!(
+        r#"<article class="site-frame site-detail"><nav><a href="/learn">Akademi UMKM</a></nav><header><h1>{}</h1><p>{}</p></header>"#,
+        escape_html(&course.title),
+        escape_html(&course.description)
+    );
+    let mut parts = vec![];
+    for lesson in lessons
+        .iter()
+        .filter(|v| v.access_level == "PUBLIC" && v.course_slug == course.slug)
+    {
+        let href = format!("{path}/{}", lesson.slug);
+        parts.push(serde_json::json!({"@type":"LearningResource","name":lesson.title,"url":format!("{origin}{href}")}));
+        body.push_str(&format!(
+            r#"<section><h2><a class="site-inline-link" href="{}">{}</a></h2><p>{}</p></section>"#,
+            escape_html(&href),
+            escape_html(&lesson.title),
+            escape_html(&lesson.summary)
+        ));
+    }
+    body.push_str("</article>");
+    let schema=serde_json::json!({"@context":"https://schema.org","@type":"Course","inLanguage":"id-ID","name":course.title,"description":course.description,"hasPart":parts,"provider":{"@type":"Organization","name":"New System POS"}}).to_string();
+    render_layout(
+        origin,
+        &PageMeta {
+            title: &format!("{} | Belajar UMKM New System POS", course.title),
+            description: &course.description,
+            canonical_path: &path,
+            og_type: "website",
+            json_ld: Some(schema),
+        },
+        &body,
+    )
+}
+
 pub fn render_lesson_page(origin: &str, lesson: &PublicLessonView) -> String {
     let canonical = format!("/learn/{}/{}", lesson.course_slug, lesson.slug);
     let json_ld = serde_json::json!({
         "@context": "https://schema.org",
         "@type": "LearningResource",
+        "url":format!("{origin}{canonical}"),"datePublished":lesson.published_at,
+        "isPartOf":{"@type":"Course","name":lesson.course_title,"url":format!("{origin}/learn/{}",lesson.course_slug)},
         "name": lesson.title,
         "description": lesson.summary,
         "inLanguage": "id-ID",
@@ -774,23 +929,19 @@ pub fn render_lesson_page(origin: &str, lesson: &PublicLessonView) -> String {
     })
     .to_string();
 
-    let paragraphs = lesson
-        .body_markdown
-        .split("\n\n")
-        .map(|p| format!("<p class=\"leading-relaxed\">{}</p>", escape_html(p.trim())))
-        .collect::<Vec<_>>()
-        .join("\n");
-
+    let paragraphs = editorial_html(&lesson.body_markdown);
     let body = format!(
         r#"<article class="mx-auto max-w-3xl px-4 py-12 space-y-6">
-  <nav aria-label="Breadcrumb" class="text-xs text-slate-500"><a href="/learn" class="hover:text-teal-700">Akademi Bisnis</a> / <span>{}</span> / <span class="text-slate-900">{}</span></nav>
+  <nav aria-label="Breadcrumb" class="text-xs text-slate-500"><a href="/learn" class="hover:text-teal-700">Akademi Bisnis</a> / <a href="/learn/{}">{}</a> / <span class="text-slate-900">{}</span></nav>
   <header class="space-y-2 border-b border-slate-200 pb-5">
     <div class="text-xs font-semibold text-teal-700">{} · Akses: {}</div>
     <h1 class="text-3xl font-extrabold text-slate-900">{}</h1>
     <p class="text-sm text-slate-600">{}</p>
   </header>
   <div class="space-y-4 text-base text-slate-700">{paragraphs}</div>
+  <p><a class="underline" href="/tools">Coba kalkulator usaha</a> · <a class="underline" href="/app/training">Masuk untuk latihan dan kuis</a></p>
 </article>"#,
+        escape_html(&lesson.course_slug),
         escape_html(&lesson.course_title),
         escape_html(&lesson.title),
         escape_html(&lesson.course_title),
@@ -917,7 +1068,14 @@ pub fn render_sitemap_xml(
             escape_html(updated)
         ));
     }
+    let mut courses = std::collections::BTreeSet::new();
     for (cslug, lslug, updated) in published_lessons {
+        if courses.insert(cslug) {
+            urls.push_str(&format!(
+                "  <url><loc>{base}/learn/{}</loc></url>\n",
+                escape_html(cslug)
+            ));
+        }
         urls.push_str(&format!(
             "  <url><loc>{base}/learn/{}/{}</loc><lastmod>{}</lastmod></url>\n",
             escape_html(cslug),
@@ -953,7 +1111,7 @@ pub fn render_rss_xml(origin: &str, published_articles: &[PublicArticleSummary])
             escape_html(&a.title),
             escape_html(&a.slug),
             escape_html(&a.excerpt),
-            escape_html(&a.published_at),
+            chrono::DateTime::parse_from_rfc3339(&a.published_at).map(|d|d.to_rfc2822()).unwrap_or_else(|_|escape_html(&a.published_at)),
         ));
     }
     format!(
@@ -972,6 +1130,17 @@ pub fn render_rss_xml(origin: &str, published_articles: &[PublicArticleSummary])
 mod tests {
     use super::*;
 
+    #[test]
+    fn editorial_markup_is_safe() {
+        let html=editorial_html("## Subjudul\n- [Harga](/features)\n- [Rujukan](https://example.org)\n[x](javascript:alert) <script>");
+        assert!(
+            html.contains("<h2 ")
+                && html.contains("</ul>")
+                && html.contains("href=\"/features\"")
+                && html.contains("https://example.org")
+        );
+        assert!(!html.contains("javascript:") && !html.contains("<script>"));
+    }
     #[test]
     fn public_html_renders_without_wasm_and_escapes_xss() {
         let html = render_homepage("https://pos.newsystem.space", &[], &[]);

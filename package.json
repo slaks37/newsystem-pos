@@ -19,7 +19,9 @@
     "build:sdk": "tsc -p sdk/typescript/tsconfig.json",
     "check:contract": "openapi-typescript contracts/openapi.yaml --output sdk/typescript/src/openapi.ts --check",
     "test:contract": "npm run check:contract && npm run build:sdk && node tests/integration/api_contract.mjs",
-    "test:p0": "bash scripts/test-p0-local.sh"
+    "test:p0": "bash scripts/test-p0-local.sh",
+    "test:blog-mcp": "node tests/integration/blog_mcp.mjs",
+    "test:threads-autopost": "node tests/integration/threads_autopost.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.0",

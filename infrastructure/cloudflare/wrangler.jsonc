@@ -79,6 +79,12 @@
       "migrations_dir": "../migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "newsystem-pos-media"
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {
@@ -94,14 +100,21 @@
     }
   ],
   "triggers": {
-    "crons": ["0 */6 * * *"]
+    "crons": ["0 */6 * * *", "*/5 * * * *"]
   },
   "vars": {
     "APP_ENV": "production",
+    "BLOG_MCP_REDIRECT_URI": "https://chatgpt.com/connector_platform_oauth_redirect",
     "APP_VERSION": "0.12.0",
     "PLATFORM_ADMIN_DOMAIN_ENABLED": "false",
     "PARTNERSHIP_INTAKE_ENABLED": "true",
     "SHARD_BINDINGS": "DB,DB_SHARD_1,DB_SHARD_2,DB_SHARD_3,DB_SHARD_4",
-    "SHARD_MAX_TENANTS": "50"
+    "SHARD_MAX_TENANTS": "50",
+    "BLOG_MCP_MUSE_ENABLED": "false",
+    "BLOG_MCP_PUBLISH_DAILY_LIMIT": "24",
+    "THREADS_APP_ID": "",
+    "THREADS_REDIRECT_URI": "https://pos.newsystem.space/api/threads/oauth/callback",
+    "THREADS_EXPECTED_USERNAME": "socio_line",
+    "CONTENT_FORMAT_SCHEDULE": "carousel=07,09,11,13,15,17,19,21;reels_video=08,10,12,14,16,18,20;tz=Asia/Jakarta"
   }
 }

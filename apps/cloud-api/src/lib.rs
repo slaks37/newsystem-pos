@@ -7,6 +7,7 @@
 //! - Authoritative Multi-Tenant REST API (`/api/v1/*`) + Durable Object WebSocket Hibernation
 
 mod blog_mcp;
+mod content_media;
 mod cashier_shifts;
 mod consoles;
 mod coordinator;
@@ -33,6 +34,7 @@ mod rotating_keys;
 mod sharding;
 mod stocktake;
 mod suppliers;
+mod threads_autopost;
 mod vision;
 mod webhooks;
 
@@ -101,7 +103,7 @@ fn console_response(html: String) -> Result<Response> {
     Ok(response)
 }
 
-fn token_secret(env: &Env) -> std::result::Result<Vec<u8>, ApiFailure> {
+pub(crate) fn token_secret(env: &Env) -> std::result::Result<Vec<u8>, ApiFailure> {
     if let Ok(sec) = env.secret("AUTH_TOKEN_SECRET") {
         let val = sec.to_string();
         if val.len() >= 16 {
@@ -201,7 +203,17 @@ fn origin_from_url(url: &Url) -> String {
 }
 
 #[event(scheduled)]
-async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    if event.cron() == "*/5 * * * *" {
+        if let Ok(db) = env.d1(sharding::PRIMARY_SHARD) {
+            if ecosystem_api::publish_due_blogs(&db).await.is_err() {
+                console_error!("Blog publication failed");
+            }
+        }
+        // Threads autopost dispatcher + long-lived token refresh check.
+        threads_autopost::cron_tick(&env).await;
+        return;
+    }
     if let Ok(primary_db) = env.d1(sharding::PRIMARY_SHARD) {
         if let Err(error) = ecosystem_api::publish_due_homepage(&primary_db).await {
             console_error!("homepage publication cycle failed: {}", error.code);
@@ -343,6 +355,32 @@ async fn dispatch(mut req: Request, env: Env) -> Result<Response> {
                 &serde_json::json!({
                     "code": error.code,
                     "message": if error.status >= 500 { "Layanan editorial belum siap".to_owned() } else { error.message }
+                }),
+            ),
+        };
+    }
+
+    if content_media::handles(&path) {
+        return match content_media::handle(&mut req, &env, &path, &origin).await {
+            Ok(response) => Ok(response),
+            Err(error) => json_response(
+                error.status,
+                &serde_json::json!({
+                    "code": error.code,
+                    "message": if error.status >= 500 { "Layanan media belum siap".to_owned() } else { error.message }
+                }),
+            ),
+        };
+    }
+
+    if threads_autopost::handles(&path) {
+        return match threads_autopost::handle(&mut req, &env, &path, &origin).await {
+            Ok(response) => Ok(response),
+            Err(error) => json_response(
+                error.status,
+                &serde_json::json!({
+                    "code": error.code,
+                    "message": if error.status >= 500 { "Layanan Threads belum siap".to_owned() } else { error.message }
                 }),
             ),
         };
