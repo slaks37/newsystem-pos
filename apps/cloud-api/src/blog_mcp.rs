@@ -18,7 +18,69 @@ use worker::{D1Database, Env, Method, Request, Response};
 
 const PATH: &str = "/api/blog-mcp";
 const SCOPE: &str = "blog:draft";
-const CLIENT: &str = "new-system-blog";
+const CHATGPT_CLIENT: &str = "new-system-blog";
+const MUSE_CLIENT: &str = "new-system-blog-muse";
+const MUSE_REDIRECT_URIS: [&str; 2] = [
+    "https://agent.meta.ai/api/hatch/oauth/callback",
+    "https://muse.ai/api/hatch/oauth/callback",
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BlogClient {
+    ChatGpt,
+    Muse,
+}
+
+impl BlogClient {
+    fn from_id(id: &str) -> Option<Self> {
+        match id {
+            CHATGPT_CLIENT => Some(Self::ChatGpt),
+            MUSE_CLIENT => Some(Self::Muse),
+            _ => None,
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::ChatGpt => CHATGPT_CLIENT,
+            Self::Muse => MUSE_CLIENT,
+        }
+    }
+
+    fn display_name(self) -> &'static str {
+        match self {
+            Self::ChatGpt => "ChatGPT",
+            Self::Muse => "Muse",
+        }
+    }
+
+    fn pairing_secret_key(self) -> &'static str {
+        match self {
+            Self::ChatGpt => "BLOG_MCP_PAIRING_KEY",
+            Self::Muse => "BLOG_MCP_MUSE_PAIRING_KEY",
+        }
+    }
+
+    /// Secret whose presence enables this client's grants. Removing it is the
+    /// per-client kill switch; grants themselves are revoked by deleting rows.
+    fn enabling_secret_key(self) -> &'static str {
+        match self {
+            Self::ChatGpt => "BLOG_MCP_CLIENT_SECRET",
+            Self::Muse => "BLOG_MCP_MUSE_PAIRING_KEY",
+        }
+    }
+}
+
+fn resource_is_valid(resource: &str, origin: &str) -> bool {
+    resource.is_empty() || resource == format!("{origin}{PATH}")
+}
+
+fn muse_redirect(requested: &str) -> Option<url::Url> {
+    MUSE_REDIRECT_URIS
+        .contains(&requested)
+        .then(|| url::Url::parse(requested).ok())
+        .flatten()
+}
 
 pub fn handles(path: &str) -> bool {
     path == PATH
@@ -95,15 +157,27 @@ async fn authorize(
     env: &Env,
     db: &D1Database,
     issuer: &str,
+    origin: &str,
 ) -> Result<Response, ApiFailure> {
-    let pairing = secret(env, "BLOG_MCP_PAIRING_KEY")?;
-    let mut redirect = redirect_config(env)?;
     let query: HashMap<_, _> = req.url()?.query_pairs().into_owned().collect();
-    if value(&query, "client_id") != CLIENT
-        || value(&query, "response_type") != "code"
-        || value(&query, "redirect_uri") != redirect.as_str()
+    let Some(client) = BlogClient::from_id(value(&query, "client_id")) else {
+        return Err(invalid());
+    };
+    let pairing = secret(env, client.pairing_secret_key())?;
+    let mut redirect = match client {
+        BlogClient::ChatGpt => {
+            let configured = redirect_config(env)?;
+            if value(&query, "redirect_uri") != configured.as_str() {
+                return Err(invalid());
+            }
+            configured
+        }
+        BlogClient::Muse => muse_redirect(value(&query, "redirect_uri")).ok_or_else(invalid)?,
+    };
+    if value(&query, "response_type") != "code"
         || value(&query, "code_challenge_method") != "S256"
         || !matches!(value(&query, "scope"), "" | SCOPE)
+        || !resource_is_valid(value(&query, "resource"), origin)
     {
         return Err(invalid());
     }
@@ -118,7 +192,7 @@ async fn authorize(
         return Err(invalid());
     }
     if req.method() == Method::Get {
-        let res=Response::from_html("<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Hubungkan Blog New System</title><h1>Blog New System POS</h1><p>Izinkan ChatGPT membaca daftar artikel dan membuat draf di Studio.</p><form method=post><label>Kunci penghubung <input required name=key type=password autocomplete=off></label><button>Hubungkan</button></form></html>")?;
+        let res=Response::from_html(format!("<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Hubungkan Blog New System</title><h1>Blog New System POS</h1><p>Izinkan {} membaca daftar artikel dan membuat draf di Studio.</p><form method=post><label>Kunci penghubung <input required name=key type=password autocomplete=off></label><button>Hubungkan</button></form></html>", client.display_name()))?;
         for (k, v) in [
             ("Cache-Control", "no-store"),
             ("Referrer-Policy", "no-referrer"),
@@ -141,8 +215,8 @@ async fn authorize(
     let code = random_token()?;
     let now = Utc::now().timestamp();
     db.prepare("DELETE FROM blog_mcp_grants WHERE grant_expires<=?1 OR (access_hash IS NULL AND code_expires<=?1)").bind(&[d1_i64(now)?])?.run().await?;
-    db.prepare("INSERT INTO blog_mcp_grants(code_hash,challenge,redirect_uri,code_expires,grant_expires) VALUES(?1,?2,?3,?4,?5)")
-        .bind(&[d1_str(&hash_mcp_token(&code)),d1_str(challenge),d1_str(redirect.as_str()),d1_i64(now+300)?,d1_i64(now+90*86400)?])?.run().await?;
+    db.prepare("INSERT INTO blog_mcp_grants(code_hash,client_id,challenge,redirect_uri,code_expires,grant_expires) VALUES(?1,?2,?3,?4,?5,?6)")
+        .bind(&[d1_str(&hash_mcp_token(&code)),d1_str(client.id()),d1_str(challenge),d1_str(redirect.as_str()),d1_i64(now+300)?,d1_i64(now+90*86400)?])?.run().await?;
     redirect
         .query_pairs_mut()
         .append_pair("code", &code)
@@ -153,19 +227,47 @@ async fn authorize(
     )?)
 }
 
-async fn exchange(req: &mut Request, env: &Env, db: &D1Database) -> Result<Response, ApiFailure> {
+async fn exchange(
+    req: &mut Request,
+    env: &Env,
+    db: &D1Database,
+    origin: &str,
+) -> Result<Response, ApiFailure> {
     let fields = fields(req).await?;
+    if !resource_is_valid(value(&fields, "resource"), origin) {
+        return output(400, &json!({"error":"invalid_target"}));
+    }
     let basic = req
         .headers()
         .get("Authorization")?
         .and_then(|h| STANDARD.decode(h.strip_prefix("Basic ")?).ok())
         .and_then(|b| String::from_utf8(b).ok());
-    let (id, key) = basic
-        .as_deref()
-        .and_then(|s| s.split_once(':'))
+    let basic_credentials = basic.as_deref().and_then(|s| s.split_once(':'));
+    let (id, key) = basic_credentials
         .unwrap_or((value(&fields, "client_id"), value(&fields, "client_secret")));
-    if id != CLIENT || !matches_secret(key, &secret(env, "BLOG_MCP_CLIENT_SECRET")?) {
+    let Some(client) = BlogClient::from_id(id) else {
         return output(401, &json!({"error":"invalid_client"}));
+    };
+    // A form client_id, when sent alongside Basic auth, must name the same client.
+    let form_client_id = value(&fields, "client_id");
+    if !form_client_id.is_empty() && form_client_id != client.id() {
+        return output(401, &json!({"error":"invalid_client"}));
+    }
+    match client {
+        BlogClient::ChatGpt => {
+            if !matches_secret(key, &secret(env, "BLOG_MCP_CLIENT_SECRET")?) {
+                return output(401, &json!({"error":"invalid_client"}));
+            }
+        }
+        BlogClient::Muse => {
+            // Public PKCE client: no client secret in any form. Possession is
+            // proven by the code verifier, and grants are bound to this client.
+            if basic_credentials.is_some() || !value(&fields, "client_secret").is_empty() {
+                return output(401, &json!({"error":"invalid_client"}));
+            }
+            // Fail closed until the operator configures Muse pairing.
+            secret(env, client.enabling_secret_key())?;
+        }
     }
     let now = Utc::now().timestamp();
     let access = random_token()?;
@@ -174,18 +276,19 @@ async fn exchange(req: &mut Request, env: &Env, db: &D1Database) -> Result<Respo
     let refresh_hash = d1_str(&hash_mcp_token(&refresh));
     let valid = d1_i64(now + 3600)?;
     let ts = d1_i64(now)?;
+    let client_id = d1_str(client.id());
     let updated=match value(&fields,"grant_type"){
         "authorization_code"=>{
             let code=d1_str(&hash_mcp_token(value(&fields,"code")));
             let redirect=d1_str(value(&fields,"redirect_uri"));
-            let challenge=db.prepare("SELECT challenge FROM blog_mcp_grants WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL").bind(&[code.clone(),redirect.clone(),ts.clone()])?.first::<String>(Some("challenge")).await?;
+            let challenge=db.prepare("SELECT challenge FROM blog_mcp_grants WHERE code_hash=?1 AND client_id=?2 AND redirect_uri=?3 AND code_expires>?4 AND access_hash IS NULL").bind(&[code.clone(),client_id.clone(),redirect.clone(),ts.clone()])?.first::<String>(Some("challenge")).await?;
             if !challenge.is_some_and(|c|verify_pkce_s256(value(&fields,"code_verifier"),&c).is_ok()){
                 return output(400,&json!({"error":"invalid_grant"}))
             }
-            db.prepare("UPDATE blog_mcp_grants SET access_hash=?4,access_expires=?5,refresh_hash=?6 WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL RETURNING code_hash").bind(&[code,redirect,ts,auth_hash,valid,refresh_hash])?
+            db.prepare("UPDATE blog_mcp_grants SET access_hash=?5,access_expires=?6,refresh_hash=?7 WHERE code_hash=?1 AND client_id=?2 AND redirect_uri=?3 AND code_expires>?4 AND access_hash IS NULL RETURNING code_hash").bind(&[code,client_id,redirect,ts,auth_hash,valid,refresh_hash])?
         }
-        "refresh_token"=>db.prepare("UPDATE blog_mcp_grants SET access_hash=?3,access_expires=?4,refresh_hash=?5 WHERE refresh_hash=?1 AND grant_expires>?2 RETURNING code_hash")
-            .bind(&[d1_str(&hash_mcp_token(value(&fields,"refresh_token"))),ts,auth_hash,valid,refresh_hash])?,
+        "refresh_token"=>db.prepare("UPDATE blog_mcp_grants SET access_hash=?4,access_expires=?5,refresh_hash=?6 WHERE refresh_hash=?1 AND client_id=?2 AND grant_expires>?3 RETURNING code_hash")
+            .bind(&[d1_str(&hash_mcp_token(value(&fields,"refresh_token"))),client_id,ts,auth_hash,valid,refresh_hash])?,
         _=>return output(400,&json!({"error":"unsupported_grant_type"}))
     }.first::<String>(Some("code_hash")).await?;
     if updated.is_none() {
@@ -258,7 +361,12 @@ async fn rpc(
     db: &D1Database,
     origin: &str,
 ) -> Result<Response, ApiFailure> {
-    secret(env, "BLOG_MCP_CLIENT_SECRET")?;
+    // Fail closed when neither client is configured, as before Muse support.
+    if secret(env, BlogClient::ChatGpt.enabling_secret_key()).is_err()
+        && secret(env, BlogClient::Muse.enabling_secret_key()).is_err()
+    {
+        return Err(ApiFailure::not_found("Koneksi editorial belum dikonfigurasi"));
+    }
     if req.method() == Method::Get {
         return ask_auth(origin);
     }
@@ -297,9 +405,15 @@ async fn rpc(
         return ask_auth(origin);
     }
     let now = d1_i64(Utc::now().timestamp())?;
-    if db.prepare("SELECT code_hash FROM blog_mcp_grants WHERE access_hash=?1 AND access_expires>?2 AND grant_expires>?2")
-        .bind(&[d1_str(&hash_mcp_token(raw)),now])?.first::<String>(Some("code_hash")).await?.is_none(){
-        return ask_auth(origin)
+    let grant_client = db.prepare("SELECT client_id FROM blog_mcp_grants WHERE access_hash=?1 AND access_expires>?2 AND grant_expires>?2")
+        .bind(&[d1_str(&hash_mcp_token(raw)),now])?.first::<String>(Some("client_id")).await?;
+    let Some(client) = grant_client.as_deref().and_then(BlogClient::from_id) else {
+        return ask_auth(origin);
+    };
+    // Per-client kill switch: removing a client's enabling secret disables its
+    // outstanding access tokens without affecting the other client.
+    if secret(env, client.enabling_secret_key()).is_err() {
+        return ask_auth(origin);
     }
     match call.method.as_str() {
         "tools/list" => reply(json!({"tools":[
@@ -355,15 +469,76 @@ pub async fn handle(
             &json!({
                 "issuer":issuer,"authorization_endpoint":format!("{issuer}/authorize"),"token_endpoint":format!("{issuer}/token"),
                 "response_types_supported":["code"],"grant_types_supported":["authorization_code","refresh_token"],
-                "scopes_supported":[SCOPE],"code_challenge_methods_supported":["S256"],"token_endpoint_auth_methods_supported":["client_secret_basic","client_secret_post"],
+                "scopes_supported":[SCOPE],"code_challenge_methods_supported":["S256"],"token_endpoint_auth_methods_supported":["client_secret_basic","client_secret_post","none"],
                 "authorization_response_iss_parameter_supported":true
             }),
         ),
         (Method::Get | Method::Post, "/api/blog-mcp/oauth/authorize") => {
-            authorize(req, env, &env.d1("DB")?, &issuer).await
+            authorize(req, env, &env.d1("DB")?, &issuer, origin).await
         }
-        (Method::Post, "/api/blog-mcp/oauth/token") => exchange(req, env, &env.d1("DB")?).await,
+        (Method::Post, "/api/blog-mcp/oauth/token") => {
+            exchange(req, env, &env.d1("DB")?, origin).await
+        }
         (_, PATH) => rpc(req, env, &env.d1("DB")?, origin).await,
         _ => Err(ApiFailure::not_found("Rute editorial tidak tersedia")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clients_are_distinct_and_named() {
+        assert_eq!(
+            BlogClient::from_id("new-system-blog"),
+            Some(BlogClient::ChatGpt)
+        );
+        assert_eq!(
+            BlogClient::from_id("new-system-blog-muse"),
+            Some(BlogClient::Muse)
+        );
+        assert_eq!(BlogClient::from_id("new-system-blog-other"), None);
+        assert_eq!(BlogClient::ChatGpt.display_name(), "ChatGPT");
+        assert_eq!(BlogClient::Muse.display_name(), "Muse");
+        assert_ne!(
+            BlogClient::ChatGpt.pairing_secret_key(),
+            BlogClient::Muse.pairing_secret_key()
+        );
+    }
+
+    #[test]
+    fn muse_redirects_are_exact_allowlist_only() {
+        for uri in MUSE_REDIRECT_URIS {
+            assert_eq!(muse_redirect(uri).unwrap().as_str(), uri);
+        }
+        for uri in [
+            "https://agent.meta.ai/api/hatch/oauth/callback/",
+            "https://agent.meta.ai/api/hatch/oauth/callback?next=/",
+            "https://agent.meta.ai.evil.example/api/hatch/oauth/callback",
+            "https://chatgpt.com/connector_platform_oauth_redirect",
+            "http://muse.ai/api/hatch/oauth/callback",
+        ] {
+            assert!(muse_redirect(uri).is_none(), "{uri}");
+        }
+    }
+
+    #[test]
+    fn resource_must_match_canonical_blog_mcp_when_present() {
+        let origin = "https://pos.newsystem.space";
+        assert!(resource_is_valid("", origin));
+        assert!(resource_is_valid(
+            "https://pos.newsystem.space/api/blog-mcp",
+            origin
+        ));
+        assert!(!resource_is_valid(
+            "https://pos.newsystem.space/api/blog-mcp/",
+            origin
+        ));
+        assert!(!resource_is_valid("https://pos.newsystem.space/mcp", origin));
+        assert!(!resource_is_valid(
+            "https://origin-pos.newsystem.space/api/blog-mcp",
+            origin
+        ));
     }
 }
