@@ -243,8 +243,8 @@ async fn exchange(
         .and_then(|h| STANDARD.decode(h.strip_prefix("Basic ")?).ok())
         .and_then(|b| String::from_utf8(b).ok());
     let basic_credentials = basic.as_deref().and_then(|s| s.split_once(':'));
-    let (id, key) = basic_credentials
-        .unwrap_or((value(&fields, "client_id"), value(&fields, "client_secret")));
+    let (id, key) =
+        basic_credentials.unwrap_or((value(&fields, "client_id"), value(&fields, "client_secret")));
     let Some(client) = BlogClient::from_id(id) else {
         return output(401, &json!({"error":"invalid_client"}));
     };
@@ -365,7 +365,9 @@ async fn rpc(
     if secret(env, BlogClient::ChatGpt.enabling_secret_key()).is_err()
         && secret(env, BlogClient::Muse.enabling_secret_key()).is_err()
     {
-        return Err(ApiFailure::not_found("Koneksi editorial belum dikonfigurasi"));
+        return Err(ApiFailure::not_found(
+            "Koneksi editorial belum dikonfigurasi",
+        ));
     }
     if req.method() == Method::Get {
         return ask_auth(origin);
@@ -535,7 +537,10 @@ mod tests {
             "https://pos.newsystem.space/api/blog-mcp/",
             origin
         ));
-        assert!(!resource_is_valid("https://pos.newsystem.space/mcp", origin));
+        assert!(!resource_is_valid(
+            "https://pos.newsystem.space/mcp",
+            origin
+        ));
         assert!(!resource_is_valid(
             "https://origin-pos.newsystem.space/api/blog-mcp",
             origin
