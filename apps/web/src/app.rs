@@ -84,6 +84,7 @@ impl ActiveTab {
         matches!(
             self,
             Self::Sell
+                | Self::Bundles
                 | Self::Catalog
                 | Self::Stocktake
                 | Self::Purchases
@@ -98,6 +99,7 @@ enum ActiveTab {
     Sell,
     Shifts,
     Catalog,
+    Bundles,
     Stocktake,
     Suppliers,
     Purchases,
@@ -278,7 +280,11 @@ fn refresh_cloud_views(state: AppState, auth: AuthContextDto) {
     let on_home = tab == ActiveTab::Sell && state.home.get_untracked() && auth.role == Role::Owner;
     let need_catalog = matches!(
         tab,
-        ActiveTab::Sell | ActiveTab::Catalog | ActiveTab::Stocktake | ActiveTab::Purchases
+        ActiveTab::Sell
+            | ActiveTab::Bundles
+            | ActiveTab::Catalog
+            | ActiveTab::Stocktake
+            | ActiveTab::Purchases
     ) || state.products.with_untracked(Vec::is_empty);
     let need_sales = tab == ActiveTab::Transactions;
     let need_report =
@@ -1328,6 +1334,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
     let can_approve_purchases = newsystem_pos_domain::can_approve_purchase(auth.role);
     let can_read_expenses = auth.role.has_permission(Permission::FinanceRead);
     let can_growth = auth.role == Role::Owner;
+    let can_bundle = auth.role.has_permission(Permission::DiscountOverride);
     let can_crm = newsystem_pos_shared_types::can_manage_customers(auth.role);
     let can_post_expenses = auth.role.has_permission(Permission::FinanceWrite);
 
@@ -1537,6 +1544,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 <small>"Sehari-hari"</small>
                 <NavTab tab=ActiveTab::Sell testid="tab-sell" label_id="Kasir" label_en="Cashier (Sell)" />
                 <NavTab tab=ActiveTab::Catalog testid="tab-catalog" label_id="Produk & Stok" label_en="Catalog & Stock" />
+                {can_bundle.then(||view!{<NavTab tab=ActiveTab::Bundles testid="tab-bundles" label_id="Paket & Bundling" label_en="Bundles" />})}
                 {can_read_purchases.then(||view!{<NavTab tab=ActiveTab::Purchases testid="tab-purchases" label_id="Pembelian" label_en="Purchases" />})}
                 {can_crm.then(||view!{<NavTab tab=ActiveTab::Customers testid="tab-customers" label_id="Pelanggan" label_en="Customers" />})}
                 <NavTab tab=ActiveTab::Transactions testid="tab-transactions" label_id="Transaksi" label_en="Transactions & Outbox" />
@@ -1556,7 +1564,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 {can_devices.then(|| view! {
                     <NavTab tab=ActiveTab::Devices testid="tab-devices" label_id="Perangkat & Tim" label_en="Devices & Team" />
                 })}
-                <NavTab tab=ActiveTab::Training testid="tab-training" label_id="Pelatihan" label_en="Training" />
+                <NavTab tab=ActiveTab::Training testid="tab-training" label_id="Belajar UMKM" label_en="Training" />
                 <NavTab tab=ActiveTab::ConnectAi testid="tab-connect-ai" label_id="Hubungkan AI" label_en="Connect Your AI" />
                 </details>
                 <div class="ml-auto hidden md:block text-[11px] text-slate-400 py-2 whitespace-nowrap tabular-nums">
@@ -1576,6 +1584,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 <h1>{move || match state.active_tab.get() {
                     ActiveTab::Sell => "Kasir",
                     ActiveTab::Shifts => "Shift kasir",
+                    ActiveTab::Bundles => "Paket & Bundling",
                     ActiveTab::Catalog => "Produk & stok",
                     ActiveTab::Stocktake => "Stok opname",
                     ActiveTab::Suppliers => "Pemasok",
@@ -1585,7 +1594,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                     ActiveTab::Expenses => "Biaya operasional",
                     ActiveTab::Customers => "Pelanggan",
                     ActiveTab::Growth => "Naik kelas",
-                    ActiveTab::Training => "Pelatihan",
+                    ActiveTab::Training => "Belajar UMKM",
                     ActiveTab::Partnership => "Kemitraan",
                     ActiveTab::Payables => "Utang pemasok",
                     ActiveTab::Devices => "Perangkat & tim",
@@ -1609,6 +1618,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
             {move || match state.active_tab.get() {
                 ActiveTab::Sell => view! { <CashierView /> }.into_any(),
                 ActiveTab::Shifts => view! { <CashierShiftsView /> }.into_any(),
+                ActiveTab::Bundles if can_bundle => view! { <promo::Bundles app=state /> }.into_any(),
                 ActiveTab::Catalog => view! { <CatalogInventoryView /> }.into_any(),
                 ActiveTab::Stocktake => view! { <StocktakeView /> }.into_any(),
                 ActiveTab::Suppliers => view! { <SuppliersView /> }.into_any(),
@@ -1617,7 +1627,7 @@ fn WorkspaceShell(auth: AuthContextDto) -> impl IntoView {
                 ActiveTab::Reports => view! { <OwnerFinanceView /> }.into_any(),
                 ActiveTab::Expenses => view! { <ExpensesView can_edit=can_post_expenses /> }.into_any(),
                 ActiveTab::Customers if can_crm => view! { <crm::CustomersView /> }.into_any(),
-                ActiveTab::Customers => view! { <CashierView /> }.into_any(),
+                ActiveTab::Bundles | ActiveTab::Customers => view! { <CashierView /> }.into_any(),
                 ActiveTab::Growth if can_growth => view! { <GrowthView /> }.into_any(),
                 ActiveTab::Growth => view! { <CashierView /> }.into_any(),
                 ActiveTab::Partnership if can_growth => view! { <partnership::PartnershipView /> }.into_any(),
@@ -2056,6 +2066,7 @@ fn CashierView() -> impl IntoView {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             // Left: Fast Product Search & Catalog Grid
             <section class="lg:col-span-7 xl:col-span-8 space-y-3">
+                {can_discount.then(||view!{<button class="rounded-lg bg-teal-50 px-4 py-3 font-semibold text-teal-800" disabled=move ||checkout_busy.get() on:click=move |_|state.active_tab.set(ActiveTab::Bundles)>"Paket & Bundling →"</button>})}
                 <orders::Orders note=order_note busy=checkout_busy cash=cash_input discount=savings taxed=apply_ppn member= sale_member />
                 <Show when=move || state.auth.get().is_some_and(|auth| auth.role.has_permission(Permission::SalesCreate))>
                     <button type="button" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-teal-800"

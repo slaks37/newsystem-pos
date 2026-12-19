@@ -137,7 +137,7 @@ pub(super) fn OwnerHome() -> impl IntoView {
                     None=>view!{<strong>"Level Up"</strong><span>{move ||status.get()}</span>}.into_any()
                 })}
             </button>
-            <button class="learn-tile" on:click=move |_|go(ActiveTab::Training)><strong>"Pelatihan →"</strong><span>{move ||lessons.get()}</span></button>
+            <button class="learn-tile" on:click=move |_|go(ActiveTab::Training)><strong>"Belajar UMKM →"</strong><span>{move ||lessons.get()}</span></button>
             <button class="partner-tile" on:click=move |_|go(ActiveTab::Partnership)><strong>"Kemitraan →"</strong><span>{move ||partner.get()}</span></button>
             </div></details>
             <div class="coach-tile">

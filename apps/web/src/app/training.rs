@@ -24,6 +24,8 @@ pub(super) fn TeamTrainingView() -> impl IntoView {
     let lessons = RwSignal::new(Vec::<TrainingLesson>::new());
     let busy = RwSignal::new(false);
     let status = RwSignal::new(String::new());
+    let completed = RwSignal::new(0usize);
+    let query = RwSignal::new(String::new());
     let load = move || {
         if busy.get_untracked() {
             return;
@@ -53,6 +55,8 @@ pub(super) fn TeamTrainingView() -> impl IntoView {
                     } else {
                         ""
                     };
+                    let _ = completed
+                        .try_set(items.iter().filter(|l| l.first_passed_at.is_some()).count());
                     let _ = lessons.try_set(items);
                     let _ = status.try_set(message.into());
                 }
@@ -67,14 +71,16 @@ pub(super) fn TeamTrainingView() -> impl IntoView {
     view! {
         <section class="space-y-3" data-testid="team-training">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h1 class="text-xl font-bold">"Pelatihan tim"</h1>
+                <h1 class="text-xl font-bold">"Belajar UMKM · Pelatihan tim"</h1>
                 <button type="button" class=BUTTON disabled=move ||busy.get() on:click=move |_|load()>
                     "Muat ulang pelatihan"
                 </button>
             </div>
+            <input type="search" class=FIELD placeholder="Cari materi, misalnya stok atau harga" aria-label="Cari materi" on:input=move |e|query.set(event_target_value(&e).trim().to_lowercase()) />
+            <p class="text-sm text-teal-800">{move ||lessons.with(|v|format!("{} dari {} materi lulus",completed.get(),v.len()))}</p>
             <p role="status" class="text-sm text-slate-700">{move ||status.get()}</p>
             <div class="grid items-start gap-3 lg:grid-cols-2">
-                {move ||lessons.get().into_iter().map(|lesson|view! {<LessonCard lesson=lesson />}).collect_view()}
+                {move ||lessons.get().into_iter().map(|lesson|{let keywords=format!("{} {} {}",lesson.title,lesson.summary,lesson.body_markdown).to_lowercase();view! {<div hidden=move ||!keywords.contains(&query.get())><LessonCard completed=completed lesson=lesson /></div>}}).collect_view()}
             </div>
         </section>
     }
@@ -86,7 +92,7 @@ struct QuizSubmission {
 }
 
 #[component]
-fn LessonCard(lesson: TrainingLesson) -> impl IntoView {
+fn LessonCard(lesson: TrainingLesson, completed: RwSignal<usize>) -> impl IntoView {
     let app = expect_context::<AppState>();
     let answers = RwSignal::new(vec![None; lesson.questions.len()]);
     let busy = RwSignal::new(false);
@@ -137,6 +143,7 @@ fn LessonCard(lesson: TrainingLesson) -> impl IntoView {
                     if grade.passed {
                         let _ = passed.try_update(|message| {
                             if message.is_none() {
+                                completed.update(|n| *n += 1);
                                 *message = Some("Kelulusan tercatat".into());
                             }
                         });
@@ -157,7 +164,7 @@ fn LessonCard(lesson: TrainingLesson) -> impl IntoView {
     view! {
         <details class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4"
             data-testid="training-lesson" data-lesson-id=lesson.id>
-            <summary class="cursor-pointer font-semibold">{lesson.title}</summary>
+            <summary class="cursor-pointer font-semibold">{lesson.title}{move ||passed.get().map(|_|" · Lulus ✓")}</summary>
             <p class="text-xs text-slate-600">{lesson.course_title}</p>
             <p class="text-sm text-slate-700">{lesson.summary}</p>
             <p class="whitespace-pre-wrap break-words text-sm text-slate-900">{lesson.body_markdown}</p>

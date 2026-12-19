@@ -160,3 +160,106 @@ pub(super) fn PromoPanel(app: AppState, sub: Signal<i64>) -> impl IntoView {
     </details>
     }
 }
+
+#[component]
+pub(super) fn Bundles(app: AppState) -> impl IntoView {
+    let offers = Offers {
+        app,
+        list: RwSignal::new(vec![]),
+        busy: RwSignal::new(false),
+    };
+    let owner = app
+        .auth
+        .get_untracked()
+        .is_some_and(|a| a.role == Role::Owner);
+    let code = RwSignal::new(String::new());
+    let price = RwSignal::new(String::new());
+    let first = RwSignal::new(String::new());
+    let second = RwSignal::new(String::new());
+    let ending = RwSignal::new(String::new());
+    let field = "block w-full min-h-11 rounded-lg border bg-white p-2";
+    let button = "rounded-lg bg-teal-700 text-white font-semibold px-4 py-3 disabled:opacity-50";
+    let pick = move |title: &'static str, id: RwSignal<String>| {
+        view! {
+        <label class="min-w-0">{title}<select class=field on:change=move |e|id.set(event_target_value(&e))>
+        <option value="">"Pilih produk"</option>
+        {move ||app.products.get().into_iter().filter(|p|p.active).map(|p|view!{<option value=p.id.clone() selected=id.get_untracked()==p.id>{format!("{} · {} · {}",p.name,p.sku,MoneyIdr(p.price_idr).format_idr())}</option>}).collect_view()}
+        </select></label>}
+    };
+    let regular = Memo::new(move |_| {
+        let a = first.get();
+        let b = second.get();
+        if a == b {
+            return None;
+        }
+        app.products.with(|v| {
+            let find = |id: &str| {
+                v.iter()
+                    .find(|p| p.active && p.id == id)
+                    .map(|p| p.price_idr)
+            };
+            find(&a)?.checked_add(find(&b)?)
+        })
+    });
+    let saving = Memo::new(move |_| {
+        let n = price.get().parse::<i64>().ok()?;
+        let total = regular.get()?;
+        (n > 0 && n < total).then(|| total - n)
+    });
+    Effect::new(move || offers.request("GET", None));
+    view! {
+    <section class="space-y-4 text-sm">
+    <div class="flex flex-wrap justify-between gap-2"><h2 class="text-xl font-bold">{if owner{"Kelola paket"}else{"Pilih paket"}}</h2>
+    <button on:click=move |_|app.active_tab.set(ActiveTab::Sell)>"Kembali ke kasir →"</button></div>
+    <p>"Satu unit dari tiap produk. Potongan tetap berlaku sekali per transaksi dan tidak digabung dengan diskon lain. Harga paket mengikuti perubahan harga produk."</p>
+    <div class="grid gap-4 lg:grid-cols-2 items-start">
+    {owner.then(||view!{
+    <div class="grid gap-3 min-w-0 rounded-xl border bg-white p-4">
+    <h3 class="font-bold text-lg">"Buat paket"</h3>
+    <label>"Kode paket"<input class=field placeholder="HEMAT-01" maxlength=32 on:input=move |e|code.set(event_target_value(&e).trim().to_ascii_uppercase()) /></label>
+    {pick("Produk pertama",first)}{pick("Produk kedua",second)}
+    <label>"Harga paket (Rp)"<input class=field type="number" min=1 on:input=move |e|price.set(event_target_value(&e)) /></label>
+    <p class="text-teal-800">{move ||match regular.get(){None=>"Pilih dua produk berbeda.".into(),Some(n)=>format!("Normal {} · {}",MoneyIdr(n).format_idr(),saving.get().map(|v|format!("Hemat {}",MoneyIdr(v).format_idr())).unwrap_or_else(||"Isi harga di atas nol dan di bawah harga normal.".into()))}}</p>
+    <button class=button disabled=move ||offers.busy.get()||saving.get().is_none()||code.get().is_empty() on:click=move |_|{
+    if let Some(amount)=saving.get_untracked(){
+    let p=OutletPromo{code:code.get_untracked(),amount,minimum:0,first_product:Some(first.get_untracked()),second_product:Some(second.get_untracked())};
+    offers.request("POST",Some(serde_json::json!(p)));
+    }
+    }>"Simpan paket"</button></div>})}
+    <div class="grid gap-3 min-w-0">
+    <div class="flex justify-between"><strong>{move ||format!("Paket aktif ({})",offers.list.with(|v|v.iter().filter(|p|p.first_product.is_some()).count()))}</strong>
+    <button disabled=move ||offers.busy.get() on:click=move |_|offers.request("GET",None)>"Muat ulang"</button></div>
+    {move ||offers.list.get().into_iter().filter_map(|p|{
+    let (x,y)=(p.first_product.as_ref()?,p.second_product.as_ref()?);
+    let products=app.products.get();
+    let find=|id:&String|products.iter().find(|i|i.active && &i.id==id).cloned();
+    let pair=find(x).zip(find(y));
+    let total=pair.as_ref().map(|(a,b)|a.price_idr.saturating_add(b.price_idr)).unwrap_or(0);
+    let desc=pair.as_ref().map(|(a,b)|format!("{} + {}",a.name,b.name)).unwrap_or_else(||"Produk tidak tersedia".into());
+    let key=p.code.clone();let confirm=key.clone();let remove=key.clone();
+    let valid=total>p.amount;
+    Some(view!{<article class="grid gap-2 rounded-xl border bg-white p-4 break-words">
+    <strong class="text-teal-800">{key}</strong><p>{desc}</p>
+    <p>{if valid{format!("{} · Hemat {}",MoneyIdr(total-p.amount).format_idr(),MoneyIdr(p.amount).format_idr())}else{"Periksa produk dan harga".into()}}</p>
+    {(p.minimum>0).then(||format!("Min. belanja {}",MoneyIdr(p.minimum).format_idr()))}
+    <button class=button disabled=move ||!valid||offers.busy.get() on:click=move |_|{
+    let Some((a,b))=pair.clone() else{return};
+    if app.discount.get_untracked()!=Deal::Cash(0){app.notify("Batalkan promo di kasir sebelum menambah paket.",true);return}
+    let mut cart=app.cart.get_untracked();
+    for item in [a,b]{
+    if let Some(c)=cart.iter_mut().find(|c|c.product_id==item.id){
+    if c.unit_price_idr!=item.price_idr{app.notify("Harga berubah. Perbarui keranjang.",true);return}
+    c.quantity_milli+=1000;
+    }else{cart.push(CartItem::from_product(item,1000))}
+    }
+    let sub=cart.iter().try_fold(0i64,|sum,c|sum.checked_add(QuantityMilli(c.quantity_milli).line_total(MoneyIdr(c.unit_price_idr)).ok()?.0));
+    if sub.is_none_or(|s|s<p.minimum){app.notify("Minimum belanja belum tercapai.",true);return}
+    app.cart.set(cart);app.discount.set(Deal::Code(p.clone()));app.active_tab.set(ActiveTab::Sell);
+    }>"Tambah paket ke keranjang"</button>
+    {owner.then(||view!{<button class="min-h-11 text-rose-700" disabled=move ||offers.busy.get() on:click=move |_|{
+    if ending.get_untracked()==remove{ending.set(String::new());offers.request("PUT",Some(serde_json::json!(remove)))}else{ending.set(remove.clone())}
+    }>{move ||if ending.get()==confirm{"Ketuk lagi untuk mengakhiri"}else{"Akhiri paket"}}</button>})}
+    </article>})
+    }).collect_view()}
+    </div></div></section>}
+}
