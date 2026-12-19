@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const dir = new URL('../infrastructure/cloudflare/', import.meta.url);
 const config = JSON.parse(readFileSync(new URL('wrangler.jsonc', dir), 'utf8'));
 delete config.ai;
+// Preserve the loopback origin in local canonical URLs and OAuth issuers.
+delete config.routes;
 config.vars = { ...(config.vars || {}) };
 
 const primaryDb = config.d1_databases[0];

@@ -41,7 +41,7 @@ async function loadContent() {
     if (item.content_type === 'BLOG_ARTICLE') {
       const review = document.createElement('details');
       review.append(node('summary','Baca isi dan metadata','cursor-pointer font-semibold'),
-        node('p',item.seo_title || item.title,'font-semibold'),
+        node('p',item.seo_title || 'Judul pencarian mengikuti judul artikel.','font-semibold'),
         node('p',item.seo_description || item.excerpt,'text-sm'),
         node('div',item.body_markdown,'text-sm whitespace-pre-wrap break-words'));
       metadata.append(review);

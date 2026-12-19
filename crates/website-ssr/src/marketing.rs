@@ -258,6 +258,8 @@ fn render_homepage_mode(
     let schema = serde_json::json!({
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
+        "url":format!("{origin}/"),
+        "publisher":{"@type":"Organization","name":"New System POS","url":format!("{origin}/")},
         "name": "New System POS",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web, Progressive Web App",
@@ -273,7 +275,11 @@ fn render_homepage_mode(
             r#"<details class="journey-resources"><summary>Produk, panduan, dan alat bisnis</summary>{sections}</details>"#
         )
     };
-    let support = format!("{resources}{faq_section}");
+    let support = format!(
+        r#"{resources}<section class="site-frame site-faq"><h2>Panduan kasir untuk UMKM</h2>
+    <p>Mulai dari <a class="site-inline-link" href="/kasir-tanpa-internet">menyiapkan kasir offline</a>, <a class="site-inline-link" href="/features/bundling">membuat paket hemat</a> atau <a class="site-inline-link" href="/tools/kalkulator-hpp">menghitung HPP</a>.</p>
+    <p><a class="site-inline-link" href="/learn">Belajar mengelola usaha</a> · <a class="site-inline-link" href="/blog">Baca blog UMKM</a></p></section>{faq_section}"#
+    );
     let title = copy.headline.join(" ");
     let template = homepage_template();
     let legacy = (copy.headline != template.headline || copy.intro != template.intro).then_some((
