@@ -201,7 +201,15 @@ fn origin_from_url(url: &Url) -> String {
 }
 
 #[event(scheduled)]
-async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    if event.cron() == "*/5 * * * *" {
+        if let Ok(db) = env.d1(sharding::PRIMARY_SHARD) {
+            if ecosystem_api::publish_due_blogs(&db).await.is_err() {
+                console_error!("Blog publication failed");
+            }
+        }
+        return;
+    }
     if let Ok(primary_db) = env.d1(sharding::PRIMARY_SHARD) {
         if let Err(error) = ecosystem_api::publish_due_homepage(&primary_db).await {
             console_error!("homepage publication cycle failed: {}", error.code);

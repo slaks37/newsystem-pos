@@ -38,6 +38,37 @@ async function loadContent() {
       });
       actions.append(button);
     }
+    if (item.content_type === 'BLOG_ARTICLE') {
+      const review = document.createElement('details');
+      review.append(node('summary','Baca isi dan metadata','cursor-pointer font-semibold'),
+        node('p',item.seo_title || item.title,'font-semibold'),
+        node('p',item.seo_description || item.excerpt,'text-sm'),
+        node('div',item.body_markdown,'text-sm whitespace-pre-wrap break-words'));
+      metadata.append(review);
+      if (item.status === 'SCHEDULED') metadata.append(node('p', 'Jadwal WIB · ' + new Date(item.scheduled_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}),'text-sm'));
+      if (homepageCanPublish() && ['APPROVED','SCHEDULED'].includes(item.status)) {
+        const schedule = item.status === 'APPROVED';
+        const input = document.createElement('input');
+        input.type = 'datetime-local';
+        input.setAttribute('aria-label','Waktu terbit WIB');
+        if (schedule) actions.append(input);
+        const submit = node('button',schedule ? 'Jadwalkan WIB' : 'Batalkan jadwal','rounded border px-2 py-1');
+        submit.type = 'button';
+        submit.onclick = async () => {
+          if (schedule && !input.value) return alert('Pilih tanggal dan jam WIB. Pemeriksaan jadwal setiap lima menit.');
+          submit.disabled = true;
+          try {
+            await api('POST','/api/v1/content/'+encodeURIComponent(item.id)+'/transition',{
+              target_status:schedule ? 'SCHEDULED':'APPROVED',
+              scheduled_at:schedule ? new Date(input.value+'+07:00').toISOString():null,
+              expected_version:item.version
+            });
+            await loadContent();
+          } catch(err) { alert(err.message); submit.disabled=false; }
+        };
+        actions.append(submit);
+      }
+    }
     row.append(metadata, actions);
     list.append(row);
   }

@@ -272,11 +272,31 @@ async function main() {
       (await reqRaw("POST", `/api/v1/content/${articleId}/transition`, writerTok, { target_status: "PUBLISHED" })).status,
       403
     );
+    if (!hosted) {
+      const schedule = (target_status, scheduled_at, token=publisherTok) =>
+        reqRaw('POST', '/api/v1/content/'+articleId+'/transition', token, {target_status, scheduled_at});
+      const later = new Date(Date.now()+60000).toISOString();
+      assert.equal((await schedule('SCHEDULED', '2020-01-01T00:00:00Z')).status,400);
+      assert.equal((await schedule('SCHEDULED', later, writerTok)).status,403);
+      assert.equal((await schedule('SCHEDULED', later)).status,200);
+      assert.equal((await schedule('APPROVED', undefined, writerTok)).status,403);
+      assert.equal((await schedule('APPROVED')).status,200);
+      assert.equal((await schedule('SCHEDULED', later)).status,200);
+      const tick = () => fetch(BASE_URL+'/__scheduled?cron=*/5+*+*+*+*');
+      assert.equal((await tick()).status,200);
+      assert.equal((await reqRaw('GET','/blog/'+articleSlug)).status,404);
+      localD1("UPDATE content_items SET scheduled_at='2020-01-01T00:00:00Z' WHERE id="+sqlString(articleId));
+      assert.equal((await tick()).status,200);
+      assert.equal((await tick()).status,200);
+      assert.equal((await reqRaw('GET','/blog/'+articleSlug)).status,200);
+      assert.equal((await reqRaw('GET','/news/'+articleSlug)).status,404);
+    } else {
     // Publisher publishes -> immediately visible publicly + sitemap + RSS!
     assert.equal(
       (await reqRaw("POST", `/api/v1/content/${articleId}/transition`, publisherTok, { target_status: "PUBLISHED" })).status,
       200
     );
+    }
     const pubPage = await reqRaw("GET", `/blog/${articleSlug}`);
     assert.equal(pubPage.status, 200);
     assert.match(pubPage.text, /Cara Menghitung HPP Kopi Susu Gula Aren v1/);

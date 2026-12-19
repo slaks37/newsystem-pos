@@ -473,6 +473,10 @@
       {
         "label": "Coba Demo",
         "path": "/demo"
+      },
+      {
+        "label": "Cara menjual paket hemat",
+        "path": "/features/bundling"
       }
     ]
   },
@@ -696,6 +700,10 @@
       {
         "label": "Hitung HPP per Porsi",
         "path": "/tools/kalkulator-hpp"
+      },
+      {
+        "label": "Cara menjual paket hemat",
+        "path": "/features/bundling"
       }
     ]
   },
@@ -723,6 +731,10 @@
       {
         "label": "Mulai Gratis",
         "path": "/app"
+      },
+      {
+        "label": "Cara menjual paket hemat",
+        "path": "/features/bundling"
       }
     ]
   },
@@ -831,6 +843,45 @@
       {
         "label": "Hitung Margin Jasa",
         "path": "/tools/kalkulator-margin"
+      }
+    ]
+  },
+  {
+    "path": "/features/bundling",
+    "title": "Cara Membuat Paket Hemat di Aplikasi Kasir | New System POS",
+    "description": "Gabungkan dua produk, tentukan harga paket dan lihat potongan di kasir. Pelajari contoh harga dan cara mengecek stok setelah penjualan.",
+    "heading": "Cara menjual paket dua produk di kasir",
+    "intro": "Pemilik outlet bisa menggabungkan dua produk berbeda dalam satu paket. Saat paket terjual, kasir mencatat satu unit tiap produk sehingga stok barang tetap bisa diperiksa secara terpisah.",
+    "details": [
+      {
+        "title": "Bagaimana menentukan harga paket?",
+        "body": "Misalnya nasi Rp18.000 dan teh Rp6.000 dijual bersama seharga Rp21.000. Pelanggan hemat Rp3.000. Jika biaya langsung keduanya Rp15.000, tersisa Rp6.000 sebelum biaya tetap.",
+        "link": {
+          "label": "Hitung margin penjualan",
+          "path": "/tools/kalkulator-margin"
+        }
+      },
+      {
+        "title": "Bagaimana membuat dan menjual paket?",
+        "body": "Sebagai Owner, buka Paket & Bundling, ketik kode seperti MAKAN-SIANG, pilih kedua produk aktif dan isi harga paket di bawah total normal. Simpan paket. Dari kasir, pilih paket lalu tekan Tambah paket ke keranjang. Periksa total sebelum menerima pembayaran."
+      },
+      {
+        "title": "Apa yang terjadi saat harga produk berubah?",
+        "body": "Potongan rupiah tetap sama. Jika harga teh naik Rp1.000, paket tadi menjadi Rp22.000. Tinjau harga setelah mengubah katalog. Akhiri paket dan buat kembali jika perlu mengubah potongannya."
+      },
+      {
+        "title": "Bisakah diskon ditumpuk?",
+        "body": "Satu transaksi mendapat satu potongan paket. Batalkan promo sebelumnya jika ingin menggantinya. Pembuatan paket khusus Owner dan penggunaan di kasir memerlukan hak diskon."
+      }
+    ],
+    "links": [
+      {
+        "label": "Buka kasir",
+        "path": "/app"
+      },
+      {
+        "label": "Belajar menghitung biaya",
+        "path": "/learn"
       }
     ]
   }

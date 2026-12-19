@@ -1431,6 +1431,7 @@ dependencies = [
 name = "newsystem-pos-website-ssr"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "newsystem-pos-business-tools",
  "newsystem-pos-shared-types",
  "serde",

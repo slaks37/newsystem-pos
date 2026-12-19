@@ -94,10 +94,11 @@
     }
   ],
   "triggers": {
-    "crons": ["0 */6 * * *"]
+    "crons": ["0 */6 * * *", "*/5 * * * *"]
   },
   "vars": {
     "APP_ENV": "production",
+    "BLOG_MCP_REDIRECT_URI": "https://chatgpt.com/connector_platform_oauth_redirect",
     "APP_VERSION": "0.12.0",
     "PLATFORM_ADMIN_DOMAIN_ENABLED": "false",
     "PARTNERSHIP_INTAKE_ENABLED": "true",

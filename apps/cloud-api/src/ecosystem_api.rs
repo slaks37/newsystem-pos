@@ -376,6 +376,14 @@ pub(crate) async fn publish_due_homepage(db: &D1Database) -> Result<(), ApiFailu
     Ok(())
 }
 
+pub(crate) async fn publish_due_blogs(db: &D1Database) -> worker::Result<()> {
+    db.prepare("UPDATE content_items AS c SET status='PUBLISHED',published_at=?1,updated_at=?1,scheduled_at=NULL
+        WHERE status='SCHEDULED' AND content_type='BLOG_ARTICLE' AND julianday(scheduled_at)<=julianday(?1)
+        AND EXISTS (SELECT 1 FROM content_revisions r WHERE r.content_id=c.id AND r.version=c.version AND r.body_markdown=c.body_markdown)")
+        .bind(&[d1_str(&now_utc_rfc3339())])?.run().await?;
+    Ok(())
+}
+
 async fn load_published_homepage(db: &D1Database) -> Option<HomepageContent> {
     #[derive(Deserialize)]
     struct Revision {
@@ -655,15 +663,16 @@ pub async fn transition_article_status(
             "Peran Anda tidak boleh menarik publikasi",
         ));
     }
-    let cancel_homepage_schedule = matches!(landing, Some(PublishedLanding::Homepage))
+    let cancel_schedule = (matches!(landing, Some(PublishedLanding::Homepage))
+        || existing.content_type == "BLOG_ARTICLE")
         && from == ContentStatus::Scheduled
         && req.target_status == ContentStatus::Approved;
-    if cancel_homepage_schedule && !mrole.can_publish_content() {
+    if cancel_schedule && !mrole.can_publish_content() {
         return Err(ApiFailure::forbidden(
             "Peran Anda tidak boleh membatalkan jadwal publikasi",
         ));
     }
-    if !hide_older_publication && !cancel_homepage_schedule {
+    if !hide_older_publication && !cancel_schedule {
         validate_content_transition(mrole, from, req.target_status).map_err(|e| match e {
             newsystem_pos_ecosystem::EcosystemError::Forbidden(m) => ApiFailure::forbidden(m),
             other => ApiFailure::bad_request(other.to_string()),
@@ -671,7 +680,9 @@ pub async fn transition_article_status(
     }
 
     let now = now_utc_rfc3339();
-    let scheduled_at = if matches!(landing, Some(PublishedLanding::Homepage)) {
+    let scheduled_at = if matches!(landing, Some(PublishedLanding::Homepage))
+        || existing.content_type == "BLOG_ARTICLE"
+    {
         if req.target_status == ContentStatus::Scheduled {
             let at = req
                 .scheduled_at
@@ -1579,14 +1590,14 @@ async fn load_published_articles(
 ) -> Vec<PublicArticleSummary> {
     let query = if let Some(ct) = content_type_filter {
         db.prepare(
-            "SELECT slug, content_type, title, excerpt, body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
-             FROM content_items WHERE status = 'PUBLISHED' AND content_type = ?1 ORDER BY published_at DESC LIMIT 50",
+            "SELECT slug, content_type, title, excerpt, '' AS body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
+             FROM content_items WHERE status = 'PUBLISHED' AND (content_type = ?1 OR (?1='BLOG_ARTICLE' AND content_type IN ('GUIDE','CASE_STUDY','HELP_ARTICLE','TEMPLATE'))) ORDER BY published_at DESC",
         )
         .bind(&[d1_str(ct)])
     } else {
         Ok(db.prepare(
-            "SELECT slug, content_type, title, excerpt, body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
-             FROM content_items WHERE status = 'PUBLISHED' AND (slug NOT IN ('website-beranda','growth-score-guide') OR content_type <> 'LANDING_PAGE') ORDER BY published_at DESC LIMIT 50",
+            "SELECT slug, content_type, title, excerpt, '' AS body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
+             FROM content_items WHERE status = 'PUBLISHED' AND content_type IN ('BLOG_ARTICLE','BUSINESS_NEWS','GUIDE','CASE_STUDY','HELP_ARTICLE','TEMPLATE') ORDER BY published_at DESC LIMIT 50",
         ))
     };
     let Ok(stmt) = query else {
@@ -1602,8 +1613,8 @@ async fn load_published_courses(db: &D1Database) -> Vec<PublicCourseSummary> {
     let Ok(res) = db
         .prepare(
             "SELECT c.slug, c.title, c.category, c.description, c.level, \
-                    (SELECT COUNT(*) FROM academy_lessons l WHERE l.course_id = c.id AND l.published = 1) AS lesson_count \
-             FROM academy_courses c WHERE c.published = 1 ORDER BY c.updated_at DESC LIMIT 50",
+                    (SELECT COUNT(*) FROM academy_lessons l WHERE l.course_id = c.id AND l.published = 1 AND l.access_level='PUBLIC') AS lesson_count \
+             FROM academy_courses c WHERE c.published = 1 AND EXISTS (SELECT 1 FROM academy_lessons l WHERE l.course_id=c.id AND l.published=1 AND l.access_level='PUBLIC') ORDER BY c.updated_at DESC",
         )
         .all()
         .await
@@ -1620,6 +1631,15 @@ pub async fn serve_public_website(
     req: &Request,
     env: &Env,
 ) -> worker::Result<Response> {
+    // The production proxy uses the Worker host upstream. Only public links use the storefront.
+    let origin = if env
+        .var("APP_ENV")
+        .is_ok_and(|v| v.to_string() == "production")
+    {
+        "https://pos.newsystem.space"
+    } else {
+        origin
+    };
     if path == "/pricing" || path == "/pricing/" {
         let headers = Headers::new();
         headers.set("Location", "/why-free")?;
@@ -1648,6 +1668,7 @@ pub async fn serve_public_website(
     }
 
     match path {
+        "/llms.txt" => text_response(200,format!("# New System POS\n\n> Aplikasi kasir berbasis web untuk UMKM Indonesia. Transaksi tunai offline memerlukan katalog yang sudah dimuat.\n\n## Produk\n- [Fitur kasir dan stok]({origin}/features)\n- [Kasir tanpa internet]({origin}/kasir-tanpa-internet)\n- [Paket dua produk]({origin}/features/bundling)\n- [Solusi per jenis usaha]({origin}/solutions)\n- [Biaya dan akses]({origin}/why-free)\n\n## Panduan publik\n- [Akademi UMKM]({origin}/learn)\n- [Blog]({origin}/blog)\n- [Artikel terbaru]({origin}/rss.xml)\n- [Kalkulator usaha]({origin}/tools)\n- [Daftar URL publik]({origin}/sitemap.xml)\n"),"text/plain; charset=utf-8","public, max-age=300"),
         "/robots.txt" => text_response(
             200,
             render_robots_txt(origin),
@@ -1655,7 +1676,9 @@ pub async fn serve_public_website(
             "public, max-age=3600",
         ),
         "/sitemap.xml" => {
-            let articles = load_published_articles(db, None).await;
+            #[derive(Deserialize)]
+            struct LinkRow {slug:String,content_type:String,updated_at:String}
+            let articles=db.prepare("SELECT slug,content_type,updated_at FROM content_items WHERE status='PUBLISHED' AND content_type IN ('BLOG_ARTICLE','BUSINESS_NEWS','GUIDE','CASE_STUDY','HELP_ARTICLE','TEMPLATE') ORDER BY slug").all().await?.results::<LinkRow>()?;
             let art_entries: Vec<(String, String, String)> = articles
                 .into_iter()
                 .map(|a| {
@@ -1681,10 +1704,7 @@ pub async fn serve_public_website(
                      WHERE c.published = 1 AND l.published = 1 AND l.access_level = 'PUBLIC'",
                 )
                 .all()
-                .await
-                .ok()
-                .and_then(|r| r.results::<LessonMap>().ok())
-                .unwrap_or_default()
+                .await?.results::<LessonMap>()?
                 .into_iter()
                 .map(|m| (m.course_slug, m.lesson_slug, m.updated_at))
                 .collect();
@@ -1784,9 +1804,9 @@ pub async fn serve_public_website(
             let found = db
                 .prepare(
                     "SELECT slug, content_type, title, excerpt, body_markdown, category, author_name, seo_title, seo_description, COALESCE(published_at, updated_at) AS published_at, updated_at \
-                     FROM content_items WHERE slug = ?1 AND status = 'PUBLISHED' AND (slug NOT IN ('website-beranda','growth-score-guide') OR content_type <> 'LANDING_PAGE') LIMIT 1",
+                     FROM content_items WHERE slug = ?1 AND status = 'PUBLISHED' AND (content_type = ?2 OR (?2='BLOG_ARTICLE' AND content_type IN ('GUIDE','CASE_STUDY','HELP_ARTICLE','TEMPLATE'))) LIMIT 1",
                 )
-                .bind(&[d1_str(slug)])?
+                .bind(&[d1_str(slug),d1_str(if base_path=="/news" {"BUSINESS_NEWS"}else{"BLOG_ARTICLE"})])?
                 .first::<PublicArticleSummary>(None)
                 .await
                 .ok()
@@ -1862,21 +1882,13 @@ pub async fn serve_public_website(
                     }
                     None => html_response(404, render_not_found(origin, path), "no-store"),
                 }
-            } else {
-                let courses = load_published_courses(db).await;
-                if courses
-                    .iter()
-                    .any(|c| c.slug == segs.first().copied().unwrap_or(""))
-                {
-                    html_response(
-                        200,
-                        render_academy_index(origin, &courses),
-                        "public, max-age=120",
-                    )
-                } else {
-                    html_response(404, render_not_found(origin, path), "no-store")
-                }
-            }
+            } else if segs.len()==1 {
+                let courses=load_published_courses(db).await;
+                if let Some(course)=courses.iter().find(|c| c.slug==segs[0]){
+                    let lessons=db.prepare("SELECT c.slug AS course_slug,c.title AS course_title,l.slug,l.title,l.summary,'' AS body_markdown,l.access_level,COALESCE(l.published_at,l.updated_at) AS published_at FROM academy_lessons l JOIN academy_courses c ON c.id=l.course_id WHERE c.slug=?1 AND c.published=1 AND l.published=1 AND l.access_level='PUBLIC' ORDER BY l.sort_order,l.title").bind(&[d1_str(segs[0])])?.all().await?.results::<PublicLessonView>()?;
+                    html_response(200,newsystem_pos_website_ssr::render_course(origin,course,&lessons),"public, max-age=60")
+                } else {html_response(404,render_not_found(origin,path),"no-store")}
+            } else {html_response(404,render_not_found(origin,path),"no-store")}
         }
         other => {
             let slug = other.trim_start_matches('/');

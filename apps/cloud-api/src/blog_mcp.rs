@@ -200,7 +200,7 @@ async fn exchange(req: &mut Request, env: &Env, db: &D1Database) -> Result<Respo
 async fn editorial(db: &D1Database, name: &str, args: &Value) -> Result<Value, ApiFailure> {
     match name {
         "blog_guide" => Ok(
-            json!({"site":"New System POS","language":"id","rules":["Mulai dari masalah operasional UMKM Indonesia","Gunakan sumber kredibel bertanggal dan cantumkan tautannya","Periksa kemiripan topik sebelum membuat draf","Buat judul, ringkasan dan isi Markdown","Draf ditinjau melalui Studio New System POS"]}),
+            json!({"site":"New System POS","language":"id","sitemap":"https://pos.newsystem.space/sitemap.xml","rules":["Mulai dari masalah operasional UMKM Indonesia","Gunakan sumber kredibel bertanggal dan cantumkan tautannya","Periksa kemiripan topik sebelum membuat draf","Beri jawaban langsung, contoh hitung dan langkah praktik. Gunakan ## untuk subjudul dan [nama sumber](https://...) untuk rujukan. Tautkan fitur atau materi yang relevan dari sitemap. Jangan mengarang testimoni atau data. Isi seo_title dan seo_description yang unik","Draf ditinjau melalui Studio New System POS"]}),
         ),
         "list_posts" => {
             let rows=db.prepare("SELECT title,slug,status,updated_at FROM content_items WHERE content_type='BLOG_ARTICLE' ORDER BY updated_at DESC LIMIT 50").all().await?.results::<Value>()?;
@@ -220,6 +220,13 @@ async fn editorial(db: &D1Database, name: &str, args: &Value) -> Result<Value, A
             let excerpt = input("excerpt", 500)?;
             let body_markdown = input("body_markdown", 42000)?;
             let category = input("category", 100)?;
+            let optional =
+                |key: &str, max: usize| args.get(key).map(|_| input(key, max)).transpose();
+            let seo_title = optional("seo_title", 180)?;
+            let seo_description = optional("seo_description", 320)?;
+            if db.prepare("SELECT 1 AS found FROM content_items WHERE slug=?1 OR (content_type='BLOG_ARTICLE' AND lower(trim(title))=lower(?2)) LIMIT 1").bind(&[d1_str(&slug),d1_str(&title)])?.first::<i32>(Some("found")).await?.is_some(){
+                return Err(ApiFailure::conflict("Judul atau slug sudah ada. Periksa list_posts."));
+            }
             let now = Utc::now().timestamp();
             let actor = PlatformSessionClaims {
                 domain: "newsystem_pos_platform_admin".into(),
@@ -241,8 +248,8 @@ async fn editorial(db: &D1Database, name: &str, args: &Value) -> Result<Value, A
                     excerpt,
                     body_markdown,
                     category,
-                    seo_title: None,
-                    seo_description: None,
+                    seo_title,
+                    seo_description,
                 },
             )
             .await?;
@@ -306,7 +313,7 @@ async fn rpc(
             {"name":"blog_guide","description":"Baca panduan editorial New System POS","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true,"openWorldHint":false}},
             {"name":"list_posts","description":"Daftar 50 artikel blog terakhir dan statusnya","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true,"openWorldHint":false}},
             {"name":"create_draft","description":"Simpan satu draf blog New System POS untuk ditinjau di Studio. Slug unik, tidak tersedia perintah publikasi.","inputSchema":{"type":"object","properties":{
-              "slug":{"type":"string"},"title":{"type":"string"},"excerpt":{"type":"string"},"body_markdown":{"type":"string"},"category":{"type":"string"}},"required":["slug","title","excerpt","body_markdown","category"],"additionalProperties":false},"annotations":{"readOnlyHint":false,"destructiveHint":false,"openWorldHint":false}}
+              "slug":{"type":"string"},"title":{"type":"string"},"excerpt":{"type":"string"},"body_markdown":{"type":"string"},"category":{"type":"string"},"seo_title":{"type":"string","maxLength":180},"seo_description":{"type":"string","maxLength":320}},"required":["slug","title","excerpt","body_markdown","category"],"additionalProperties":false},"annotations":{"readOnlyHint":false,"destructiveHint":false,"openWorldHint":false}}
         ]})),
         "tools/call" => {
             let name = call.params["name"].as_str().unwrap_or("");
