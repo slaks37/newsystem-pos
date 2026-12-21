@@ -307,23 +307,48 @@ async fn rpc(
     if call.method == "ping" {
         return reply(json!({}));
     }
-    let raw = req.headers().get("Authorization")?.unwrap_or_default();
-    let Some(raw) = raw.strip_prefix("Bearer ") else {
-        return ask_auth(origin);
-    };
-    if raw.len() != 43 {
-        return ask_auth(origin);
+    // Discover tools before consent. Never downgrade an invalid bearer to anonymous.
+    let anonymous = req.headers().get("Authorization")?.is_none();
+    if anonymous && call.method == "tools/call" {
+        if call.params["name"] != "list_posts" {
+            return ask_auth(origin);
+        }
+        let rows = db
+            .prepare(
+                "SELECT title,slug,status,published_at FROM content_items
+            WHERE content_type='BLOG_ARTICLE' AND status='PUBLISHED'
+            ORDER BY published_at DESC LIMIT 50",
+            )
+            .all()
+            .await?
+            .results::<Value>()?;
+        let data = json!({"items": rows});
+        return reply(
+            json!({"content":[{"type":"text","text":data.to_string()}],"structuredContent":data}),
+        );
     }
-    let now = d1_i64(Utc::now().timestamp())?;
-    if db.prepare("SELECT code_hash FROM blog_mcp_grants WHERE access_hash=?1 AND access_expires>?2 AND grant_expires>?2")
+    if !anonymous {
+        let raw = req.headers().get("Authorization")?.unwrap_or_default();
+        let Some(raw) = raw.strip_prefix("Bearer ") else {
+            return ask_auth(origin);
+        };
+        if raw.len() != 43 {
+            return ask_auth(origin);
+        }
+        let now = d1_i64(Utc::now().timestamp())?;
+        if db.prepare("SELECT code_hash FROM blog_mcp_grants WHERE access_hash=?1 AND access_expires>?2 AND grant_expires>?2")
         .bind(&[d1_str(&hash_mcp_token(raw)),now])?.first::<String>(Some("code_hash")).await?.is_none(){
         return ask_auth(origin)
     }
+    }
+    let oauth = json!({"type":"oauth2","scopes":[SCOPE]});
+    let protected = json!([oauth]);
+    let mixed = json!([{"type":"noauth"},oauth]);
     match call.method.as_str() {
         "tools/list" => reply(json!({"tools":[
-            {"name":"blog_guide","description":"Baca panduan editorial New System POS","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true,"openWorldHint":false}},
-            {"name":"list_posts","description":"Daftar 50 artikel blog terakhir dan statusnya","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true,"openWorldHint":false}},
-            {"name":"create_draft","description":"Simpan satu draf blog New System POS untuk ditinjau di Studio. Slug unik, tidak tersedia perintah publikasi.","inputSchema":{"type":"object","properties":{
+            {"name":"blog_guide","securitySchemes":protected,"_meta":{"securitySchemes":protected},"description":"Baca panduan editorial New System POS","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true,"openWorldHint":false}},
+            {"name":"list_posts","securitySchemes":mixed,"_meta":{"securitySchemes":mixed},"description":"Daftar hingga 50 artikel terbit. Dengan izin editorial, termasuk draf dan artikel terjadwal.","inputSchema":{"type":"object","properties":{}},"annotations":{"readOnlyHint":true,"openWorldHint":false}},
+            {"name":"create_draft","securitySchemes":protected,"_meta":{"securitySchemes":protected},"description":"Simpan satu draf blog New System POS untuk ditinjau di Studio. Slug unik, tidak tersedia perintah publikasi.","inputSchema":{"type":"object","properties":{
               "slug":{"type":"string"},"title":{"type":"string"},"excerpt":{"type":"string"},"body_markdown":{"type":"string"},"category":{"type":"string"},"seo_title":{"type":"string","maxLength":180},"seo_description":{"type":"string","maxLength":320}},"required":["slug","title","excerpt","body_markdown","category"],"additionalProperties":false},"annotations":{"readOnlyHint":false,"destructiveHint":false,"openWorldHint":false}}
         ]})),
         "tools/call" => {

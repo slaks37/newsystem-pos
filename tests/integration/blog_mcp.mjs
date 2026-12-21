@@ -24,7 +24,10 @@ const authorize = endpoint + '/oauth/authorize?';
 const exchange = (data) => request(endpoint+'/oauth/token',form({client_id:clientId,client_secret:BLOG_MCP_CLIENT_SECRET,...data}));
 assert.equal((await request('/.well-known/oauth-protected-resource/api/blog-mcp')).status,200);
 assert.equal((await request('/.well-known/oauth-authorization-server/api/blog-mcp/oauth')).status,200);
-assert.equal((await rpc('tools/list',{})).status,401);
+const discovered=(await (await rpc('tools/list',{})).json()).result.tools;
+assert.deepEqual(discovered.map(t=>t.securitySchemes.map(s=>s.type)),[['oauth2'],['noauth','oauth2'],['oauth2']]);
+assert.equal((await rpc('tools/call',{name:'create_draft',arguments:{}})).status,401);
+assert.equal((await rpc('tools/list',{},'invalid')).status,401);
 assert.equal((await request(authorize + query)).status,200);
 assert.equal((await request(authorize+query,form({key:'wrong'}))).status,401);
 const consent = await request(authorize + query,form({key:BLOG_MCP_PAIRING_KEY}));
@@ -52,3 +55,6 @@ assert.equal((await call('publish',args)).result.isError,true);
 assert.ok((await call('list_posts',{})).result.structuredContent.items.some(a=>a.slug===args.slug&&a.status==='DRAFT'));
 assert.equal((await request('/blog/'+args.slug)).status,404);
 console.log('PASS OAuth, PKCE, refresh, isolated draft, duplicate slug, public visibility');
+
+const publicItems=(await (await rpc('tools/call',{name:'list_posts',arguments:{status:'DRAFT'}})).json()).result.structuredContent.items;
+assert.ok(publicItems.every(a=>a.status==='PUBLISHED' && a.slug!==args.slug));
