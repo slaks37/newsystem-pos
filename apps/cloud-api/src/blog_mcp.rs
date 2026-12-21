@@ -193,7 +193,7 @@ async fn exchange(req: &mut Request, env: &Env, db: &D1Database) -> Result<Respo
             if !challenge.is_some_and(|c|verify_pkce_s256(value(&fields,"code_verifier"),&c).is_ok()){
                 return output(400,&json!({"error":"invalid_grant"}))
             }
-            db.prepare("UPDATE blog_mcp_grants SET access_hash=?4,access_expires=?5,refresh_hash=?6 WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL AND client_id=?8 RETURNING code_hash").bind(&[code,redirect,ts,auth_hash,valid,refresh_hash,d1_str(id)])?
+            db.prepare("UPDATE blog_mcp_grants SET access_hash=?4,access_expires=?5,refresh_hash=?6 WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL AND client_id=?7 RETURNING code_hash").bind(&[code,redirect,ts,auth_hash,valid,refresh_hash,d1_str(id)])?
         }
         "refresh_token"=>db.prepare("UPDATE blog_mcp_grants SET access_hash=?3,access_expires=?4,refresh_hash=?5 WHERE refresh_hash=?1 AND grant_expires>?2 AND client_id=?6 RETURNING code_hash")
             .bind(&[d1_str(&hash_mcp_token(value(&fields,"refresh_token"))),ts,auth_hash,valid,refresh_hash,d1_str(id)])?,
