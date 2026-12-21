@@ -6,6 +6,7 @@
 //! - Remote Personal Merchant MCP Server (`/mcp` + OAuth 2.1 PKCE `/.well-known/*`)
 //! - Authoritative Multi-Tenant REST API (`/api/v1/*`) + Durable Object WebSocket Hibernation
 
+mod blog_automation;
 mod blog_mcp;
 mod cashier_shifts;
 mod consoles;
@@ -204,6 +205,12 @@ fn origin_from_url(url: &Url) -> String {
 async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
     if event.cron() == "*/5 * * * *" {
         if let Ok(db) = env.d1(sharding::PRIMARY_SHARD) {
+            if ecosystem_api::publish_due_blogs(&db).await.is_err() {
+                console_error!("Scheduled publication failed");
+            }
+            if blog_automation::tick(&db, &env).await.is_err() {
+                console_error!("Daily blog check failed");
+            }
             if ecosystem_api::publish_due_blogs(&db).await.is_err() {
                 console_error!("Blog publication failed");
             }
@@ -1543,6 +1550,9 @@ async fn handle_platform_and_studio_api(
     method: &Method,
 ) -> std::result::Result<Response, ApiFailure> {
     match (method, path) {
+        (&Method::Get | &Method::Post, "/api/v1/content/blog-automation") => {
+            blog_automation::settings(req, db, actor, method).await
+        }
         // Platform Administration & Staff Provisioning
         (&Method::Post, "/api/v1/platform/auth/users") => {
             let body: platform_auth::CreatePlatformUserRequest = req

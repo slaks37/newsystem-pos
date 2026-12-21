@@ -78,6 +78,7 @@ async function loadContent() {
 /* GROWTH_GUIDE */
 async function loadEditorial(session) {
   homepageRole = session.role;
+  byId('blog-settings').hidden=!['platform_owner','marketing_admin'].includes(homepageRole);
   byId('draft-form').closest('section').hidden = !homepageCanEdit();
   await Promise.all([loadContent(), loadHomepage(session.role), loadGrowthGuide(session.role)]);
 }
@@ -108,3 +109,43 @@ editorButtons.forEach((button,index) => {
     });
   };
 });
+
+let blogExpiry;
+function clearBlogKey(){
+  clearTimeout(blogExpiry);
+  byId('blog-key-box').hidden=true;
+  byId('blog-key').value='';
+}
+async function blogSettings(action){
+  const feedback=byId('blog-feedback');
+  clearBlogKey();
+  feedback.textContent='';
+  try {
+    const data=await api(action?'POST':'GET','/api/v1/content/blog-automation',action?{action}:undefined);
+    if(action==='pair'){
+      byId('blog-key').value=data.code;
+      byId('blog-key-box').hidden=false;
+      blogExpiry=setTimeout(clearBlogKey,600000);
+      return;
+    }
+    byId('blog-connection').textContent=data.connected_until?'Izin aktif hingga '+new Date(data.connected_until*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Belum terhubung';
+    byId('blog-schedule').textContent=data.enabled?'Aktif · setiap hari pukul 08.00 WIB':'Dijeda';
+    byId('blog-next').textContent=data.enabled?'Berikutnya · '+(data.next_title||'Menunggu persiapan'):'';
+    byId('blog-last').textContent=data.last_title?'Terakhir terbit · '+data.last_title:'';
+    const toggle=byId('blog-toggle');
+    toggle.textContent=data.enabled?'Jeda autopost':'Aktifkan autopost';
+    toggle.disabled=false;
+    toggle.onclick=()=>blogSettings(data.enabled?'pause':'enable');
+    feedback.textContent=data.last_error||'';
+  } catch(e){ feedback.textContent=e.message; }
+}
+byId('blog-settings').addEventListener('click',()=>blogSettings());
+byId('blog-pair').onclick=()=>blogSettings('pair');
+byId('blog-refresh').onclick=()=>blogSettings();
+byId('blog-revoke').onclick=()=>{if(confirm('Cabut semua izin ChatGPT untuk blog ini?'))blogSettings('revoke');};
+byId('blog-copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(byId('blog-key').value); byId('blog-feedback').textContent='Kode disalin. Tempel di halaman izin New System POS.';}
+  catch{byId('blog-key').select();byId('blog-feedback').textContent='Gunakan Ctrl+C atau Cmd+C.';}
+};
+editorButtons.forEach(b=>{if(b.id!=='blog-settings')b.addEventListener('click',clearBlogKey);});
+window.addEventListener('hashchange',clearBlogKey);

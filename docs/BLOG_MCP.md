@@ -55,3 +55,9 @@ Hipotesis untuk pemilik UMKM Indonesia. Prioritaskan pertanyaan yang memberi jaw
 | Apa biaya aplikasi kasir? | /why-free | Periksa cakupan fitur dan buka /demo. |
 
 Sebelum perubahan, sitemap produksi menunjuk host origin, halaman kursus mengulang indeks, dan tidak ada artikel blog terbit. Pantau URL kanonis di Google Search Console dan Bing Webmaster Tools. Bandingkan impresi, klik, kunjungan rujukan AI dan pendaftaran per halaman dalam periode 28 hari yang setara. Pisahkan rujukan dari bukti kutipan jawaban AI.
+
+## Pengaturan MCP & Autopost di CMS
+
+Pemilik platform dan admin pemasaran membuka CMS & Blog → Pengaturan MCP & Autopost. Pilih Buat kode penghubung, salin kode dan buka plugin privat New System POS Blog. Tempel kode hanya pada halaman izin pos.newsystem.space. Kode hanya dapat digunakan sekali dalam 10 menit. Izin dapat dicabut dari CMS dan perlu disambungkan kembali setelah 90 hari. Klien plugin new-system-blog-chatgpt memakai PKCE tanpa client secret. Klien lama new-system-blog tetap terpisah dan memakai kedua rahasia Worker di atas.
+
+Jadwal harian dijalankan Worker setiap lima menit. Workers AI hanya menerima skenario generik. Artikel disiapkan sebelum 08.00 WIB dengan status SCHEDULED. Slug praktik-YYYY-MM-DD membatasi satu artikel otomatis per hari. Jeda autopost menghentikan persiapan dan penerbitan otomatis seri ini. Jadwal manual dan izin draf ChatGPT berjalan terpisah. Jika AI gagal, lihat pesan di CMS. Sistem mencoba kembali pada pemeriksaan berikutnya.

@@ -18,6 +18,7 @@ use worker::{D1Database, Env, Method, Request, Response};
 
 const PATH: &str = "/api/blog-mcp";
 const SCOPE: &str = "blog:draft";
+const PUBLIC_CLIENT: &str = "new-system-blog-chatgpt";
 const CLIENT: &str = "new-system-blog";
 
 pub fn handles(path: &str) -> bool {
@@ -46,7 +47,7 @@ fn secret(env: &Env, key: &str) -> Result<String, ApiFailure> {
         .filter(|s| s.len() >= 32)
         .ok_or_else(|| ApiFailure::not_found("Koneksi editorial belum dikonfigurasi"))
 }
-fn random_token() -> Result<String, ApiFailure> {
+pub(super) fn random_token() -> Result<String, ApiFailure> {
     Ok(URL_SAFE_NO_PAD.encode(
         random_bytes::<32>().map_err(|_| ApiFailure::internal("Gagal membuat kredensial"))?,
     ))
@@ -99,7 +100,8 @@ async fn authorize(
     let pairing = secret(env, "BLOG_MCP_PAIRING_KEY")?;
     let mut redirect = redirect_config(env)?;
     let query: HashMap<_, _> = req.url()?.query_pairs().into_owned().collect();
-    if value(&query, "client_id") != CLIENT
+    let client = value(&query, "client_id");
+    if !matches!(client, CLIENT | PUBLIC_CLIENT)
         || value(&query, "response_type") != "code"
         || value(&query, "redirect_uri") != redirect.as_str()
         || value(&query, "code_challenge_method") != "S256"
@@ -118,7 +120,7 @@ async fn authorize(
         return Err(invalid());
     }
     if req.method() == Method::Get {
-        let res=Response::from_html("<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Hubungkan Blog New System</title><h1>Blog New System POS</h1><p>Izinkan ChatGPT membaca daftar artikel dan membuat draf di Studio.</p><form method=post><label>Kunci penghubung <input required name=key type=password autocomplete=off></label><button>Hubungkan</button></form></html>")?;
+        let res=Response::from_html("<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Hubungkan Blog New System</title><h1>Blog New System POS</h1><p>Izinkan ChatGPT membaca daftar artikel dan membuat draf di Studio.</p><form method=post><label>Kode penghubung dari CMS → Pengaturan MCP &amp; Autopost <input required name=key type=password autocomplete=off></label><button>Hubungkan</button></form></html>")?;
         for (k, v) in [
             ("Cache-Control", "no-store"),
             ("Referrer-Policy", "no-referrer"),
@@ -135,14 +137,21 @@ async fn authorize(
         return Err(invalid());
     }
     crate::platform_auth::limit_auth_source(env, req).await?;
-    if !matches_secret(value(&fields(req).await?, "key"), &pairing) {
+    let posted = fields(req).await?;
+    let key = value(&posted, "key");
+    if client == PUBLIC_CLIENT {
+        let changed=db.prepare("UPDATE blog_automation SET pair_hash=NULL,pair_until=NULL WHERE id=1 AND pair_until>unixepoch() AND pair_hash=?1").bind(&[d1_str(&hash_mcp_token(key.trim()))])?.run().await?;
+        if changed.meta()?.and_then(|m| m.changes) != Some(1) {
+            return Err(denied());
+        }
+    } else if !matches_secret(key, &pairing) {
         return Err(denied());
     }
     let code = random_token()?;
     let now = Utc::now().timestamp();
     db.prepare("DELETE FROM blog_mcp_grants WHERE grant_expires<=?1 OR (access_hash IS NULL AND code_expires<=?1)").bind(&[d1_i64(now)?])?.run().await?;
-    db.prepare("INSERT INTO blog_mcp_grants(code_hash,challenge,redirect_uri,code_expires,grant_expires) VALUES(?1,?2,?3,?4,?5)")
-        .bind(&[d1_str(&hash_mcp_token(&code)),d1_str(challenge),d1_str(redirect.as_str()),d1_i64(now+300)?,d1_i64(now+90*86400)?])?.run().await?;
+    db.prepare("INSERT INTO blog_mcp_grants(code_hash,challenge,redirect_uri,code_expires,grant_expires,client_id) VALUES(?1,?2,?3,?4,?5,?6)")
+        .bind(&[d1_str(&hash_mcp_token(&code)),d1_str(challenge),d1_str(redirect.as_str()),d1_i64(now+300)?,d1_i64(now+90*86400)?,d1_str(client)])?.run().await?;
     redirect
         .query_pairs_mut()
         .append_pair("code", &code)
@@ -164,7 +173,9 @@ async fn exchange(req: &mut Request, env: &Env, db: &D1Database) -> Result<Respo
         .as_deref()
         .and_then(|s| s.split_once(':'))
         .unwrap_or((value(&fields, "client_id"), value(&fields, "client_secret")));
-    if id != CLIENT || !matches_secret(key, &secret(env, "BLOG_MCP_CLIENT_SECRET")?) {
+    if !(id == PUBLIC_CLIENT && key.is_empty() && basic.is_none())
+        && (id != CLIENT || !matches_secret(key, &secret(env, "BLOG_MCP_CLIENT_SECRET")?))
+    {
         return output(401, &json!({"error":"invalid_client"}));
     }
     let now = Utc::now().timestamp();
@@ -178,14 +189,14 @@ async fn exchange(req: &mut Request, env: &Env, db: &D1Database) -> Result<Respo
         "authorization_code"=>{
             let code=d1_str(&hash_mcp_token(value(&fields,"code")));
             let redirect=d1_str(value(&fields,"redirect_uri"));
-            let challenge=db.prepare("SELECT challenge FROM blog_mcp_grants WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL").bind(&[code.clone(),redirect.clone(),ts.clone()])?.first::<String>(Some("challenge")).await?;
+            let challenge=db.prepare("SELECT challenge FROM blog_mcp_grants WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL AND client_id=?4").bind(&[code.clone(),redirect.clone(),ts.clone(),d1_str(id)])?.first::<String>(Some("challenge")).await?;
             if !challenge.is_some_and(|c|verify_pkce_s256(value(&fields,"code_verifier"),&c).is_ok()){
                 return output(400,&json!({"error":"invalid_grant"}))
             }
-            db.prepare("UPDATE blog_mcp_grants SET access_hash=?4,access_expires=?5,refresh_hash=?6 WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL RETURNING code_hash").bind(&[code,redirect,ts,auth_hash,valid,refresh_hash])?
+            db.prepare("UPDATE blog_mcp_grants SET access_hash=?4,access_expires=?5,refresh_hash=?6 WHERE code_hash=?1 AND redirect_uri=?2 AND code_expires>?3 AND access_hash IS NULL AND client_id=?8 RETURNING code_hash").bind(&[code,redirect,ts,auth_hash,valid,refresh_hash,d1_str(id)])?
         }
-        "refresh_token"=>db.prepare("UPDATE blog_mcp_grants SET access_hash=?3,access_expires=?4,refresh_hash=?5 WHERE refresh_hash=?1 AND grant_expires>?2 RETURNING code_hash")
-            .bind(&[d1_str(&hash_mcp_token(value(&fields,"refresh_token"))),ts,auth_hash,valid,refresh_hash])?,
+        "refresh_token"=>db.prepare("UPDATE blog_mcp_grants SET access_hash=?3,access_expires=?4,refresh_hash=?5 WHERE refresh_hash=?1 AND grant_expires>?2 AND client_id=?6 RETURNING code_hash")
+            .bind(&[d1_str(&hash_mcp_token(value(&fields,"refresh_token"))),ts,auth_hash,valid,refresh_hash,d1_str(id)])?,
         _=>return output(400,&json!({"error":"unsupported_grant_type"}))
     }.first::<String>(Some("code_hash")).await?;
     if updated.is_none() {
@@ -362,7 +373,7 @@ pub async fn handle(
             &json!({
                 "issuer":issuer,"authorization_endpoint":format!("{issuer}/authorize"),"token_endpoint":format!("{issuer}/token"),
                 "response_types_supported":["code"],"grant_types_supported":["authorization_code","refresh_token"],
-                "scopes_supported":[SCOPE],"code_challenge_methods_supported":["S256"],"token_endpoint_auth_methods_supported":["client_secret_basic","client_secret_post"],
+                "scopes_supported":[SCOPE],"code_challenge_methods_supported":["S256"],"token_endpoint_auth_methods_supported":["client_secret_basic","client_secret_post","none"],
                 "authorization_response_iss_parameter_supported":true
             }),
         ),

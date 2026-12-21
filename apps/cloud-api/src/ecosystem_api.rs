@@ -379,6 +379,7 @@ pub(crate) async fn publish_due_homepage(db: &D1Database) -> Result<(), ApiFailu
 pub(crate) async fn publish_due_blogs(db: &D1Database) -> worker::Result<()> {
     db.prepare("UPDATE content_items AS c SET status='PUBLISHED',published_at=?1,updated_at=?1,scheduled_at=NULL
         WHERE status='SCHEDULED' AND content_type='BLOG_ARTICLE' AND julianday(scheduled_at)<=julianday(?1)
+        AND (c.author_user_id!='blog-daily' OR EXISTS (SELECT 1 FROM blog_automation WHERE enabled=1 AND enabled_since<=unixepoch(c.scheduled_at)))
         AND EXISTS (SELECT 1 FROM content_revisions r WHERE r.content_id=c.id AND r.version=c.version AND r.body_markdown=c.body_markdown)")
         .bind(&[d1_str(&now_utc_rfc3339())])?.run().await?;
     Ok(())

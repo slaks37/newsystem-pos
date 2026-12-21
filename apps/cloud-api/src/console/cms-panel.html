@@ -2,6 +2,7 @@
         <button type="button" aria-pressed="true">Artikel &amp; berita</button>
         <button type="button" aria-pressed="false">Beranda</button>
         <button type="button" aria-pressed="false">Panduan skor</button>
+        <button type="button" id="blog-settings" aria-pressed="false" hidden>Pengaturan MCP &amp; Autopost</button>
       </div>
       <div class="space-y-4" data-editor>
       <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
@@ -31,3 +32,27 @@
       </div>
       <div data-editor hidden><!-- HOMEPAGE_EDITOR --></div>
       <div data-editor hidden><!-- GROWTH_GUIDE --></div>
+
+      <div data-editor hidden class="space-y-4">
+        <section class="panel space-y-3">
+          <h2>ChatGPT · New System POS Blog</h2>
+          <p id="blog-connection" role="status"></p>
+          <p>Gunakan kode sekali pakai di halaman izin New System POS. Berlaku 10 menit. ChatGPT hanya bisa membaca daftar artikel dan menyimpan draf.</p>
+          <p><code>https://pos.newsystem.space/api/blog-mcp</code> · OAuth 2.1 PKCE</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="blog-pair">Buat kode penghubung</button>
+            <a class="underline" href="https://chatgpt.com/plugins/plugins_6b2876f6e71881918e3a54f08d59a04d" target="_blank" rel="noopener noreferrer">Buka plugin ChatGPT ↗</a>
+            <button type="button" id="blog-refresh">Cek koneksi</button>
+            <button type="button" id="blog-revoke">Cabut akses ChatGPT</button>
+          </div>
+          <div id="blog-key-box" hidden><input type="password" readonly autocomplete="off" aria-label="Kode penghubung" id="blog-key"><button type="button" id="blog-copy">Salin kode</button></div>
+        </section>
+        <section class="panel space-y-3">
+          <h2>Autopost harian · 08.00 WIB</h2>
+          <p>Workers AI menyiapkan satu artikel UMKM per hari tanpa memakai data pelanggan. Jadwal tetap berjalan saat ChatGPT terputus.</p>
+          <p id="blog-schedule" role="status"></p>
+          <p id="blog-next"></p><p id="blog-last"></p>
+          <button type="button" id="blog-toggle" disabled>Memuat jadwal</button>
+        </section>
+        <p id="blog-feedback" role="status"></p>
+      </div>
