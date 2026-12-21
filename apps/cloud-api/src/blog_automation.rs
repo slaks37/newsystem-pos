@@ -184,12 +184,13 @@ pub async fn tick(db: &D1Database, env: &Env) -> Result<(), ApiFailure> {
     ][(day / 120) % 10];
     let title = format!("{topic} di {sector} {focus}");
     let stamp = now_utc_rfc3339();
-    let Some(text) = generate(env, &title).await else {
-        db.prepare("UPDATE blog_automation SET last_check=?1,last_error='Artikel belum lolos pemeriksaan atau AI tidak tersedia. Sistem akan mencoba lagi.' WHERE id=1").bind(&[d1_str(&stamp)])?.run().await?;
-        return Ok(());
+    let generated = generate(env, &title).await;
+    let (text,note)=match generated {
+        Some(text)=>(text,"Artikel ini disusun otomatis dengan bantuan AI. Contoh yang digunakan bersifat ilustratif."),
+        None=>(practice(day,sector,focus),"Latihan editorial New System POS. Contoh ini menggunakan simulasi.")
     };
     let excerpt=format!("Panduan untuk pemilik {sector} yang ingin {}. Pelajari contoh situasi, langkah praktis, dan cara mengecek hasilnya.",topic.to_lowercase());
-    let body=format!("{text}\n\n## Coba di usaha Anda\n[Gunakan panduan atau alat latihan terkait]({link}) untuk menilai kondisi usaha Anda.\n\nArtikel ini disusun otomatis dengan bantuan AI. Contoh yang digunakan bersifat ilustratif.");
+    let body=format!("{text}\n\n## Coba di usaha Anda\n[Gunakan panduan atau alat latihan terkait]({link}) untuk menilai kondisi usaha Anda.\n\n{note}");
     let id = new_uuid_v7();
     db.batch(vec![
  db.prepare("INSERT INTO content_items(id,slug,title,excerpt,body_markdown,category,content_type,author_user_id,author_name,status,scheduled_at,created_at,updated_at,seo_title,seo_description)
@@ -234,4 +235,35 @@ async fn generate(env: &Env, title: &str) -> Option<String> {
         return None;
     }
     Some(text.to_string())
+}
+
+// Editorial exercises keep publication independent of the inference service.
+fn practice(day: usize, sector: &str, focus: &str) -> String {
+    let (item, unit) = [
+        ("kopi susu", "gelas"),
+        ("beras", "kilogram"),
+        ("cuci dan setrika", "kilogram"),
+        ("potong rambut", "sesi"),
+        ("nasi lauk", "porsi"),
+        ("kaus polos", "potong"),
+        ("servis rem", "pekerjaan"),
+        ("roti isi", "buah"),
+        ("cuci bagian luar", "kendaraan"),
+        ("buku tulis", "buah"),
+    ][(day / TOPICS.len() + day) % SECTORS.len()];
+    let (first,example,check)=[
+ ("Cari tahap yang paling sering membuat pembeli menunggu. Ukur berapa pesanan yang benar-benar selesai, termasuk waktu merapikan dan menyerahkan pesanan.","Jika tim menyelesaikan 12 pesanan dalam satu jam dan empat pesanan sebelumnya masih menunggu, ruang untuk pesanan baru tinggal delapan pada jam tersebut. Sisakan waktu cadangan untuk mengatasi kendala.","Bandingkan waktu selesai yang dijanjikan dengan waktu serah terima. Kurangi kuota pada jam yang paling sering terlambat."),
+ ("Pisahkan bahan atau barang yang siap digunakan dari persediaan rusak dan barang yang sudah dipesan pelanggan.","Bila kebutuhan harian delapan unit dan pemasok memerlukan tiga hari, siapkan 24 unit untuk masa tunggu. Tambahkan cadangan enam unit. Pesan ulang saat tersisa 30 unit jika belum ada pengiriman berjalan.","Catat kapan barang datang dan berapa unit tersisa. Sesuaikan cadangan jika pemasok sering datang terlambat."),
+ ("Telusuri satu pesanan dari awal hingga diserahkan. Tandai setiap bahan habis pakai, kemasan dan biaya langsung yang muncul di tiap tahap.","Jika ada Rp60.000 biaya pendukung yang belum tercatat untuk 30 pesanan sejenis, biaya per pesanan bertambah Rp2.000. Jangan masukkan pengeluaran yang sama ke dua kelompok biaya.","Cocokkan jumlah bahan terpakai dengan nota dan sisa persediaan. Selidiki perbedaan sebelum mengubah harga."),
+ ("Tentukan dahulu berapa sisa penjualan yang perlu dipertahankan. Harga lebih tinggi masih bisa menghasilkan sisa lebih kecil jika jumlah pesanan turun terlalu jauh.","Misalkan harga awal Rp40.000 dan biaya langsung Rp25.000. Dua puluh penjualan menyisakan Rp300.000 sebelum biaya tetap. Harga baru Rp45.000 menyisakan Rp20.000 per penjualan. Anda memerlukan 15 penjualan untuk menyamai hasil awal. Jika hanya terjual 14, sisanya Rp280.000.","Bandingkan hari yang sama dalam dua minggu. Catat jumlah pembeli yang bertanya lalu batal, produk pengganti yang dipilih, serta nilai retur. Uji satu perubahan saja agar hasilnya bisa dibaca."),
+ ("Tentukan jam batas pencatatan. Selesaikan pencatatan transaksi tertunda sebelum menyerahkan laci dan tanggung jawab pesanan.","Modal laci Rp200.000 ditambah penjualan tunai Rp650.000 dan dikurangi belanja tunai Rp80.000 menghasilkan saldo harapan Rp770.000. Pisahkan transaksi bank dari hitungan laci.","Minta petugas pengganti menghitung mandiri. Telusuri setiap selisih dengan struk dan bukti pengeluaran."),
+ ("Urutkan pengeluaran menurut tanggal jatuh tempo. Sisihkan uang untuk kewajiban terdekat sebelum menambah belanja.","Jika saldo Rp900.000 dan tagihan besok Rp650.000, ruang belanja tinggal Rp250.000 sebelum menyisihkan cadangan. Pembayaran pelanggan yang belum masuk belum bisa dipakai.","Perbarui saldo setelah tutup toko. Tandai hari dengan saldo terendah sebelum menyetujui pembelian."),
+ ("Ukur hasil promo dengan membandingkan sisa setelah biaya langsung pada dua periode yang setara.","Sepuluh transaksi biasa dengan sisa Rp12.000 menghasilkan Rp120.000. Jika promo menurunkan sisa menjadi Rp8.000, perlu 15 transaksi untuk hasil sama sebelum biaya iklan.","Hitung juga biaya tambahan untuk melayani lonjakan pesanan. Periksa apakah pembeli kembali setelah promo berakhir."),
+ ("Dengarkan keluhan sampai selesai. Ulangi masalah dengan kalimat singkat dan pastikan pelanggan menyetujui ringkasannya.","Saat pesanan dinilai tidak sesuai, cocokkan permintaan awal dan hasil yang diterima. Sepakati pilihan penyelesaian yang tersedia serta waktu pemberian kabar berikutnya.","Periksa catatan yang belum ditutup setiap pergantian shift. Konfirmasikan penyelesaian kepada pembeli sebelum menandai selesai."),
+ ("Bagi biaya tetap bulanan dengan sisa rata-rata per penjualan setelah biaya variabel. Gunakan rata-rata dari campuran penjualan yang benar-benar terjadi.","Biaya tetap Rp3.000.000 dan kontribusi Rp12.000 per pesanan memerlukan 250 pesanan per bulan. Untuk 25 hari buka, target rata-ratanya sepuluh pesanan per hari.","Perbarui target saat biaya langsung atau komposisi penjualan berubah. Catat hari sepi agar kekurangan bisa diantisipasi."),
+ ("Minta dua penawaran untuk mutu dan jumlah yang sama. Sertakan ongkir serta jumlah yang layak pakai saat barang tiba.","Pemasok pertama meminta Rp480.000 ditambah ongkir Rp40.000 untuk 100 unit. Penawaran kedua Rp510.000 termasuk kirim. Dengan mutu sama, penawaran kedua lebih murah Rp100 per unit.","Simpan riwayat keterlambatan dan barang rusak. Tinjau lagi biaya per unit yang benar-benar dapat digunakan."),
+ ("Minta izin sebelum mengirim pengingat. Tentukan manfaat pesan bagi pelanggan dan hormati permintaan untuk berhenti.","Ambil kelompok 30 pembeli baru bulan lalu. Jika enam orang kembali bulan ini, tingkat kembali kelompok itu 20 persen meski beberapa datang lebih dari sekali.","Bandingkan kelompok serupa setiap bulan. Periksa tanggapan pelanggan dan hentikan pesan yang tidak membantu."),
+ ("Uji dahulu apakah toko lama tetap berjalan saat pemilik tidak berada di lokasi. Catat keputusan yang masih menunggu persetujuan pemilik.","Jika persiapan cabang memerlukan Rp24 juta dan simulasi sisa kas bulanan Rp2 juta, waktu pengembalian sederhana 12 bulan. Saat sisa kas turun separuh, waktunya menjadi 24 bulan.","Uji skenario sepi dan kebutuhan cadangan. Pisahkan biaya awal dari pengeluaran bulanan dan evaluasi kemampuan tim.")
+ ][day%TOPICS.len()];
+    format!("{first}\n\n## Mulai dari satu contoh di {sector}\nPilih {item} sebagai contoh {focus}. Catat jumlah dalam satuan {unit} agar perbandingan antarhari konsisten. Gunakan satu baris per hari dan tandai kejadian khusus seperti perubahan jam buka atau pesanan rombongan.\n\n## Simulasi keputusan\n{example}\n\n## Evaluasi setelah satu minggu\n{check}\n\nTuliskan satu keputusan yang akan diuji, nama penanggung jawab, dan tanggal pemeriksaan berikutnya. Gunakan catatan minggu pertama sebagai pembanding.")
 }
